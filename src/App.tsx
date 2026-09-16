@@ -8,10 +8,14 @@ import Home from './pages/Home';
 import PropertyDetail from './pages/PropertyDetail';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import OwnerDashboard from './pages/OwnerDashboard';
+import { OwnerShell } from './modules/owner/OwnerShell';
+import { TenantShell } from './modules/tenant/TenantShell';
+import OwnerDashboard from './pages/OwnerDashboard'; // Keeping as reference or for specific sub-views
+import { AdminShell } from './modules/admin/AdminShell';
+import { SuperAdminShell } from './modules/admin/SuperAdminShell';
+import AdminDashboard from './pages/AdminDashboard';
 import TenantDashboard from './pages/TenantDashboard';
 import MaintenancePage from './pages/MaintenancePage';
-import AdminDashboard from './pages/AdminDashboard';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import SettingsPage from './pages/SettingsPage';
 import OwnerAnalyticsPage from './pages/OwnerAnalyticsPage';
@@ -75,7 +79,7 @@ function AppRoutes() {
           {/* Owner + above */}
           <Route path="/dashboard" element={
             <ProtectedRoute roles={['owner', 'admin', 'superAdmin']}>
-              <OwnerDashboard />
+              <OwnerShell />
             </ProtectedRoute>
           } />
           <Route path="/analytics" element={
@@ -97,14 +101,14 @@ function AppRoutes() {
           {/* Admin */}
           <Route path="/admin" element={
             <ProtectedRoute roles={['admin', 'superAdmin']}>
-              <AdminDashboard />
+              <AdminShell />
             </ProtectedRoute>
           } />
 
           {/* SuperAdmin */}
           <Route path="/super-admin" element={
             <ProtectedRoute roles={['superAdmin']}>
-              <SuperAdminDashboard />
+              <SuperAdminShell />
             </ProtectedRoute>
           } />
           <Route path="/reports" element={
@@ -117,7 +121,7 @@ function AppRoutes() {
           <Route path="/my-property" element={<Navigate to="/my-rent" replace />} />
           <Route path="/my-rent" element={
             <ProtectedRoute roles={['tenant']}>
-              <TenantDashboard />
+              <TenantShell />
             </ProtectedRoute>
           } />
           

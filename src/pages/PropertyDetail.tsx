@@ -133,7 +133,7 @@ export default function PropertyDetail() {
   if (loading) return <div className="loading-center" > <div className="spinner" /> </div>;
   if (!property) return null;
 
-  const isAvailable = property.status === 'available';
+  const isAvailable = property.status === 'available' || (property as any).lifecycleStatus === 'active';
   const displayType = (property as any).subcategory || (property as any).type || TYPE_LABELS[(property as any).propertyType] || '';
   const displayCategory = (property as any).category || '';
 

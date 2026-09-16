@@ -1,0 +1,133 @@
+import React, { useState, useEffect } from 'react';
+import { User } from '../../types';
+import { db } from '../../services/firebase';
+import { collection, query, getDocs, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { UserIcon, ShieldCheckIcon, TrashIcon, MoreVerticalIcon } from '../../components/Icons';
+
+interface GlobalUserDirectoryProps {
+  initialRole?: string;
+}
+
+export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initialRole = 'all' }) => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterRole, setFilterRole] = useState<string>(initialRole);
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const loadUsers = async () => {
+    setLoading(true);
+    try {
+      const snap = await getDocs(collection(db, 'users'));
+      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
+    } catch (err) {
+      console.error(err);
+    }
+    setLoading(false);
+  };
+
+  const filteredUsers = filterRole === 'all' 
+    ? users 
+    : users.filter(u => u.role === filterRole);
+
+  const handleRoleChange = async (userId: string, newRole: string) => {
+    try {
+      await updateDoc(doc(db, 'users', userId), { role: newRole });
+      loadUsers();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  return (
+    <div className="global-users">
+      <div className="gu-header">
+        <div className="gu-filters">
+          <button className={`filter-btn ${filterRole === 'all' ? 'active' : ''}`} onClick={() => setFilterRole('all')}>All Users</button>
+          <button className={`filter-btn ${filterRole === 'admin' ? 'active' : ''}`} onClick={() => setFilterRole('admin')}>Admins</button>
+          <button className={`filter-btn ${filterRole === 'owner' ? 'active' : ''}`} onClick={() => setFilterRole('owner')}>Owners</button>
+          <button className={`filter-btn ${filterRole === 'tenant' ? 'active' : ''}`} onClick={() => setFilterRole('tenant')}>Tenants</button>
+        </div>
+      </div>
+
+      <div className="gu-table-container">
+        <table className="gu-table">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Email</th>
+              <th>Join Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredUsers.map(u => (
+              <tr key={u.id}>
+                <td>
+                  <div className="td-user">
+                    <div className="avatar">{u.name?.charAt(0)}</div>
+                    <div className="user-meta">
+                      <strong>{u.name}</strong>
+                      <span>ID: {u.id.substring(0, 8)}...</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <select 
+                    className={`role-select ${u.role}`}
+                    value={u.role}
+                    onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                  >
+                    <option value="tenant">Tenant</option>
+                    <option value="owner">Owner</option>
+                    <option value="admin">Admin</option>
+                    <option value="superAdmin">SuperAdmin</option>
+                  </select>
+                </td>
+                <td>{u.email}</td>
+                <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'N/A'}</td>
+                <td>
+                  <div className="td-actions">
+                    <button className="btn-icon danger"><TrashIcon size={16} /></button>
+                    <button className="btn-icon"><MoreVerticalIcon size={16} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <style>{`
+        .gu-header { margin-bottom: 24px; }
+        .gu-filters { display: flex; gap: 8px; }
+        .filter-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid #e2e8f0; background: white; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #64748b; transition: all 0.2s; }
+        .filter-btn.active { background: #1e293b; color: white; border-color: #1e293b; }
+        
+        .gu-table-container { background: white; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; }
+        .gu-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .gu-table th { padding: 16px 24px; background: #f8fafc; color: #64748b; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; }
+        .gu-table td { padding: 16px 24px; border-bottom: 1px solid #f1f5f9; }
+        
+        .td-user { display: flex; align-items: center; gap: 12px; }
+        .td-user .avatar { width: 36px; height: 36px; background: #f1f5f9; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #1e293b; }
+        .user-meta strong { display: block; font-size: 0.95rem; color: #1e293b; }
+        .user-meta span { font-size: 0.75rem; color: #94a3b8; }
+        
+        .role-select { padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; border: 1px solid transparent; }
+        .role-select.owner { background: #dcfce7; color: #166534; }
+        .role-select.tenant { background: #f0f9ff; color: #075985; }
+        .role-select.admin { background: #fee2e2; color: #991b1b; }
+        .role-select.superAdmin { background: #faf5ff; color: #6b21a8; }
+        
+        .td-actions { display: flex; gap: 8px; }
+        .btn-icon { background: none; border: none; cursor: pointer; color: #64748b; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .btn-icon:hover { background: #f1f5f9; }
+        .btn-icon.danger:hover { background: #fee2e2; color: #ef4444; }
+      `}</style>
+    </div>
+  );
+};
