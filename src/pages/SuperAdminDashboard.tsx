@@ -7,6 +7,7 @@ import { getAllReimbursements, updateReimbursementStatus, deleteReimbursement, u
 import { getAllContracts, deleteContract, updateContract, createContract } from '../services/contractService';
 import { getPlatformConfig, updatePlatformConfig } from '../services/settingsService';
 import SuperAdminAnalytics from '../components/SuperAdminAnalytics';
+import AdminNotificationsBanner from '../components/AdminNotificationsBanner';
 import { useToast } from '../hooks/useToast';
 import { useLang } from '../contexts/LanguageContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -314,6 +315,8 @@ export default function SuperAdminDashboard() {
         </div>
         <p className="page-subtitle">Platform-wide management and settings.</p>
       </div>
+
+      <AdminNotificationsBanner />
 
       {loadErrors.length > 0 && (
         <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: 16, marginBottom: 24 }}>

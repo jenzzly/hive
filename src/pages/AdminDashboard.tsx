@@ -4,6 +4,7 @@ import { useToast } from '../hooks/useToast';
 import PropertyCard from '../components/PropertyCard';
 import type { Property } from '../types';
 import { AdminIcon } from '../components/Icons';
+import AdminNotificationsBanner from '../components/AdminNotificationsBanner';
 
 export default function AdminDashboard() {
   const { show, ToastContainer } = useToast();
@@ -72,6 +73,8 @@ export default function AdminDashboard() {
         </h1>
         <p className="page-subtitle">Full platform overview</p>
       </div>
+
+      <AdminNotificationsBanner />
 
       <div className="grid-4" style={{ marginBottom: 32 }}>
         <div className="stat-card"><div className="stat-value">{stats.total}</div><div className="stat-label">Total Properties</div></div>

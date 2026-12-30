@@ -26,6 +26,7 @@ export default function Home() {
   const [all, setAll] = useState<Property[]>([]);
   const [filtered, setFiltered] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ ...EMPTY_FILTERS });
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
@@ -40,7 +41,10 @@ export default function Home() {
         setAll(sorted);
         setFiltered(sorted);
       })
-      .catch(console.error)
+      .catch((err) => {
+        console.error(err);
+        setLoadError('Properties could not be loaded right now. Please refresh the page.');
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -222,7 +226,11 @@ export default function Home() {
           <div>
             <h2 style={S.listingTitle}>{t('availableProperties')}</h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: 3 }}>
-              {filtered.length} {filtered.length === 1 ? t('propertyFound') : t('propertiesFound')}
+              {loading
+                ? 'Loading properties…'
+                : loadError
+                  ? 'Properties unavailable'
+                  : `${filtered.length} ${filtered.length === 1 ? t('propertyFound') : t('propertiesFound')}`}
             </p>
           </div>
           {hasFilters && (
@@ -246,6 +254,13 @@ export default function Home() {
 
         {loading ? (
           <div className="loading-center"><div className="spinner" /></div>
+        ) : loadError ? (
+          <div className="empty-state">
+            <h3>{loadError}</h3>
+            <button className="btn btn-primary" style={{ marginTop: 20 }} onClick={() => window.location.reload()}>
+              Retry
+            </button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="empty-state">
             <div style={{ fontSize: '2.5rem', marginBottom: 12 }}>🏚</div>
