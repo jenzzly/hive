@@ -34,6 +34,25 @@ export const registerUser = async (
     createdAt: serverTimestamp(),
   });
 
+  // Notify admins of the new registration. Create-only by Firestore
+  // rules (doc id = uid), so repeats cannot overwrite the record.
+  // Never fail registration because the notification failed.
+  try {
+    await setDoc(doc(db, 'adminNotifications', uid), {
+      type: 'new_user',
+      uid,
+      email,
+      fullName: name,
+      phone: '',
+      sellerType: role,
+      site: 'terraviser.com',
+      createdAt: serverTimestamp(),
+      read: false,
+    });
+  } catch (err) {
+    console.warn('[auth] admin notification failed:', err);
+  }
+
   return userData;
 };
 

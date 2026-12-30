@@ -26,6 +26,17 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
+    // ── ADMIN NOTIFICATIONS (new registrations) ──
+    // A new user may create exactly their own notification; only
+    // admins/super-admins can read it or mark it read.
+    match /adminNotifications/{uid} {
+      allow create: if authed() && uid() == uid
+                    && request.resource.data.uid == uid
+                    && request.resource.data.read == false;
+      allow read, update: if isPriv();
+      allow delete: if isSuperAdmin();
+    }
+
     // ── PROPERTIES ──
     match /properties/{propertyId} {
       allow read: if isPriv() || (resource.data.isPublic == true && resource.data.status == 'available') || authed();

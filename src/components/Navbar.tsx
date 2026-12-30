@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useAdminNotifications } from '../hooks/useAdminNotifications';
 import { useLang } from '../contexts/LanguageContext';
 import { logoutUser } from '../services/authService';
 import { subscribeToConversations } from '../services/messageService';
@@ -205,6 +206,9 @@ export default function Navbar() {
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const drawerRef = useRef<HTMLDivElement>(null);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const { unreadCount: unreadAdminNotifications } = useAdminNotifications(
+    userProfile?.role === 'admin' || userProfile?.role === 'superAdmin',
+  );
 
   useEffect(() => {
     const h = () => setIsMobile(window.innerWidth <= 768);
@@ -267,7 +271,10 @@ export default function Navbar() {
     return [];
   };
 
-  const centerLinks = [...mainLinks().map(l => ({ ...l, unread: 0 }))];
+  const centerLinks = [...mainLinks().map(l => ({
+    ...l,
+    unread: l.to === '/admin' || l.to === '/super-admin' ? unreadAdminNotifications : 0,
+  }))];
   const rLinks = rightActionLinks().map(l => ({
     ...l,
     unread: (l as any).to === '/messages' ? unreadMessages : 0
