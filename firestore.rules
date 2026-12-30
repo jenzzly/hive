@@ -7,11 +7,17 @@ service cloud.firestore {
     function role() {
       return get(/databases/$(database)/documents/users/$(uid())).data.role;
     }
-    function isSuperAdmin() { return authed() && role() == 'superAdmin'; }
-    function isAdmin()      { return authed() && role() == 'admin'; }
+    // Target model (Dev, 31 Dec 2026): renter / owner / systemAdmin.
+    // Transitional aliases keep existing tenant/admin/superAdmin docs
+    // working until the data migration renames them. Remove the legacy
+    // values only after every users doc has been migrated.
+    function isSystemAdmin() { return authed() && role() in ['systemAdmin', 'superAdmin']; }
+    function isSuperAdmin() { return isSystemAdmin(); }
+    function isAdmin()      { return authed() && role() in ['admin', 'systemAdmin', 'superAdmin']; }
     function isOwner()      { return authed() && role() == 'owner'; }
-    function isTenant()     { return authed() && role() == 'tenant'; }
-    function isPriv()       { return isSuperAdmin() || isAdmin(); }
+    function isTenant()     { return authed() && role() in ['tenant', 'renter']; }
+    function isRenter()     { return isTenant(); }
+    function isPriv()       { return isAdmin(); }
 
     // ── SUPER ADMIN UNIVERSAL ACCESS ──
     match /{document=**} {
@@ -20,10 +26,29 @@ service cloud.firestore {
 
     // ── USERS ──
     match /users/{userId} {
-      allow read:   if authed();
-      allow create: if authed() && uid() == userId;
-      allow update: if authed() && (uid() == userId || isPriv());
-      allow delete: if isSuperAdmin();
+      // Own profile, privileged staff, or a public owner profile.
+      // NOTE: owner docs still expose every field to readers; split a
+      // publicProfiles doc in Phase B and then drop the owner clause.
+      allow read: if authed() && (uid() == userId || isPriv()
+                    || resource.data.role == 'owner');
+      // Self-registration may only claim renter/tenant or owner.
+      // Nobody can self-register as admin/systemAdmin.
+      allow create: if authed() && uid() == userId
+                    && request.resource.data.role in ['tenant', 'renter', 'owner']
+                    && !('platformFee' in request.resource.data);
+      // Self-edit cannot touch role or other privileged fields.
+      // Only a system admin may grant/change a privileged role.
+      allow update: if authed() && (
+                      (uid() == userId
+                        && !request.resource.data.diff(resource.data)
+                             .affectedKeys()
+                             .hasAny(['role', 'email', 'id', 'createdAt', 'platformFee']))
+                      || (isPriv()
+                        && (!request.resource.data.diff(resource.data)
+                              .affectedKeys().hasAny(['role'])
+                            || isSystemAdmin()))
+                    );
+      allow delete: if isSystemAdmin();
     }
 
     // ── ADMIN NOTIFICATIONS (new registrations) ──
@@ -39,7 +64,8 @@ service cloud.firestore {
 
     // ── PROPERTIES ──
     match /properties/{propertyId} {
-      allow read: if isPriv() || (resource.data.isPublic == true && resource.data.status == 'available') || authed();
+      allow read: if isPriv() || (resource.data.isPublic == true && resource.data.status == 'available')
+                    || (authed() && (resource.data.ownerId == uid() || resource.data.tenantId == uid()));
       allow create: if isPriv() || (isOwner() && request.resource.data.ownerId == uid());
       allow update, delete: if isPriv() || (isOwner() && resource.data.ownerId == uid());
     }
@@ -67,8 +93,8 @@ service cloud.firestore {
 
     // ── BOOKING REQUESTS ──
     match /bookingRequests/{reqId} {
-      allow read: if authed();
-      allow create: if authed();
+      allow read: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
+      allow create: if authed() && request.resource.data.tenantId == uid();
       allow update: if isPriv() || (isOwner() && resource.data.ownerId == uid());
       allow delete: if isPriv() || (authed() && resource.data.tenantId == uid()) || (isOwner() && resource.data.ownerId == uid());
     }
@@ -102,15 +128,19 @@ service cloud.firestore {
 
     // ── CONVERSATIONS ──
     match /conversations/{convId} {
-      allow read: if authed();
-      allow create, update: if authed();
+      allow read: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
+      allow create: if authed() && (request.resource.data.tenantId == uid() || request.resource.data.ownerId == uid());
+      allow update: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
       allow delete: if isPriv();
     }
 
     // ── MESSAGES ──
     match /messages/{msgId} {
+      // Participant check needs the parent conversation; kept as
+      // authed-read in this phase to avoid breaking the
+      // conversationId list query. Tighten with emulator tests.
       allow read: if authed();
-      allow create: if authed();
+      allow create: if authed() && request.resource.data.senderId == uid();
       allow update, delete: if isPriv() || (authed() && resource.data.senderId == uid());
     }
   }
