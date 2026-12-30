@@ -26,19 +26,19 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      <button onClick={() => setOpen(o => !o)} style={{
-        display: 'flex', alignItems: 'center', gap: 8,
+      <button onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} style={{
+        display: 'flex', alignItems: 'center', gap: 8, minHeight: 44,
         padding: '5px 10px 5px 5px', borderRadius: 20,
         background: open ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.12)',
         border: '1px solid rgba(255,255,255,0.3)',
         cursor: 'pointer', transition: 'all 0.15s',
       }}>
         {photoURL ? (
-          <img src={photoURL} alt={name} style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} />
+          <img src={photoURL} alt="" width={28} height={28} style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} />
         ) : (
           <div style={{
             width: 28, height: 28, borderRadius: '50%',
-            background: 'rgba(255,255,255,0.25)', color: '#fff',
+            background: 'rgba(255,255,255,0.25)', color: 'var(--white)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontWeight: 700, fontSize: '0.82rem', flexShrink: 0,
             border: '1.5px solid rgba(255,255,255,0.5)',
@@ -46,9 +46,9 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
             {name.charAt(0).toUpperCase()}
           </div>
         )}
-        <span style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 500, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+        <span style={{ fontSize: '0.85rem', color: 'var(--white)', fontWeight: 500, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {unreadMessages > 0 && (
-          <span style={{ background: '#febb02', color: '#003580', fontSize: '0.6rem', fontWeight: 800, padding: '1px 5px', borderRadius: 10 }}>
+          <span style={{ background: 'var(--yellow)', color: 'var(--blue-800)', fontSize: '0.6rem', fontWeight: 800, padding: '1px 5px', borderRadius: 10 }}>
             {unreadMessages}
           </span>
         )}
@@ -56,7 +56,7 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
       {open && (
         <div style={{
           position: 'absolute', right: 0, top: 'calc(100% + 6px)',
-          background: '#fff', border: '1px solid var(--border)',
+          background: 'var(--white)', border: '1px solid var(--border)',
           borderRadius: 8, boxShadow: '0 4px 24px rgba(0,0,0,0.15)',
           minWidth: 200, zIndex: 200, overflow: 'hidden',
         }}>
@@ -68,7 +68,7 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
           {/* Messages — always shown for applicable roles */}
           <button onClick={() => { navigate('/messages'); setOpen(false); }} style={{
             display: 'flex', alignItems: 'center', gap: 10, width: '100%',
-            padding: '10px 16px', background: 'none', border: 'none',
+            padding: '12px 16px', minHeight: 44, background: 'none', border: 'none',
             cursor: 'pointer', fontSize: '0.88rem', color: 'var(--text-primary)',
             fontFamily: 'var(--font-body)', borderBottom: '1px solid var(--border)',
             justifyContent: 'space-between',
@@ -78,13 +78,13 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
               Messages
             </span>
             {unreadMessages > 0 && (
-              <span style={{ background: '#febb02', color: '#003580', fontSize: '0.6rem', fontWeight: 800, padding: '2px 6px', borderRadius: 10 }}>{unreadMessages}</span>
+              <span style={{ background: 'var(--yellow)', color: 'var(--blue-800)', fontSize: '0.6rem', fontWeight: 800, padding: '2px 6px', borderRadius: 10 }}>{unreadMessages}</span>
             )}
           </button>
 
           <button onClick={() => { navigate('/settings'); setOpen(false); }} style={{
             display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-            padding: '10px 16px', background: 'none', border: 'none',
+            padding: '12px 16px', minHeight: 44, background: 'none', border: 'none',
             cursor: 'pointer', fontSize: '0.88rem', color: 'var(--text-primary)',
             textAlign: 'left', fontFamily: 'var(--font-body)',
           }}>
@@ -92,8 +92,8 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
           </button>
           <button onClick={onLogout} style={{
             display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-            padding: '10px 16px', background: 'none', borderTop: '1px solid var(--border)',
-            cursor: 'pointer', fontSize: '0.88rem', color: '#cc0000',
+            padding: '12px 16px', minHeight: 44, background: 'none', borderTop: '1px solid var(--border)',
+            cursor: 'pointer', fontSize: '0.88rem', color: 'var(--red)',
             textAlign: 'left', fontFamily: 'var(--font-body)',
           }}>
             <SignOutIcon size={15} color="#cc0000" /> {t('signOut')}
@@ -107,8 +107,8 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
 const S: Record<string, React.CSSProperties> = {
   nav: {
     position: 'sticky', top: 0, zIndex: 100,
-    background: '#003580',
-    borderBottom: '1px solid #00265f',
+    background: 'var(--blue-800)',
+    borderBottom: '1px solid var(--blue-850)',
     height: 'var(--nav-height)',
   },
   inner: {
@@ -117,21 +117,21 @@ const S: Record<string, React.CSSProperties> = {
     gap: 20,
   },
   logo: {
-    display: 'flex', alignItems: 'center', gap: 8,
+    display: 'flex', alignItems: 'center', gap: 8, minHeight: 44,
     fontFamily: 'var(--font-body)', fontSize: '1.3rem',
-    fontWeight: 800, color: '#fff', flexShrink: 0,
+    fontWeight: 800, color: 'var(--white)', flexShrink: 0,
     letterSpacing: '-0.3px',
   },
-  logoText: { color: '#fff' },
+  logoText: { color: 'var(--white)' },
   centerLinks: { display: 'flex', alignItems: 'center', gap: 2, flex: 1 },
   link: {
-    padding: '5px 11px', borderRadius: 20, fontSize: '0.85rem',
+    padding: '10px 11px', minHeight: 44, display: 'inline-flex', alignItems: 'center', borderRadius: 20, fontSize: '0.85rem',
     color: 'rgba(255,255,255,0.88)', fontWeight: 500,
     transition: 'all 0.15s', whiteSpace: 'nowrap',
     border: '1px solid transparent',
   },
   linkActive: {
-    color: '#fff', background: 'rgba(255,255,255,0.15)',
+    color: 'var(--white)', background: 'rgba(255,255,255,0.15)',
     border: '1px solid rgba(255,255,255,0.3)', fontWeight: 600,
   },
   rightSection: {
@@ -140,21 +140,23 @@ const S: Record<string, React.CSSProperties> = {
   },
   rightLinks: { display: 'flex', alignItems: 'center', gap: 4 },
   rightLink: {
-    padding: '5px 11px', borderRadius: 20, fontSize: '0.85rem',
+    padding: '10px 11px', minHeight: 44, display: 'inline-flex', alignItems: 'center', borderRadius: 20, fontSize: '0.85rem',
     color: 'rgba(255,255,255,0.88)', fontWeight: 500,
     transition: 'all 0.15s', whiteSpace: 'nowrap',
     border: '1px solid transparent',
   },
   rightLinkActive: {
-    color: '#fff', background: 'rgba(255,255,255,0.15)',
+    color: 'var(--white)', background: 'rgba(255,255,255,0.15)',
     border: '1px solid rgba(255,255,255,0.3)', fontWeight: 600,
   },
   burger: {
     display: 'flex', flexDirection: 'column', gap: 5,
+    alignItems: 'center', justifyContent: 'center',
+    width: 44, height: 44,
     background: 'none', padding: 8, marginLeft: 8, cursor: 'pointer',
   },
   bar: {
-    width: 22, height: 2, background: '#fff',
+    width: 22, height: 2, background: 'var(--white)',
     borderRadius: 2, transition: 'all 0.25s', display: 'block',
   },
   overlay: {
@@ -163,27 +165,27 @@ const S: Record<string, React.CSSProperties> = {
   },
   drawer: {
     position: 'fixed', top: 0, right: 0, bottom: 0, width: 280,
-    background: '#fff', zIndex: 200,
+    background: 'var(--white)', zIndex: 200,
     boxShadow: '-4px 0 28px rgba(0,0,0,0.2)',
-    transition: 'transform 0.28s cubic-bezier(0.4,0,0.2,1)',
+    transition: 'transform 0.28s cubic-bezier(0.4,0,0.2,1), visibility 0.28s',
     display: 'flex', flexDirection: 'column', overflowY: 'auto',
   },
   drawerUser: {
     display: 'flex', alignItems: 'center', gap: 12,
     padding: '20px 20px 16px',
-    background: '#003580',
-    borderBottom: '1px solid #00265f',
+    background: 'var(--blue-800)',
+    borderBottom: '1px solid var(--blue-850)',
   },
   drawerAvatar: {
     width: 40, height: 40, borderRadius: '50%',
-    background: 'rgba(255,255,255,0.2)', color: '#fff',
+    background: 'rgba(255,255,255,0.2)', color: 'var(--white)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     fontWeight: 700, fontSize: '1rem', flexShrink: 0,
     border: '2px solid rgba(255,255,255,0.4)',
   },
   drawerLinks: { padding: '10px 12px', flex: 1 },
   drawerLink: {
-    display: 'block', padding: '10px 12px', borderRadius: 6,
+    display: 'block', padding: '12px', minHeight: 44, borderRadius: 6,
     fontSize: '0.92rem', color: 'var(--text-secondary)',
     transition: 'all 0.15s', marginBottom: 2,
   },
@@ -282,7 +284,7 @@ export default function Navbar() {
 
   return (
     <>
-      <nav style={S.nav}>
+      <nav style={S.nav} aria-label="Primary">
         <div style={S.inner}>
           {/* LEFT — Logo */}
           <Link to="/" style={S.logo}>
@@ -298,7 +300,7 @@ export default function Navbar() {
                   style={{ ...S.link, ...(isActive(l.to) ? S.linkActive : {}), display: 'flex', alignItems: 'center', gap: 5 }}>
                   {l.label}
                   {(l.unread ?? 0) > 0 && (
-                    <span style={{ background: '#ef4444', color: '#fff', fontSize: '0.62rem', fontWeight: 700, padding: '1px 5px', borderRadius: 10 }}>
+                    <span style={{ background: 'var(--red)', color: 'var(--white)', fontSize: '0.62rem', fontWeight: 700, padding: '1px 5px', borderRadius: 10 }}>
                       {l.unread}
                     </span>
                   )}
@@ -316,7 +318,7 @@ export default function Navbar() {
                     style={{ ...S.rightLink, ...(isActive(l.to) ? S.rightLinkActive : {}), display: 'flex', alignItems: 'center', gap: 5 }}>
                     {l.label}
                     {(l.unread ?? 0) > 0 && (
-                      <span style={{ background: '#ef4444', color: '#fff', fontSize: '0.62rem', fontWeight: 700, padding: '1px 5px', borderRadius: 10 }}>
+                      <span style={{ background: 'var(--red)', color: 'var(--white)', fontSize: '0.62rem', fontWeight: 700, padding: '1px 5px', borderRadius: 10 }}>
                         {l.unread}
                       </span>
                     )}
@@ -332,14 +334,14 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <Link to="/login" style={{ padding: '6px 14px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600, color: '#fff', border: '1px solid rgba(255,255,255,0.5)', transition: 'all 0.15s', background: 'transparent' }} onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.15)'} onMouseLeave={e => e.currentTarget.style.background='transparent'}>{t('signIn')}</Link>
-                  <Link to="/register" style={{ padding: '6px 14px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 700, color: '#003580', background: '#febb02', border: 'none', transition: 'all 0.15s' }} onMouseEnter={e => e.currentTarget.style.background='#e5a800'} onMouseLeave={e => e.currentTarget.style.background='#febb02'}>{t('getStarted')}</Link>
+                  <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '10px 14px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600, color: 'var(--white)', border: '1px solid rgba(255,255,255,0.5)', transition: 'all 0.15s', background: 'transparent' }} onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.15)'} onMouseLeave={e => e.currentTarget.style.background='transparent'}>{t('signIn')}</Link>
+                  <Link to="/register" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '10px 14px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 700, color: 'var(--blue-800)', background: 'var(--yellow)', border: 'none', transition: 'all 0.15s' }} onMouseEnter={e => e.currentTarget.style.background='var(--yellow-dk)'} onMouseLeave={e => e.currentTarget.style.background='var(--yellow)'}>{t('getStarted')}</Link>
                 </div>
               )
             )}
 
             {isMobile && (
-              <button onClick={() => setMenuOpen(o => !o)} style={S.burger} aria-label="Menu">
+              <button onClick={() => setMenuOpen(o => !o)} style={S.burger} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="mobile-nav-drawer">
                 <span style={{ ...S.bar, transform: menuOpen ? 'rotate(45deg) translate(0,7px)' : 'none' }} />
                 <span style={{ ...S.bar, opacity: menuOpen ? 0 : 1 }} />
                 <span style={{ ...S.bar, transform: menuOpen ? 'rotate(-45deg) translate(0,-7px)' : 'none' }} />
@@ -352,16 +354,16 @@ export default function Navbar() {
       {isMobile && menuOpen && <div style={S.overlay} onClick={() => setMenuOpen(false)} />}
 
       {isMobile && (
-        <div ref={drawerRef} style={{ ...S.drawer, transform: menuOpen ? 'translateX(0)' : 'translateX(100%)' }}>
+        <div ref={drawerRef} id="mobile-nav-drawer" style={{ ...S.drawer, transform: menuOpen ? 'translateX(0)' : 'translateX(100%)', visibility: menuOpen ? 'visible' : 'hidden' }}>
           {userProfile && (
             <div style={S.drawerUser}>
               {userProfile.photoURL ? (
-                <img src={userProfile.photoURL} alt={userProfile.name} style={{ ...S.drawerAvatar, objectFit: 'cover' }} />
+                <img src={userProfile.photoURL} alt="" width={40} height={40} style={{ ...S.drawerAvatar, objectFit: 'cover' }} />
               ) : (
                 <div style={S.drawerAvatar}>{userProfile.name.charAt(0).toUpperCase()}</div>
               )}
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#fff' }}>{userProfile.name}</div>
+                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--white)' }}>{userProfile.name}</div>
                 <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.65)', textTransform: 'capitalize', marginTop: 1 }}>{userProfile.role}</div>
               </div>
             </div>
@@ -374,7 +376,7 @@ export default function Navbar() {
                 onClick={() => setMenuOpen(false)}>
                 <span>{l.label}</span>
                 {((l as any).unread ?? 0) > 0 && (
-                  <span style={{ background: '#ef4444', color: '#fff', fontSize: '0.65rem', fontWeight: 700, padding: '2px 6px', borderRadius: 10 }}>
+                  <span style={{ background: 'var(--red)', color: 'var(--white)', fontSize: '0.65rem', fontWeight: 700, padding: '2px 6px', borderRadius: 10 }}>
                     {(l as any).unread}
                   </span>
                 )}
@@ -383,7 +385,7 @@ export default function Navbar() {
             {unreadMessages > 0 && (
               <Link to="/messages" style={{ ...S.drawerLink, ...(isActive('/messages') ? S.drawerLinkActive : {}), display: 'flex', alignItems: 'center', justifyContent: 'space-between' }} onClick={() => setMenuOpen(false)}>
                 <span>💬 Messages</span>
-                <span style={{ background: '#ef4444', color: '#fff', fontSize: '0.65rem', fontWeight: 700, padding: '2px 6px', borderRadius: 10 }}>{unreadMessages}</span>
+                <span style={{ background: 'var(--red)', color: 'var(--white)', fontSize: '0.65rem', fontWeight: 700, padding: '2px 6px', borderRadius: 10 }}>{unreadMessages}</span>
               </Link>
             )}
           </div>

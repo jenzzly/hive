@@ -109,7 +109,7 @@ export default function Home() {
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
 
   return (
-    <div style={{ background: '#f2f2f2', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--surface)', minHeight: '100vh' }}>
 
       {/* ── Hero / Search ───────────────────────────────────────────── */}
       <section style={S.hero}>
@@ -128,6 +128,8 @@ export default function Home() {
                   </svg>
                 </span>
                 <input
+                  type="search"
+                  aria-label={t('searchLocation') || 'Search by location'}
                   style={S.searchInput}
                   placeholder={t('searchLocation') || 'Where are you going?'}
                   value={filters.location}
@@ -135,7 +137,7 @@ export default function Home() {
                   onKeyDown={e => e.key === 'Enter' && setShowFilters(false)}
                 />
                 {filters.location && (
-                  <button onClick={() => sf({ location: '' })} style={S.clearX}>✕</button>
+                  <button onClick={() => sf({ location: '' })} style={S.clearX} aria-label="Clear location search">✕</button>
                 )}
               </div>
 
@@ -199,7 +201,7 @@ export default function Home() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-                  <button className="btn btn-primary" style={{ borderRadius: 4 }} onClick={() => setShowFilters(false)}>{t('done') || 'Done'}</button>
+                  <button className="btn btn-secondary" style={{ borderRadius: 4 }} onClick={() => setShowFilters(false)}>{t('done') || 'Done'}</button>
                   <button onClick={resetFilters} style={S.resetBtn}>{t('reset')}</button>
                 </div>
               </div>
@@ -209,22 +211,22 @@ export default function Home() {
       </section>
 
       {/* ── Stats strip ─────────────────────────────────────────────── */}
-      <div style={S.statsStrip}>
+      <section style={S.statsStrip} aria-label="Property counts">
         <div style={S.statsInner}>
           <StatPill icon="🏠" label="Apartments" count={all.filter(p => (p as any).type === 'Apartment').length} />
           <StatPill icon="🏡" label="Houses" count={all.filter(p => (p as any).type === 'House').length} />
           <StatPill icon="🏢" label="Commercial" count={all.filter(p => (p as any).category === 'Commercial').length} />
           <StatPill icon="📦" label="Storage" count={all.filter(p => (p as any).category === 'Storage / Utility').length} />
         </div>
-      </div>
+      </section>
 
       {/* ── Listings ────────────────────────────────────────────────── */}
-      <div className="container" style={{ paddingTop: 28, paddingBottom: 80 }}>
+      <section className="container" aria-labelledby="available-properties-heading" style={{ paddingTop: 28, paddingBottom: 80 }}>
 
         {/* Header row */}
         <div style={S.listingHeader}>
           <div>
-            <h2 style={S.listingTitle}>{t('availableProperties')}</h2>
+            <h2 id="available-properties-heading" style={S.listingTitle}>{t('availableProperties')}</h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: 3 }}>
               {loading
                 ? 'Loading properties…'
@@ -288,6 +290,7 @@ export default function Home() {
                 <div style={S.pageNumbers}>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map(num => (
                     <button key={num} onClick={() => setPage(num)}
+                      aria-label={`Page ${num}`} aria-current={page === num ? 'page' : undefined}
                       style={{ ...S.pageNum, ...(page === num ? S.pageNumActive : {}) }}>
                       {num}
                     </button>
@@ -301,7 +304,7 @@ export default function Home() {
             )}
           </>
         )}
-      </div>
+      </section>
     </div>
   );
 }
@@ -321,7 +324,7 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
     <span style={S.chip}>
       {label}
-      <button onClick={onRemove} style={S.chipX}>✕</button>
+      <button onClick={onRemove} style={S.chipX} aria-label={`Remove filter ${label}`}>✕</button>
     </span>
   );
 }
@@ -329,13 +332,13 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
 const S: Record<string, React.CSSProperties> = {
   /* ── Hero ─────────────────────────────────────────────────────── */
   hero: {
-    background: 'linear-gradient(180deg, #003580 0%, #0057b8 100%)',
+    background: 'linear-gradient(180deg, var(--blue-800) 0%, var(--blue-600) 100%)',
     padding: 'clamp(36px, 6vw, 72px) 0 clamp(56px, 9vw, 96px)',
   },
   heroInner: { maxWidth: 1200, margin: '0 auto', padding: '0 24px' },
   heroTitle: {
-    color: '#fff',
-    fontSize: 'clamp(1.6rem, 4.5vw, 2.8rem)',
+    color: 'var(--white)',
+    fontSize: 'var(--text-display)',
     fontWeight: 800,
     lineHeight: 1.2,
     marginBottom: 10,
@@ -351,12 +354,12 @@ const S: Record<string, React.CSSProperties> = {
 
   /* ── Search card ──────────────────────────────────────────────── */
   searchCard: {
-    background: '#fff',
+    background: 'var(--white)',
     borderRadius: 8,
     padding: 8,
     boxShadow: '0 4px 24px rgba(0,0,0,0.22)',
     maxWidth: 900,
-    border: '2px solid #febb02',
+    border: '2px solid var(--yellow)',
   },
   searchRow: {
     display: 'flex',
@@ -366,9 +369,9 @@ const S: Record<string, React.CSSProperties> = {
   },
   searchField: {
     display: 'flex', alignItems: 'center', gap: 8,
-    background: '#fff', flex: 1, minWidth: 200,
+    background: 'var(--white)', flex: 1, minWidth: 200,
     padding: '0 12px',
-    border: '1px solid #d4d4d4',
+    border: '1px solid var(--border-input)',
     borderRadius: 4,
     height: 46,
   },
@@ -381,25 +384,27 @@ const S: Record<string, React.CSSProperties> = {
   },
   clearX: {
     background: 'none', border: 'none', cursor: 'pointer',
-    color: 'var(--text-muted)', fontSize: '0.8rem', padding: '0 2px', lineHeight: 1,
+    color: 'var(--text-muted)', fontSize: '0.8rem', lineHeight: 1,
+    width: 44, height: 44, flexShrink: 0,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
   filtersBtn: {
     display: 'flex', alignItems: 'center', gap: 6,
     height: 46, padding: '0 16px', borderRadius: 4,
-    border: '1px solid #d4d4d4', background: '#fff',
+    border: '1px solid var(--border-input)', background: 'var(--white)',
     color: 'var(--text-secondary)', cursor: 'pointer',
     fontSize: '0.88rem', fontFamily: 'var(--font-body)',
     fontWeight: 600, position: 'relative', transition: 'all 0.15s',
   },
-  filtersBtnActive: { borderColor: '#0071c2', color: '#0071c2', background: '#eff6ff' },
+  filtersBtnActive: { borderColor: 'var(--blue-500)', color: 'var(--blue-500)', background: 'var(--blue-50)' },
   filterDot: {
     position: 'absolute', top: 8, right: 8,
-    width: 7, height: 7, borderRadius: '50%', background: '#008009',
+    width: 7, height: 7, borderRadius: '50%', background: 'var(--green)',
   },
   searchBtn: {
     display: 'flex', alignItems: 'center', gap: 8,
     height: 46, padding: '0 24px', borderRadius: 4,
-    background: '#0071c2', color: '#fff',
+    background: 'var(--blue-500)', color: 'var(--white)',
     border: 'none', cursor: 'pointer',
     fontSize: '0.95rem', fontWeight: 700,
     fontFamily: 'var(--font-body)',
@@ -407,7 +412,7 @@ const S: Record<string, React.CSSProperties> = {
     boxShadow: '0 1px 4px rgba(0,113,194,0.3)',
   },
   filterPanel: {
-    borderTop: '1px solid #e7e7e7',
+    borderTop: '1px solid var(--border)',
     marginTop: 8,
     paddingTop: 16,
     paddingLeft: 4,
@@ -416,15 +421,15 @@ const S: Record<string, React.CSSProperties> = {
   filterGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 },
   resetBtn: {
     background: 'transparent', color: 'var(--text-secondary)',
-    border: '1px solid #d4d4d4', borderRadius: 4,
-    padding: '10px 18px', cursor: 'pointer',
+    border: '1px solid var(--border-input)', borderRadius: 4,
+    padding: '10px 18px', minHeight: 44, cursor: 'pointer',
     fontSize: '0.9rem', fontFamily: 'var(--font-body)', fontWeight: 600,
   },
 
   /* ── Stats strip ──────────────────────────────────────────────── */
   statsStrip: {
-    background: '#fff',
-    borderBottom: '1px solid #e7e7e7',
+    background: 'var(--white)',
+    borderBottom: '1px solid var(--border)',
     padding: '10px 0',
   },
   statsInner: {
@@ -434,7 +439,7 @@ const S: Record<string, React.CSSProperties> = {
   statPill: {
     display: 'flex', alignItems: 'center', gap: 6,
     padding: '5px 14px', borderRadius: 20,
-    background: 'var(--gray-50)', border: '1px solid #e7e7e7',
+    background: 'var(--gray-50)', border: '1px solid var(--border)',
     fontSize: '0.84rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap',
   },
 
@@ -453,7 +458,7 @@ const S: Record<string, React.CSSProperties> = {
   chips: { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   chip: {
     display: 'inline-flex', alignItems: 'center', gap: 6,
-    padding: '4px 10px', borderRadius: 4,
+    padding: '2px 4px 2px 12px', borderRadius: 4,
     background: 'var(--blue-50)', color: 'var(--blue-700)',
     fontSize: '0.78rem', fontWeight: 600,
     border: '1px solid var(--blue-100)',
@@ -461,6 +466,8 @@ const S: Record<string, React.CSSProperties> = {
   chipX: {
     background: 'none', border: 'none', cursor: 'pointer',
     color: 'var(--blue-500)', fontSize: '0.7rem', padding: 0, lineHeight: 1,
+    width: 44, height: 44,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
 
   /* ── Pagination ───────────────────────────────────────────────── */
@@ -470,15 +477,15 @@ const S: Record<string, React.CSSProperties> = {
   },
   pageNumbers: { display: 'flex', gap: 6 },
   pageNum: {
-    width: 36, height: 36, borderRadius: 4,
-    border: '1px solid #d4d4d4', background: '#fff',
+    width: 44, height: 44, borderRadius: 4,
+    border: '1px solid var(--border-input)', background: 'var(--white)',
     color: 'var(--text-secondary)', fontSize: '0.9rem',
     cursor: 'pointer', display: 'flex',
     alignItems: 'center', justifyContent: 'center',
     transition: 'all 0.12s', fontFamily: 'var(--font-body)', fontWeight: 600,
   },
   pageNumActive: {
-    background: 'var(--blue-800)', color: '#fff',
+    background: 'var(--blue-800)', color: 'var(--white)',
     borderColor: 'var(--blue-800)', fontWeight: 700,
   },
 };
