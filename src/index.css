@@ -3,7 +3,11 @@
    Font: Inter (Google Fonts, loaded in index.html)
 ───────────────────────────────────────────────────────────────────────────── */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;700;800&family=Roboto+Mono:wght@400;700&display=swap');
+/* Fonts: Inter only, loaded once in index.html. Outfit / Playfair Display /
+   Roboto Mono were imported here but referenced by no font-family in the
+   fetched files (index.html, index.css, Navbar, PropertyCard, Home, App,
+   Footer); grep the full checkout before pushing in case an unfetched page
+   names them inline. */
 
 *,
 *::before,
@@ -56,7 +60,7 @@
   /* ── Text ── */
   --text-primary:   #1a1a1a;
   --text-secondary: #595959;
-  --text-muted:     #a0a0a0;
+  --text-muted:     #666666;   /* was #a0a0a0 = 2.61:1 on white; #666 = 5.74:1 white, 5.13:1 on --surface */
   --text-inverse:   #ffffff;
 
   /* ── Border ── */
@@ -103,6 +107,38 @@
   --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   --transition: 0.15s ease;
+
+  /* ── Design tokens added 31 Dec 2026 (existing palette, no rebrand) ──
+     Breakpoints already in use below: 480 / 640 / 768 / 1024 / 1200px.
+     (CSS custom properties cannot be used in @media conditions.) */
+  --blue-850:      #00265f;   /* navbar/drawer bottom border */
+  --amber-text:    #8a5a00;   /* amber as text: 5.59:1 on --amber-lt (was --amber 2.10:1) */
+  --surface-subtle:#fafafa;   /* property-card price block */
+  --border-subtle: #f0f0f0;
+  --border-input:  #d4d4d4;
+  --brand-whatsapp:#25d366;   /* third-party share hover only */
+  --brand-facebook:#1877f2;
+  --red-border:   #ffc2c2;
+  --red-hover:    #ffe0e0;
+  --terra-300:     var(--gray-300); /* referenced elsewhere, was undefined */
+
+  /* 8px spacing grid (4px = half step) */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 16px; --space-4: 24px;
+  --space-5: 32px; --space-6: 40px; --space-7: 48px; --space-8: 64px;
+
+  /* Fluid type scale */
+  --text-xs:      0.75rem;
+  --text-sm:      0.875rem;
+  --text-base:    clamp(1rem, 0.95rem + 0.25vw, 1.0625rem);
+  --text-lg:      clamp(1.125rem, 1rem + 0.5vw, 1.25rem);
+  --text-xl:      clamp(1.25rem, 1.1rem + 0.75vw, 1.5rem);
+  --text-display: clamp(1.6rem, 4.5vw, 2.8rem);
+
+  --touch-target: 44px;       /* WCAG / thumb minimum */
+  --radius-pill:  999px;
+  --shadow-card:  0 1px 4px rgba(0,0,0,0.07);
+  --shadow-card-hover: 0 4px 20px rgba(0,0,0,0.13);
+  --focus-ring:   0 0 0 6px var(--yellow);
 }
 
 /* ── Base ──────────────────────────────────────────────────────────────────── */
@@ -113,6 +149,7 @@ html {
 
 body {
   font-family: var(--font-body);
+  font-size: var(--text-base);
   background: var(--surface);
   color: var(--text-primary);
   line-height: 1.5;
@@ -131,15 +168,36 @@ button {
   font-family: var(--font-body);
   cursor: pointer;
   border: none;
-  outline: none;
 }
 
 input, select, textarea {
   font-family: var(--font-body);
-  outline: none;
 }
 
-img { display: block; max-width: 100%; }
+/* 44px minimum touch targets for form controls (not checkbox/radio/file) */
+input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']),
+select {
+  min-height: var(--touch-target);
+}
+
+/* Visible keyboard focus everywhere (blue ring + yellow halo so it reads
+   on both white surfaces and the dark-blue navbar/hero) */
+:focus-visible {
+  outline: 3px solid var(--blue-500);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+img { display: block; max-width: 100%; height: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 /* ── Scrollbar ─────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; }
@@ -163,7 +221,7 @@ h2 {
 }
 
 h3 {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   line-height: 1.35;
   color: var(--text-primary);
@@ -205,6 +263,8 @@ p { line-height: 1.6; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: var(--touch-target);
+  justify-content: center;
   padding: 10px 20px;
   border-radius: var(--radius);
   font-size: 0.9rem;
@@ -219,7 +279,7 @@ p { line-height: 1.6; }
 /* Primary – booking.com blue */
 .btn-primary {
   background: var(--blue-500);
-  color: #fff;
+  color: var(--white);
   box-shadow: 0 1px 3px rgba(0,113,194,0.35);
 }
 .btn-primary:hover  { background: var(--blue-600); transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,113,194,0.4); }
@@ -242,12 +302,34 @@ p { line-height: 1.6; }
 .btn-ghost:hover { background: var(--gray-100); color: var(--text-primary); border-color: var(--gray-400); }
 
 /* Danger */
-.btn-danger { background: var(--red-lt); color: var(--red); border: 1px solid #ffc2c2; }
-.btn-danger:hover { background: #ffe0e0; }
+.btn-danger { background: var(--red-lt); color: var(--red); border: 1px solid var(--red-border); }
+.btn-danger:hover { background: var(--red-hover); }
+
+/* Was referenced but undefined */
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--red);              /* 5.89:1 on white */
+  border: 1px solid var(--red);
+}
+.btn-danger-ghost:hover { background: var(--red-lt); }
+
+/* Was referenced but undefined (PropertyCard availability label) */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+.status-pill--available { background: var(--green); color: var(--white); } /* 5.13:1 */
+/* White on --amber was 2.22:1; dark text on amber is 7.84:1 */
+.status-pill--occupied  { background: var(--amber); color: var(--text-primary); }
 
 /* Sizes */
-.btn-sm { padding: 6px 14px; font-size: 0.82rem; }
-.btn-lg { padding: 13px 28px; font-size: 1rem; }
+.btn-sm { padding: 8px 14px; font-size: 0.82rem; } /* min-height 44px from .btn */
+.btn-lg { padding: 13px 28px; font-size: 1rem; min-height: 48px; }
 
 /* ── Forms ─────────────────────────────────────────────────────────────────── */
 .form-group { display: flex; flex-direction: column; gap: 5px; }
@@ -307,7 +389,7 @@ select.form-input {
 
 .badge-green   { background: var(--green-lt); color: var(--green); }
 .badge-gray    { background: var(--gray-100); color: var(--gray-600); }
-.badge-amber   { background: var(--amber-lt); color: var(--amber); }
+.badge-amber   { background: var(--amber-lt); color: var(--amber-text); } /* 5.59:1 */
 .badge-red     { background: var(--red-lt); color: var(--red); }
 .badge-blue    { background: var(--blue-50); color: var(--blue-700); }
 .badge-teal    { background: var(--blue-50); color: var(--blue-700); }
@@ -329,8 +411,8 @@ select.form-input {
   animation: toastIn 0.22s ease;
 }
 
-.toast-success { background: var(--blue-800); color: #fff; }
-.toast-error   { background: var(--red);      color: #fff; }
+.toast-success { background: var(--blue-800); color: var(--white); }
+.toast-error   { background: var(--red);      color: var(--white); }
 
 @keyframes toastIn {
   from { transform: translateX(110%); opacity: 0; }
@@ -397,6 +479,7 @@ select.form-input {
 .property-card-img-wrapper {
   width: 220px;
   min-width: 220px;
+  aspect-ratio: 220 / 180; /* reserve space, zero layout shift */
 }
 .property-card-content {
   flex: 1;
@@ -417,7 +500,7 @@ select.form-input {
   }
   .property-card-price-block {
     border-left: none !important;
-    border-top: 1px solid #f0f0f0 !important;
+    border-top: 1px solid var(--border-subtle) !important;
     align-items: flex-start !important;
     text-align: left !important;
     min-width: 100% !important;
@@ -506,7 +589,7 @@ select.form-input {
     top: 64px;
     left: 0;
     right: 0;
-    background: #fff;
+    background: var(--white);
     padding: 20px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     flex-direction: column;
@@ -562,7 +645,7 @@ select.form-input {
 
 .app-footer .footer-brand {
   display: flex; align-items: center; gap: 10px;
-  font-weight: 700; color: #fff; font-size: 1rem;
+  font-weight: 700; color: var(--white); font-size: 1rem;
 }
 
 .app-footer .footer-contact {
@@ -571,10 +654,10 @@ select.form-input {
 }
 
 .app-footer .footer-contact a { color: var(--blue-100); transition: color 0.15s; }
-.app-footer .footer-contact a:hover { color: #fff; text-decoration: none; }
+.app-footer .footer-contact a:hover { color: var(--white); text-decoration: none; }
 
 .app-footer .footer-copy {
-  color: rgba(255,255,255,0.35); font-size: 0.78rem;
+  color: rgba(255,255,255,0.75); font-size: 0.78rem; /* was 0.35 = ~2.69:1 on --blue-900 */
   text-align: center; width: 100%;
   border-top: 1px solid rgba(255,255,255,0.1);
   padding-top: 14px; margin-top: 4px;
@@ -594,13 +677,14 @@ select.form-input {
 }
 
 .currency-filter button {
+  min-height: var(--touch-target);
   padding: 6px 13px; font-size: 0.84rem; font-weight: 600;
   background: transparent; color: var(--text-secondary);
   border: none; cursor: pointer; transition: all 0.15s;
   font-family: var(--font-body);
 }
 
-.currency-filter button.active { background: var(--blue-500); color: #fff; }
+.currency-filter button.active { background: var(--blue-500); color: var(--white); }
 
 /* ── Booking.com-style score badge ─────────────────────────────────────────── */
 .score-badge {
@@ -608,7 +692,7 @@ select.form-input {
   align-items: center;
   justify-content: center;
   background: var(--blue-800);
-  color: #fff;
+  color: var(--white);
   font-size: 0.95rem;
   font-weight: 700;
   border-radius: 6px 6px 6px 0;

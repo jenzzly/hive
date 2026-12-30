@@ -55,7 +55,7 @@ function AppRoutes() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <Navbar />
-      <div style={{ flex: 1 }}>
+      <main style={{ flex: 1 }}>
         <Routes>
           {/* Public */}
           <Route path="/" element={<Home />} />
@@ -133,7 +133,7 @@ function AppRoutes() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </div>
+      </main>
       <Footer />
     </div>
   );
