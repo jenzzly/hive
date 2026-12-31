@@ -222,6 +222,11 @@ export default function PlatformAnalyticsPage() {
   const previewMRR = activeContracts
     .filter(c => c.currency === defaultCurrency)
     .reduce((s, c) => s + calcFee(c.rentAmount, previewFee), 0);
+  // Current-fee MRR on the same active-contract base as previewMRR,
+  // so the preview delta compares like with like (not feesMonthly MTD actuals).
+  const feesMRR = activeContracts
+    .filter(c => c.currency === defaultCurrency)
+    .reduce((s, c) => s + calcFee(c.rentAmount, serviceFee), 0);
 
   // Category breakdown
   const byCategory: Record<string, { count: number; gross: number; owners: Set<string> }> = {};

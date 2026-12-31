@@ -87,14 +87,14 @@ export const InventoryView: React.FC = () => {
                 ) : (
                   <div className="bc-placeholder"><HomeIcon size={48} /></div>
                 )}
-                <div className="bc-type-badge">{prop.propertyType || 'Building'}</div>
+                <div className="bc-type-badge">{prop.type || 'Building'}</div>
               </div>
               
               <div className="bc-details">
                 <div className="bc-header-row">
                   <div className="bc-main-info">
                     <h3 className="bc-title">{prop.title}</h3>
-                    <p className="bc-location">📍 {prop.location}</p>
+                    <p className="bc-location">📍 {[prop.address?.street, prop.address?.city, prop.address?.state, prop.address?.country].filter(Boolean).join(', ')}</p>
                   </div>
                   <div className="bc-menu">
                     <button type="button" className="btn-icon-menu" aria-label={`Actions for ${prop.title}`}

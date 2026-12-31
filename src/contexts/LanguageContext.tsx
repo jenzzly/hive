@@ -11,7 +11,7 @@ type TranslationKey =
   | 'propertiesFound' | 'propertyFound' | 'bookingRequest' | 'bookingMessage'
   | 'submitBooking' | 'bookingSuccess' | 'category' | 'type' | 'subcategory'
   | 'minPrice' | 'maxPrice' | 'anyCategory' | 'anyType' | 'anySubcategory'
-  | 'applyFilters' | 'reset' | 'longTermRentals' | 'heroTitle' | 'heroSub'
+  | 'applyFilters' | 'reset' | 'done' | 'longTermRentals' | 'heroTitle' | 'heroSub'
   | 'name' | 'email' | 'password' | 'language' | 'saveChanges' | 'userSettings'
   | 'changePassword' | 'newPassword' | 'confirmPassword' | 'profileUpdated'
   | 'passwordUpdated' | 'english' | 'french' | 'kinyarwanda' | 'forgotPassword'
@@ -39,7 +39,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     category: 'Category', type: 'Type', subcategory: 'Subcategory',
     minPrice: 'Min price', maxPrice: 'Max price',
     anyCategory: 'Any category', anyType: 'Any type', anySubcategory: 'Any subcategory',
-    applyFilters: 'Apply filters', reset: 'Reset',
+    applyFilters: 'Apply filters', reset: 'Reset', done: 'Done',
     longTermRentals: 'Long-term rentals',
     heroTitle: 'Find your place. Stay a while.',
     heroSub: 'Browse verified long-term rental properties — apartments, houses, studios and more.',
@@ -76,7 +76,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     category: 'Catégorie', type: 'Type', subcategory: 'Sous-catégorie',
     minPrice: 'Prix min', maxPrice: 'Prix max',
     anyCategory: 'Toute catégorie', anyType: 'Tout type', anySubcategory: 'Toute sous-catégorie',
-    applyFilters: 'Appliquer les filtres', reset: 'Réinitialiser',
+    applyFilters: 'Appliquer les filtres', reset: 'Réinitialiser', done: 'Terminé',
     longTermRentals: 'Locations longue durée',
     heroTitle: 'Trouvez votre chez-vous. Restez un moment.',
     heroSub: 'Parcourez des propriétés locatives vérifiées — appartements, maisons, studios et plus.',
@@ -113,7 +113,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     category: 'Icyiciro', type: 'Ubwoko', subcategory: 'Icyiciro gito',
     minPrice: 'Igiciro cyo hasi', maxPrice: 'Igiciro cyo hejuru',
     anyCategory: 'Icyiciro cyose', anyType: 'Ubwoko bwose', anySubcategory: 'Icyiciro cyose',
-    applyFilters: 'Shyira gutoranya', reset: 'Subira aho',
+    applyFilters: 'Shyira gutoranya', reset: 'Subira aho', done: 'Birangiye',
     longTermRentals: 'Kugurisha igihe kirekire',
     heroTitle: 'Shaka aho utuye. Tiga igihe.',
     heroSub: 'Reba inzu zizwi zo gukodesha igihe kirekire — amazu, amazu manini, studio na byinshi.',
