@@ -56,6 +56,7 @@ export default function SuperAdminAnalytics() {
     .filter(p => p.currency === defaultCurrency)
     .reduce((s, p) => s + p.amount, 0);
 
+  const occupied = filteredProps.filter(p => p.status === 'occupied');
   const netMonthly = grossMonthly - totalFee;
   const occupancyRate = filteredProps.length > 0 ? Math.round((occupied.length / filteredProps.length) * 100) : 0;
 

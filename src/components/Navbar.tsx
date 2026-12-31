@@ -278,7 +278,7 @@ export default function Navbar() {
     return [browse];
   };
 
-  const rightActionLinks = () => {
+  const rightActionLinks = (): { to: string; label: React.ReactNode }[] => {
     // Messages moved to avatar dropdown — no separate right link needed
     return [];
   };
