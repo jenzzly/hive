@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Property } from '../../types';
 import { db } from '../../services/firebase';
-import { collection, query, getDocs, doc, updateDoc, deleteDoc, orderBy } from 'firebase/firestore';
+import { collection, query, getDocs, doc, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
+import { ErrorState } from '../../components/StateViews';
+import { useToast } from '../../hooks/useToast';
 import { HomeIcon, TrashIcon, ShieldCheckIcon } from '../../components/Icons';
 import { formatCurrency } from '../../utils/format';
 
 export const GlobalPropertyGrid: React.FC = () => {
+  const { show, ToastContainer } = useToast();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -17,13 +21,25 @@ export const GlobalPropertyGrid: React.FC = () => {
   const loadProperties = async () => {
     setLoading(true);
     try {
-      const q = query(collection(db, 'properties'), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, 'properties'), orderBy('createdAt', 'desc'), limit(200));
       const snap = await getDocs(q);
       setProperties(snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
     } catch (err) {
       console.error(err);
+      setError('Properties could not be loaded.');
     }
     setLoading(false);
+  };
+
+  const handleDelete = async (id: string, title: string) => {
+    if (!window.confirm(`Permanently delete "${title}"? Archive instead if unsure. This cannot be undone.`)) return;
+    try {
+      await deleteDoc(doc(db, 'properties', id));
+      setProperties(prev => prev.filter(p => p.id !== id));
+      show('Property deleted.');
+    } catch (err: any) {
+      show(err?.message || 'Delete failed.', 'error');
+    }
   };
 
   const handleArchive = async (id: string, currentStatus: string) => {
@@ -32,8 +48,9 @@ export const GlobalPropertyGrid: React.FC = () => {
       const newStatus = currentStatus === 'archived' ? 'available' : 'archived';
       await updateDoc(doc(db, 'properties', id), { status: newStatus });
       loadProperties();
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      show(err?.message || 'Status change failed.', 'error');
     }
   };
 
@@ -42,8 +59,11 @@ export const GlobalPropertyGrid: React.FC = () => {
     p.location.toLowerCase().includes(search.toLowerCase())
   );
 
+  if (error) return <ErrorState message={error} onRetry={loadProperties} />;
+
   return (
     <div className="global-properties">
+      <ToastContainer />
       <div className="gp-header">
         <div className="gp-search">
           <input 
@@ -97,7 +117,9 @@ export const GlobalPropertyGrid: React.FC = () => {
                     >
                       <ShieldCheckIcon size={16} />
                     </button>
-                    <button className="btn-action danger" title="Delete">
+                    <button type="button" className="btn-action danger" title="Delete"
+                      aria-label={`Delete ${prop.title}`}
+                      onClick={() => handleDelete(prop.id, prop.title)}>
                       <TrashIcon size={16} />
                     </button>
                   </div>

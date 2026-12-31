@@ -1,18 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../../types';
 import { db } from '../../services/firebase';
-import { collection, query, getDocs, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { UserIcon, ShieldCheckIcon, TrashIcon, MoreVerticalIcon } from '../../components/Icons';
+import { collection, query, getDocs, doc, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
+import { ErrorState, LoadingState, EmptyState } from '../../components/StateViews';
+import { useToast } from '../../hooks/useToast';
+import { TrashIcon } from '../../components/Icons';
 
 interface GlobalUserDirectoryProps {
   initialRole?: string;
 }
 
 export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initialRole = 'all' }) => {
+  const { show, ToastContainer } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [filterRole, setFilterRole] = useState<string>(initialRole);
 
+  useEffect(() => { setFilterRole(initialRole); }, [initialRole]);
   useEffect(() => {
     loadUsers();
   }, []);
@@ -20,12 +25,24 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, 'users'));
+      const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc'), limit(200)));
       setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
     } catch (err) {
       console.error(err);
+      setError('Users could not be loaded.');
     }
     setLoading(false);
+  };
+
+  const handleDelete = async (u: User) => {
+    if (!window.confirm(`Delete the profile record for ${u.name} (${u.email})? Their login is not removed by this.`)) return;
+    try {
+      await deleteDoc(doc(db, 'users', u.id));
+      setUsers(prev => prev.filter(x => x.id !== u.id));
+      show('User record deleted.');
+    } catch (err: any) {
+      show(err?.message || 'Delete failed.', 'error');
+    }
   };
 
   const filteredUsers = filterRole === 'all' 
@@ -33,16 +50,26 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
     : users.filter(u => u.role === filterRole);
 
   const handleRoleChange = async (userId: string, newRole: string) => {
+    if (!window.confirm(`Change this user's role to ${newRole}? This changes what they can access.`)) {
+      loadUsers();
+      return;
+    }
     try {
       await updateDoc(doc(db, 'users', userId), { role: newRole });
+      show('Role updated.');
       loadUsers();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      show(err?.message || 'Role change failed. Only the system admin can change roles.', 'error');
+      loadUsers();
     }
   };
 
+  if (loading) return <LoadingState label="Loading users…" />;
+  if (error) return <ErrorState message={error} onRetry={loadUsers} />;
+
   return (
     <div className="global-users">
+      <ToastContainer />
       <div className="gu-header">
         <div className="gu-filters">
           <button className={`filter-btn ${filterRole === 'all' ? 'active' : ''}`} onClick={() => setFilterRole('all')}>All Users</button>
@@ -52,6 +79,7 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
         </div>
       </div>
 
+      {filteredUsers.length === 0 && <EmptyState title="No users in this group" />}
       <div className="gu-table-container">
         <table className="gu-table">
           <thead>
@@ -91,8 +119,10 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
                 <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'N/A'}</td>
                 <td>
                   <div className="td-actions">
-                    <button className="btn-icon danger"><TrashIcon size={16} /></button>
-                    <button className="btn-icon"><MoreVerticalIcon size={16} /></button>
+                    <button type="button" className="btn-icon danger" aria-label={`Delete ${u.name}`}
+                      onClick={() => handleDelete(u)}>
+                      <TrashIcon size={16} />
+                    </button>
                   </div>
                 </td>
               </tr>

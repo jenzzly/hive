@@ -718,3 +718,129 @@ select.form-input {
   h2 { font-size: 1.15rem; }
   .btn-lg { padding: 11px 22px; }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Phase 1 (31 Dec 2026) — new-look tokens + AppShell + state views.
+   Identity kept: TerraViser navy/blue/yellow, Inter. See AUDIT.md §Design.
+   Palette contrast (WCAG, computed): white on --blue-900 15.65:1,
+   white on --blue-800 11.53:1, white on --blue-600 6.87:1,
+   --blue-900 on --yellow 9.18:1, --text-primary on --tv-surface 16.07:1,
+   --text-secondary on white 7.00:1, --tv-nav-muted on --blue-900 10.69:1.
+───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --tv-surface: #f4f6f8;
+  --tv-card: #ffffff;
+  --tv-border: #dbe3ec;
+  --tv-nav-bg: var(--blue-900);
+  --tv-nav-muted: #c7d7ea;
+  --tv-nav-active: var(--blue-600);
+  --tv-accent: var(--yellow);
+  --tv-radius: 12px;
+  --tv-radius-lg: 16px;
+  --tv-shadow: 0 1px 3px rgba(0, 34, 79, 0.08), 0 4px 16px rgba(0, 34, 79, 0.06);
+  --tv-content-max: 1180px;
+}
+
+.tv-shell { display: flex; min-height: 100vh; background: var(--tv-surface); }
+.tv-shell__sidebar {
+  width: 264px; flex-shrink: 0; background: var(--tv-nav-bg); color: var(--white);
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-4) var(--space-3); position: sticky; top: 0; height: 100vh;
+}
+.tv-shell__brand {
+  display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target);
+  color: var(--white); font-size: var(--text-lg); font-weight: 800; letter-spacing: -0.3px;
+}
+.tv-shell__brand:hover { text-decoration: none; }
+.tv-shell__role {
+  color: var(--tv-nav-muted); font-size: var(--text-xs); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em; padding: 0 var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.tv-shell__nav { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+.tv-shell__nav-item {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%;
+  min-height: var(--touch-target); padding: var(--space-2) var(--space-3);
+  border-radius: var(--tv-radius); background: transparent; color: var(--tv-nav-muted);
+  font-size: 0.95rem; font-weight: 600; text-align: left;
+}
+.tv-shell__nav-item:hover { background: rgba(255, 255, 255, 0.08); color: var(--white); }
+.tv-shell__nav-item.is-active { background: var(--tv-nav-active); color: var(--white); }
+.tv-shell__badge {
+  margin-left: auto; background: var(--red); color: var(--white);
+  font-size: 0.68rem; font-weight: 800; padding: 1px 7px; border-radius: var(--radius-pill);
+}
+.tv-shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tv-shell__header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-5); background: var(--tv-card);
+  border-bottom: 1px solid var(--tv-border); position: sticky; top: 0; z-index: 20;
+}
+.tv-shell__header h1 { font-size: var(--text-xl); }
+.tv-shell__user { display: flex; align-items: center; gap: var(--space-2); }
+.tv-shell__avatar {
+  width: 40px; height: 40px; border-radius: 50%; background: var(--blue-100);
+  color: var(--blue-700); display: flex; align-items: center; justify-content: center; font-weight: 800;
+}
+.tv-shell__user-text { display: flex; flex-direction: column; line-height: 1.2; }
+.tv-shell__user-text small { color: var(--text-secondary); font-size: var(--text-xs); }
+.tv-shell__icon-btn {
+  width: var(--touch-target); height: var(--touch-target); border-radius: 50%;
+  background: transparent; color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+}
+.tv-shell__icon-btn:hover { background: var(--gray-100); color: var(--text-primary); }
+.tv-shell__content {
+  width: 100%; max-width: var(--tv-content-max); margin: 0 auto;
+  padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4);
+}
+.tv-shell__bottom-nav { display: none; }
+
+.tv-state {
+  background: var(--tv-card); border: 1px solid var(--tv-border); border-radius: var(--tv-radius-lg);
+  box-shadow: var(--tv-shadow); padding: var(--space-6) var(--space-4);
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-3);
+  text-align: center; color: var(--text-secondary);
+}
+.tv-state h3 { color: var(--text-primary); }
+.tv-state--error { border-color: var(--red-border); background: var(--red-lt); }
+.tv-stat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3);
+}
+.tv-stat {
+  background: var(--tv-card); border: 1px solid var(--tv-border); border-radius: var(--tv-radius-lg);
+  box-shadow: var(--tv-shadow); padding: var(--space-4);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.tv-stat__label { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+.tv-stat__value { font-size: var(--text-xl); font-weight: 800; color: var(--text-primary); }
+.tv-stat__hint { font-size: var(--text-sm); color: var(--text-secondary); }
+.tv-card {
+  background: var(--tv-card); border: 1px solid var(--tv-border); border-radius: var(--tv-radius-lg);
+  box-shadow: var(--tv-shadow); padding: var(--space-4);
+}
+.tv-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.tv-actions .btn { min-height: var(--touch-target); }
+
+/* Legacy module views: stop fixed 2-column grids crushing mobile. */
+@media (max-width: 900px) {
+  .tv-shell__sidebar { display: none; }
+  .tv-shell__content { padding: var(--space-3) var(--space-3) 96px; }
+  .tv-shell__header { padding: var(--space-2) var(--space-3); }
+  .tv-shell__user-text { display: none; }
+  .tv-shell__bottom-nav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: var(--tv-nav-bg); overflow-x: auto; padding: var(--space-1);
+    padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom));
+  }
+  .tv-shell__bottom-item {
+    flex: 1 0 auto; min-width: 72px; min-height: 56px; background: transparent;
+    color: var(--tv-nav-muted); border-radius: var(--tv-radius);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font-size: 0.68rem; font-weight: 700; position: relative;
+  }
+  .tv-shell__bottom-item.is-active { background: var(--tv-nav-active); color: var(--white); }
+  .tv-shell__bottom-item .tv-shell__badge { position: absolute; top: 4px; right: 8px; margin: 0; }
+  .ov-grid, .ao-grid, .sa-grid, .to-grid, .lease-grid { grid-template-columns: 1fr !important; }
+  .overview-view, .tenant-overview, .tenant-lease { padding: 0 !important; }
+}

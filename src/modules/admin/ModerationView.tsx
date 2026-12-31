@@ -1,97 +1,87 @@
-import React, { useState, useEffect } from 'react';
-import { Property } from '../../features/properties/types';
+import React, { useCallback, useEffect, useState } from 'react';
+import { collection, query, where, limit, getDocs, updateDoc, doc } from 'firebase/firestore';
 import { db } from '../../services/firebase';
-import { collection, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
-import { CheckCircleIcon, AlertCircleIcon, MoreVerticalIcon } from '../../components/Icons';
+import { LoadingState, ErrorState, EmptyState } from '../../components/StateViews';
+import { useToast } from '../../hooks/useToast';
 
+interface PendingProperty {
+  id: string; title: string; location: string; ownerId: string;
+  type?: string; propertyType?: string; verified?: boolean; status: string;
+}
+
+/**
+ * Listing moderation. There is no pending_moderation status in the data
+ * model, so the queue is "available listings not yet verified" — previously
+ * every available listing (including approved ones) showed as Pending and
+ * Reject did nothing. Approve sets verified=true; Reject archives the
+ * listing (reversible from the property grid). Bounded to 100.
+ */
 export const ModerationView: React.FC = () => {
-  const [pendingProperties, setPendingProperties] = useState<Property[]>([]);
+  const { show, ToastContainer } = useToast();
+  const [items, setItems] = useState<PendingProperty[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadPending();
-  }, []);
-
-  const loadPending = async () => {
-    setLoading(true);
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
     try {
-      // In a real app, status would be 'pending_moderation'
-      const q = query(collection(db, 'properties'), where('status', '==', 'available'));
+      const q = query(collection(db, 'properties'), where('status', '==', 'available'), limit(100));
       const snap = await getDocs(q);
-      setPendingProperties(snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
+      const all = snap.docs.map(d => ({ id: d.id, ...d.data() } as PendingProperty));
+      setItems(all.filter(p => p.verified !== true));
     } catch (err) {
       console.error(err);
-    }
-    setLoading(false);
+      setError('The moderation queue could not be loaded.');
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const act = async (id: string, kind: 'approve' | 'reject') => {
+    if (kind === 'reject' && !window.confirm('Reject and archive this listing? The owner can be asked to fix and resubmit.')) return;
+    setBusyId(id);
+    try {
+      await updateDoc(doc(db, 'properties', id),
+        kind === 'approve' ? { verified: true } : { verified: false, status: 'archived' });
+      setItems(prev => prev.filter(p => p.id !== id));
+      show(kind === 'approve' ? 'Listing approved.' : 'Listing rejected and archived.');
+    } catch (err: any) {
+      show(err?.message || 'Could not update this listing.', 'error');
+    } finally { setBusyId(null); }
   };
 
-  const handleApprove = async (id: string) => {
-    await updateDoc(doc(db, 'properties', id), { verified: true });
-    loadPending();
-  };
+  if (loading) return <LoadingState label="Loading moderation queue…" />;
+  if (error) return <ErrorState message={error} onRetry={load} />;
+  if (items.length === 0) {
+    return <EmptyState title="Queue clear" message="No available listings are waiting for verification." />;
+  }
 
   return (
-    <div className="moderation-view">
-      <div className="mv-header">
-        <p>Review new property listings and verification requests.</p>
-      </div>
-
-      <div className="mv-table-container">
-        {loading ? (
-          <div className="uo-loading"><div className="spinner" /></div>
-        ) : (
-          <table className="mv-table">
-            <thead>
-              <tr>
-                <th>Property</th>
-                <th>Owner</th>
-                <th>Location</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pendingProperties.map(prop => (
-                <tr key={prop.id}>
-                  <td>
-                    <div className="td-prop">
-                      <strong>{prop.title}</strong>
-                      <span>{prop.propertyType}</span>
-                    </div>
-                  </td>
-                  <td>{prop.ownerId}</td>
-                  <td>{prop.location}</td>
-                  <td>
-                    <span className="badge badge-amber">Pending</span>
-                  </td>
-                  <td>
-                    <div className="td-actions">
-                      <button className="btn btn-success btn-sm" onClick={() => handleApprove(prop.id)}>Approve</button>
-                      <button className="btn btn-danger-ghost btn-sm">Reject</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      <style>{`
-        .moderation-view { }
-        .mv-header { margin-bottom: 24px; color: #64748b; }
-        .mv-table-container { background: white; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; }
-        .mv-table { width: 100%; border-collapse: collapse; text-align: left; }
-        .mv-table th { padding: 16px 24px; background: #f8fafc; color: #64748b; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; }
-        .mv-table td { padding: 20px 24px; border-bottom: 1px solid #f1f5f9; }
-        
-        .td-prop strong { display: block; font-size: 0.95rem; color: #1e293b; }
-        .td-prop span { font-size: 0.8rem; color: #64748b; }
-        
-        .td-actions { display: flex; gap: 8px; }
-        .btn-success { background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; }
-        .btn-success:hover { background: #059669; }
-      `}</style>
+    <div className="tv-card" style={{ overflowX: 'auto' }}>
+      <ToastContainer />
+      <h2>Listings awaiting verification</h2>
+      <p style={{ color: 'var(--text-secondary)', margin: '8px 0 16px' }}>
+        Available listings that have not been verified yet.
+      </p>
+      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <thead><tr><th>Property</th><th>Location</th><th>Owner</th><th>Actions</th></tr></thead>
+        <tbody>
+          {items.map(p => (
+            <tr key={p.id}>
+              <td style={{ padding: '12px 8px' }}><strong>{p.title}</strong><br /><small>{p.type || p.propertyType || ''}</small></td>
+              <td style={{ padding: '12px 8px' }}>{p.location}</td>
+              <td style={{ padding: '12px 8px' }}>{p.ownerId}</td>
+              <td style={{ padding: '12px 8px' }}>
+                <div className="tv-actions">
+                  <button type="button" className="btn btn-primary btn-sm" disabled={busyId === p.id} onClick={() => act(p.id, 'approve')}>Approve</button>
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={busyId === p.id} onClick={() => act(p.id, 'reject')}>Reject</button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };

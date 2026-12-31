@@ -18,6 +18,7 @@ export enum UnitStatus {
   OCCUPIED = 'occupied',
   VACATING = 'vacating',
   MAINTENANCE_HOLD = 'maintenance_hold',
+  CANCELLED = 'cancelled',
   ARCHIVED = 'archived'
 }
 

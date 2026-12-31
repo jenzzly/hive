@@ -4,6 +4,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Unit } from '../types';
+import { cleanData } from '../utils/db';
 
 const COL = 'units';
 

@@ -1,4 +1,5 @@
-import { BrandLogo, MailIcon, PhoneIcon, BugIcon, FacebookIcon, TwitterIcon, InstagramIcon } from './Icons';
+import { Link } from 'react-router-dom';
+import { BrandLogo, MailIcon, PhoneIcon, BugIcon } from './Icons';
 
 export default function Footer() {
   return (
@@ -31,18 +32,12 @@ export default function Footer() {
 
       <div className="footer-inner" style={{ paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
         <div className="footer-links" style={{ display: 'flex', gap: 20, fontSize: '0.84rem', opacity: 0.8, flexWrap: 'wrap' }}>
-          <a href="/about" style={{ color: 'inherit' }}>About Us</a>
-          <a href="/work" style={{ color: 'inherit' }}>How it Works</a>
-          <a href="/careers" style={{ color: 'inherit' }}>Careers</a>
-          <a href="/partnership" style={{ color: 'inherit' }}>Partnership</a>
-          <a href="/privacy" style={{ color: 'inherit' }}>Privacy Policy</a>
-          <a href="/terms" style={{ color: 'inherit' }}>Terms of Service</a>
-        </div>
-
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-          <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook"><FacebookIcon size={20} /></a>
-          <a href="https://twitter.com" target="_blank" rel="noreferrer" aria-label="Twitter"><TwitterIcon size={20} /></a>
-          <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram"><InstagramIcon size={20} /></a>
+          <Link to="/about" style={{ color: 'inherit' }}>About Us</Link>
+          <Link to="/work" style={{ color: 'inherit' }}>How it Works</Link>
+          <Link to="/careers" style={{ color: 'inherit' }}>Careers</Link>
+          <Link to="/partnership" style={{ color: 'inherit' }}>Partnership</Link>
+          <Link to="/privacy" style={{ color: 'inherit' }}>Privacy Policy</Link>
+          <Link to="/terms" style={{ color: 'inherit' }}>Terms of Service</Link>
         </div>
 
         <div className="footer-copy" style={{ fontSize: '0.8rem', opacity: 0.6 }}>

@@ -1,135 +1,98 @@
-import React, { useState, useEffect } from 'react';
-import { Lease } from '../../features/contracts/types';
+import React, { useCallback, useEffect, useState } from 'react';
 import { LeaseService } from '../../features/contracts/leaseService';
+import type { Lease } from '../../features/contracts/types';
+import { getOwnerContracts } from '../../services/contractService';
+import type { Contract } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
-import { LeaseStatus } from '../../features/lifecycle/types';
 import { formatCurrency } from '../../utils/format';
-import { FileTextIcon, CalendarIcon, UserIcon } from '../../components/Icons';
+import { LoadingState, ErrorState, EmptyState } from '../../components/StateViews';
 
+interface Row {
+  id: string; source: 'Contract' | 'Lease'; status: string;
+  rent: number; deposit: number; currency: Contract['currency'];
+  start: string; end: string; tenantId: string; documentUrl?: string;
+}
+
+/**
+ * Leases & contracts across both data models. Previously only the leases
+ * collection was read (no Firestore rule for owners, so always empty) and
+ * "View Agreement" was dead. Rows are labelled by source until the models
+ * are unified in Phase 2.
+ */
 export const LeasesView: React.FC = () => {
   const { userProfile } = useAuth();
-  const [leases, setLeases] = useState<Lease[]>([]);
+  const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<LeaseStatus | 'all'>('all');
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState('all');
 
-  useEffect(() => {
-    if (userProfile?.id) {
-      loadLeases();
-    }
-  }, [userProfile]);
-
-  const loadLeases = async () => {
-    setLoading(true);
+  const load = useCallback(async () => {
+    if (!userProfile?.id) return;
+    setLoading(true); setError(null);
     try {
-      const data = await LeaseService.getLeases('ownerId', userProfile!.id);
-      setLeases(data);
+      const [contracts, leases] = await Promise.all([
+        getOwnerContracts(userProfile.id),
+        LeaseService.getLeases('ownerId', userProfile.id).catch(() => [] as Lease[]),
+      ]);
+      setRows([
+        ...contracts.map((c): Row => ({
+          id: c.id, source: 'Contract', status: c.status, rent: c.rentAmount,
+          deposit: c.depositAmount, currency: c.currency, start: c.startDate,
+          end: c.endDate, tenantId: c.tenantId, documentUrl: c.contractDocumentURL,
+        })),
+        ...leases.map((l): Row => ({
+          id: l.id, source: 'Lease', status: String(l.status), rent: l.rentAmount,
+          deposit: l.depositAmount, currency: l.currency, start: l.startDate,
+          end: l.endDate, tenantId: l.tenantId,
+          documentUrl: l.documents?.signedAgreementUrl || l.documents?.leaseAgreementUrl,
+        })),
+      ]);
     } catch (err) {
       console.error(err);
-    }
-    setLoading(false);
-  };
+      setError('Leases could not be loaded.');
+    } finally { setLoading(false); }
+  }, [userProfile?.id]);
 
-  const filteredLeases = filter === 'all' ? leases : leases.filter(l => l.status === filter);
+  useEffect(() => { load(); }, [load]);
 
+  if (loading) return <LoadingState label="Loading leases…" />;
+  if (error) return <ErrorState message={error} onRetry={load} />;
+
+  const filtered = filter === 'all' ? rows : rows.filter(r => r.status === filter);
   return (
-    <div className="leases-view">
-      <div className="lv-filters">
-        {['all', LeaseStatus.ACTIVE, LeaseStatus.DRAFT, LeaseStatus.ON_NOTICE, LeaseStatus.EXPIRED].map(s => (
-          <button 
-            key={s} 
-            className={`filter-tab ${filter === s ? 'active' : ''}`}
-            onClick={() => setFilter(s as any)}
-          >
-            {s.charAt(0).toUpperCase() + s.slice(1).replace('_', ' ')}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="tv-actions" role="group" aria-label="Filter by status">
+        {['all', 'active', 'on_notice', 'expired', 'draft'].map(s => (
+          <button key={s} type="button" className={`btn ${filter === s ? 'btn-primary' : 'btn-ghost'} btn-sm`}
+            aria-pressed={filter === s} onClick={() => setFilter(s)}>
+            {s === 'all' ? 'All' : s.replace('_', ' ')}
           </button>
         ))}
       </div>
-
-      <div className="lv-table-container">
-        {loading ? (
-          <div className="uo-loading"><div className="spinner" /></div>
-        ) : filteredLeases.length === 0 ? (
-          <div className="uo-empty">No leases found for this category.</div>
-        ) : (
-          <table className="lv-table">
-            <thead>
-              <tr>
-                <th>Unit & Tenant</th>
-                <th>Status</th>
-                <th>Rent</th>
-                <th>Duration</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+      {filtered.length === 0 ? (
+        <EmptyState title="No leases in this category" message="Contracts and leases for your properties will appear here." />
+      ) : (
+        <div className="tv-card" style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead><tr><th>Record</th><th>Status</th><th>Rent</th><th>Dates</th><th>Agreement</th></tr></thead>
             <tbody>
-              {filteredLeases.map(lease => (
-                <tr key={lease.id}>
-                  <td>
-                    <div className="td-unit">
-                      <span className="unit-name">Unit {lease.unitId}</span>
-                      <span className="tenant-name"><UserIcon size={12} /> Tenant ID: {lease.tenantId}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span className={`status-pill ${lease.status.toLowerCase()}`}>
-                      {lease.status.replace('_', ' ')}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="td-rent">
-                      <strong>{formatCurrency(lease.rentAmount, lease.currency)}</strong>
-                      <span>Deposit: {formatCurrency(lease.depositAmount, lease.currency)}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="td-dates">
-                      <span><CalendarIcon size={12} /> {lease.startDate}</span>
-                      <span className="date-sep">to</span>
-                      <span>{lease.endDate}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <button className="btn btn-ghost btn-sm">View Agreement</button>
+              {filtered.map(r => (
+                <tr key={`${r.source}-${r.id}`}>
+                  <td style={{ padding: '12px 8px' }}><strong>{r.source}</strong><br /><small>Renter {r.tenantId}</small></td>
+                  <td style={{ padding: '12px 8px', textTransform: 'capitalize' }}>{r.status.replace('_', ' ')}</td>
+                  <td style={{ padding: '12px 8px' }}>{formatCurrency(r.rent, r.currency)}<br /><small>Deposit {formatCurrency(r.deposit, r.currency)}</small></td>
+                  <td style={{ padding: '12px 8px' }}>{r.start} → {r.end}</td>
+                  <td style={{ padding: '12px 8px' }}>
+                    {r.documentUrl
+                      ? <a href={r.documentUrl} target="_blank" rel="noreferrer">View agreement</a>
+                      : <span style={{ color: 'var(--text-secondary)' }}>No file attached</span>}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
-      </div>
-
-      <style>{`
-        .leases-view { padding: 32px; }
-        .lv-filters { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
-        .filter-tab {
-          padding: 8px 16px; border: none; background: none; cursor: pointer;
-          color: #64748b; font-weight: 500; font-size: 0.9rem; border-radius: 8px;
-        }
-        .filter-tab:hover { background: #f1f5f9; color: #1e293b; }
-        .filter-tab.active { background: #f1f5f9; color: var(--terra-600); }
-        
-        .lv-table-container { background: white; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; }
-        .lv-table { width: 100%; border-collapse: collapse; text-align: left; }
-        .lv-table th { padding: 16px 24px; background: #f8fafc; color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
-        .lv-table td { padding: 20px 24px; border-bottom: 1px solid #f1f5f9; }
-        
-        .td-unit .unit-name { display: block; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
-        .td-unit .tenant-name { font-size: 0.8rem; color: #64748b; display: flex; align-items: center; gap: 4px; }
-        
-        .status-pill {
-          font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
-          padding: 4px 10px; border-radius: 20px;
-        }
-        .status-pill.active { background: #dcfce7; color: #166534; }
-        .status-pill.draft { background: #f1f5f9; color: #475569; }
-        .status-pill.on_notice { background: #fef9c3; color: #854d0e; }
-        
-        .td-rent strong { display: block; color: #1e293b; }
-        .td-rent span { font-size: 0.75rem; color: #64748b; }
-        
-        .td-dates { font-size: 0.85rem; color: #475569; }
-        .date-sep { margin: 0 8px; color: #94a3b8; font-size: 0.7rem; }
-      `}</style>
+        </div>
+      )}
     </div>
   );
 };

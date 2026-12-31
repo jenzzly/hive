@@ -247,25 +247,33 @@ export default function Navbar() {
 
   // Main nav links
   const mainLinks = () => {
-    const r = userProfile?.role;
+    // Transitional aliases: renter == tenant, systemAdmin == superAdmin.
+    const raw = userProfile?.role as string | undefined;
+    const r = raw === 'renter' ? 'tenant' : raw === 'systemAdmin' ? 'superAdmin' : raw;
+    const browse = { to: '/', label: <NavLabel icon={<HomeIcon size={15} color="currentColor" />} text="Browse" /> };
     if (r === 'superAdmin') return [
-      { to: '/super-admin', label: <NavLabel icon={<SuperAdminIcon size={15} color="currentColor" />} text={t('superAdmin')} /> },
+      browse,
+      { to: '/super-admin', label: <NavLabel icon={<SuperAdminIcon size={15} color="currentColor" />} text="System admin" /> },
+      { to: '/admin', label: <NavLabel icon={<AdminIcon size={15} color="currentColor" />} text={t('admin')} /> },
       { to: '/reports', label: <NavLabel icon={<AnalyticsIcon size={15} color="currentColor" />} text="Reports" /> },
     ];
     if (r === 'admin') return [
+      browse,
       { to: '/admin', label: <NavLabel icon={<AdminIcon size={15} color="currentColor" />} text={t('admin')} /> },
-      { to: '/dashboard', label: <NavLabel icon={<DashboardIcon size={15} color="currentColor" />} text={t('dashboard')} /> },
       { to: '/reports', label: <NavLabel icon={<AnalyticsIcon size={15} color="currentColor" />} text="Reports" /> },
     ];
     if (r === 'owner') return [
+      browse,
       { to: '/dashboard', label: <NavLabel icon={<DashboardIcon size={15} color="currentColor" />} text={t('dashboard')} /> },
+      { to: '/maintenance', label: <NavLabel icon={<DashboardIcon size={15} color="currentColor" />} text="Maintenance" /> },
       { to: '/analytics', label: <NavLabel icon={<AnalyticsIcon size={15} color="currentColor" />} text="Analytics" /> },
     ];
     if (r === 'tenant') return [
+      browse,
       { to: '/my-rent', label: <NavLabel icon={<RentIcon size={15} color="currentColor" />} text="My Rent" /> },
-      { to: '/tenant-analytics', label: <NavLabel icon={<AnalyticsIcon size={15} color="currentColor" />} text="Analytics" /> },
+      { to: '/maintenance', label: <NavLabel icon={<DashboardIcon size={15} color="currentColor" />} text="Maintenance" /> },
     ];
-    return [];
+    return [browse];
   };
 
   const rightActionLinks = () => {
