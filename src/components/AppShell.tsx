@@ -11,8 +11,10 @@ export interface ShellNavItem {
 
 /**
  * One parameterised shell replacing OwnerShell / TenantShell / AdminShell /
- * SuperAdminShell chrome. Desktop: left sidebar. Mobile (<=900px): top bar
- * plus a thumb-zone bottom navigation. Navigation is real <button>s with
+ * SuperAdminShell chrome. A single menu: desktop left sidebar (white, navy
+ * text, teal active pill); mobile (<=900px) header with title + user only,
+ * plus a thumb-zone bottom navigation showing the first five nav items.
+ * No duplicate top module nav. Navigation is real <button>s with
  * aria-current; the active view is mirrored in ?view= by each wrapper so
  * views are deep-linkable and the back button works.
  */
@@ -73,7 +75,7 @@ export const AppShell: React.FC<{
     </div>
 
     <nav className="tv-shell__bottom-nav" aria-label={`${roleLabel} navigation`}>
-      {nav.map(item => (
+      {nav.slice(0, 5).map(item => (
         <button
           key={item.id}
           type="button"

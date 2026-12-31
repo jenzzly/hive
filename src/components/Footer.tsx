@@ -1,48 +1,69 @@
 import { Link } from 'react-router-dom';
 import { BrandLogo, MailIcon, PhoneIcon, BugIcon } from './Icons';
 
+/**
+ * Light footer: marketplace links + contact. No claims beyond what the
+ * product does — find a house, apartment or villa to rent, and manage
+ * rentals as an owner or renter.
+ */
 export default function Footer() {
   return (
-    <footer className="app-footer">
-      <div className="footer-inner">
-        <div className="footer-brand">
-          <BrandLogo size={28} />
-          <span style={{ fontWeight: 800, letterSpacing: '-0.3px' }}>TerraViser</span>
+    <footer className="app-footer tv-footer">
+      <div className="tv-footer__inner">
+        <div>
+          <div className="footer-brand tv-footer__brand">
+            <BrandLogo size={28} />
+            <span>TerraViser</span>
+          </div>
+          <p className="tv-footer__tagline">
+            Find a house, apartment or villa to rent — and manage your
+            rentals in one place.
+          </p>
         </div>
-        <div className="footer-contact" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <a href="mailto:info@terraviser.com" style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#fff' }}>
-              <MailIcon size={16} color="var(--blue-100)" />
+
+        <nav aria-label="Marketplace">
+          <h2 className="tv-footer__heading">Marketplace</h2>
+          <ul className="tv-footer__links footer-links">
+            <li><Link to="/">Browse homes</Link></li>
+            <li><Link to="/work">How it Works</Link></li>
+            <li><Link to="/about">About Us</Link></li>
+            <li><Link to="/partnership">Partnership</Link></li>
+            <li><Link to="/careers">Careers</Link></li>
+          </ul>
+        </nav>
+
+        <nav aria-label="Legal">
+          <h2 className="tv-footer__heading">Legal</h2>
+          <ul className="tv-footer__links footer-links">
+            <li><Link to="/privacy">Privacy Policy</Link></li>
+            <li><Link to="/terms">Terms of Service</Link></li>
+          </ul>
+        </nav>
+
+        <div>
+          <h2 className="tv-footer__heading">Contact</h2>
+          <address className="footer-contact tv-footer__contact">
+            <a href="mailto:info@terraviser.com">
+              <MailIcon size={16} />
               info@terraviser.com
             </a>
-            <a href="tel:+250782388933" style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#fff' }}>
-              <PhoneIcon size={16} color="var(--blue-100)" />
+            <a href="tel:+250782388933">
+              <PhoneIcon size={16} />
               +250 782 388 933
             </a>
-          </div>
-          <a
-            href="mailto:info@terraviser.com?subject=Bug Report"
-            style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#fca5a5', fontSize: '0.85rem' }}
-          >
-            <BugIcon size={15} color="#fca5a5" />
-            Report a bug / Support
-          </a>
+            <a
+              href="mailto:info@terraviser.com?subject=Bug Report"
+              className="tv-footer__bug"
+            >
+              <BugIcon size={15} />
+              Report a bug / Support
+            </a>
+          </address>
         </div>
       </div>
 
-      <div className="footer-inner" style={{ paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-        <div className="footer-links" style={{ display: 'flex', gap: 20, fontSize: '0.84rem', opacity: 0.8, flexWrap: 'wrap' }}>
-          <Link to="/about" style={{ color: 'inherit' }}>About Us</Link>
-          <Link to="/work" style={{ color: 'inherit' }}>How it Works</Link>
-          <Link to="/careers" style={{ color: 'inherit' }}>Careers</Link>
-          <Link to="/partnership" style={{ color: 'inherit' }}>Partnership</Link>
-          <Link to="/privacy" style={{ color: 'inherit' }}>Privacy Policy</Link>
-          <Link to="/terms" style={{ color: 'inherit' }}>Terms of Service</Link>
-        </div>
-
-        <div className="footer-copy" style={{ fontSize: '0.8rem', opacity: 0.6 }}>
-          © {new Date().getFullYear()} TerraViser. All rights reserved.
-        </div>
+      <div className="footer-copy tv-footer__copy">
+        © {new Date().getFullYear()} TerraViser. All rights reserved.
       </div>
     </footer>
   );
