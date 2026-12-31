@@ -18,13 +18,22 @@ export const ErrorState: React.FC<{ message: string; onRetry?: () => void }> = (
 
 export const EmptyState: React.FC<{
   title: string; message?: string; actionLabel?: string; onAction?: () => void;
-}> = ({ title, message, actionLabel, onAction }) => (
+  /** Next journey step, shown as a quiet secondary action. */
+  nextStepLabel?: string; onNextStep?: () => void;
+}> = ({ title, message, actionLabel, onAction, nextStepLabel, onNextStep }) => (
   <div className="tv-state">
     <h3>{title}</h3>
     {message && <p>{message}</p>}
-    {actionLabel && onAction && (
-      <button type="button" className="btn btn-primary" onClick={onAction}>{actionLabel}</button>
-    )}
+    {(actionLabel && onAction) || (nextStepLabel && onNextStep) ? (
+      <div className="tv-actions">
+        {actionLabel && onAction && (
+          <button type="button" className="btn btn-primary" onClick={onAction}>{actionLabel}</button>
+        )}
+        {nextStepLabel && onNextStep && (
+          <button type="button" className="btn btn-ghost" onClick={onNextStep}>{nextStepLabel}</button>
+        )}
+      </div>
+    ) : null}
   </div>
 );
 

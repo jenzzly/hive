@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { SettingsProvider } from './contexts/SettingsContext';
 import Navbar from './components/Navbar';
+import { RoleAppShell, isAppRoute } from './components/JourneyNav';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import PropertyDetail from './pages/PropertyDetail';
@@ -49,7 +50,7 @@ function NotFound() {
       <div className="empty-state">
         <h1>Page not found</h1>
         <p>That link does not exist or has moved.</p>
-        <p style={{ marginTop: 16 }}><a className="btn btn-primary" href="/">Browse properties</a></p>
+        <p style={{ marginTop: 16 }}><a className="btn btn-primary" href="/">Browse homes</a></p>
       </div>
     </div>
   );
@@ -69,9 +70,13 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AppRoutes() {
+  const location = useLocation();
+  // One navigation system per context: marketplace chrome (Navbar +
+  // Footer) on public pages only; AppShell alone inside the app.
+  const inApp = isAppRoute(location.pathname);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <Navbar />
+      {!inApp && <Navbar />}
       <main style={{ flex: 1 }}>
         <Routes>
           {/* Public */}
@@ -91,7 +96,7 @@ function AppRoutes() {
 
 
           {/* Any logged-in user */}
-          <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute><RoleAppShell active="settings" title="Settings"><SettingsPage /></RoleAppShell></ProtectedRoute>} />
 
           {/* Owner + above */}
           <Route path="/dashboard" element={
@@ -101,17 +106,17 @@ function AppRoutes() {
           } />
           <Route path="/analytics" element={
             <ProtectedRoute roles={['owner', 'admin', 'superAdmin']}>
-              <OwnerAnalyticsPage />
+              <RoleAppShell active="analytics" title="Analytics"><OwnerAnalyticsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
           <Route path="/maintenance" element={
             <ProtectedRoute roles={['tenant', 'owner', 'admin', 'superAdmin']}>
-              <MaintenancePage />
+              <RoleAppShell active="maintenance" title="Maintenance"><MaintenancePage /></RoleAppShell>
             </ProtectedRoute>
           } />
           <Route path="/messages" element={
             <ProtectedRoute roles={['tenant', 'owner', 'admin', 'superAdmin']}>
-              <MessagesPage />
+              <RoleAppShell active="messages" title="Messages"><MessagesPage /></RoleAppShell>
             </ProtectedRoute>
           } />
 
@@ -130,9 +135,13 @@ function AppRoutes() {
           } />
           <Route path="/reports" element={
             <ProtectedRoute roles={['admin', 'superAdmin']}>
-              <SuperAdminReportsPage />
+              <RoleAppShell active="reports" title="Reports"><SuperAdminReportsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
+
+          {/* Friendly aliases — /owner 404'd live; land on the dashboard */}
+          <Route path="/owner" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/renter" element={<Navigate to="/my-rent" replace />} />
 
           {/* Tenant — my-rent replaces my-property */}
           <Route path="/my-property" element={<Navigate to="/my-rent" replace />} />
@@ -144,14 +153,14 @@ function AppRoutes() {
           
           <Route path="/tenant-analytics" element={
             <ProtectedRoute roles={['tenant']}>
-              <TenantAnalyticsPage />
+              <RoleAppShell active="overview" title="My home"><TenantAnalyticsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
 
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <Footer />
+      {!inApp && <Footer />}
     </div>
   );
 }
