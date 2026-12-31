@@ -14,7 +14,7 @@ const VIEWS = ['overview', 'inventory', 'leases', 'finance', 'maintenance'] as c
 type View = typeof VIEWS[number];
 const TITLES: Record<View, string> = {
   overview: 'Overview', inventory: 'My properties', leases: 'Leases & contracts',
-  finance: 'Finance & EBM', maintenance: 'Maintenance',
+  finance: 'Money · Rent roll', maintenance: 'Maintenance',
 };
 
 export const OwnerShell: React.FC = () => {
@@ -43,7 +43,7 @@ export const OwnerShell: React.FC = () => {
         { id: 'overview', label: 'Overview', icon: <HomeIcon size={18} /> },
         { id: 'inventory', label: 'Properties', icon: <HomeIcon size={18} /> },
         { id: 'leases', label: 'Leases', icon: <FileTextIcon size={18} /> },
-        { id: 'finance', label: 'Finance', icon: <WalletIcon size={18} /> },
+        { id: 'finance', label: 'Money', icon: <WalletIcon size={18} /> },
         { id: 'maintenance', label: 'Maintenance', icon: <ToolsIcon size={18} /> },
         { id: 'messages', label: 'Messages', icon: <MessagesIcon size={18} /> },
         { id: 'analytics', label: 'Analytics', icon: <AnalyticsIcon size={18} /> },

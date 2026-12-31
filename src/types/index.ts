@@ -186,6 +186,7 @@ export interface Message {
 
 // ── Rent Payments ──────────────────────────────────────────────────────
 export type PaymentStatus = 'pending' | 'verified' | 'rejected' | 'archived';
+export type PaymentMethod = 'momo' | 'cash' | 'bank' | 'other';
 
 export interface RentPayment {
   id: string;
@@ -202,6 +203,15 @@ export interface RentPayment {
   ebmUrl?: string; // Owner receipt
   createdAt: string;
   verifiedAt?: string;
+  // Rent Roll audit fields (31 Dec 2026). Optional so legacy docs read fine.
+  unitId?: string;
+  method?: PaymentMethod;
+  paidAt?: string; // ISO date the money was received (manual entry)
+  recordedBy?: string; // uid of owner who recorded a manual payment
+  verifiedBy?: string;
+  rejectedBy?: string;
+  rejectedAt?: string;
+  rejectReason?: string;
 }
 
 // ── Reimbursement Requests ─────────────────────────────────────────────
