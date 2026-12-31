@@ -3,6 +3,7 @@ import { db } from '../../services/firebase';
 import { collection, addDoc, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
 import { UnitStatus } from '../lifecycle/types';
 import { Unit } from './types';
+import type { Currency } from '../../types';
 
 interface UnitFormProps {
   propertyId: string;
@@ -18,7 +19,7 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
     title: unit?.title || '',
     description: unit?.description || '',
     baseRent: unit?.baseRent || 0,
-    currency: unit?.currency || 'RWF',
+    currency: (unit?.currency || 'RWF') as Currency,
     bedrooms: (unit as any)?.bedrooms || 1,
     bathrooms: (unit as any)?.bathrooms || 1,
     area: (unit as any)?.area || 0,
@@ -110,7 +111,7 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
                 <select 
                   className="uf-input"
                   value={formData.currency}
-                  onChange={e => setFormData({ ...formData, currency: e.target.value })}
+                  onChange={e => setFormData({ ...formData, currency: e.target.value as Currency })}
                 >
                   <option value="RWF">RWF</option>
                   <option value="USD">USD</option>

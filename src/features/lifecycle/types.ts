@@ -74,5 +74,6 @@ export const UNIT_TRANSITIONS: Record<UnitStatus, UnitStatus[]> = {
   [UnitStatus.OCCUPIED]: [UnitStatus.VACATING, UnitStatus.MAINTENANCE_HOLD],
   [UnitStatus.VACATING]: [UnitStatus.AVAILABLE, UnitStatus.MAINTENANCE_HOLD],
   [UnitStatus.MAINTENANCE_HOLD]: [UnitStatus.AVAILABLE, UnitStatus.ARCHIVED],
+  [UnitStatus.CANCELLED]: [UnitStatus.DRAFT, UnitStatus.ARCHIVED],
   [UnitStatus.ARCHIVED]: [UnitStatus.DRAFT]
 };
