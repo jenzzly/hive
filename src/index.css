@@ -1557,3 +1557,11 @@ textarea.form-input { border-radius: var(--radius-md); }
   .tv-detail-sticky-cta .btn{min-height:52px;flex:0 0 auto}
   .tv-actions .btn{flex:1 1 100%;min-height:52px}
 }
+
+/* Tenant defects round2 (31 Dec 2026) */
+.tv-msg__segmented button{min-height:44px}
+.tv-msg__row-wrap:hover .tv-msg__row,.tv-msg__row-wrap:focus-within .tv-msg__row,.tv-msg__row-wrap.is-swiped .tv-msg__row{padding-right:112px}
+.tv-msg__row-actions button{min-width:44px;min-height:44px}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none;box-shadow:none}
+.badge{min-height:28px}
+.tv-actions .btn{min-height:44px}

@@ -99,7 +99,8 @@ export default function Home() {
     if (filters.subcategory)
       res = res.filter(p => (p as any).subcategory === filters.subcategory);
 
-    if (filters.minPrice > 0 || filters.maxPrice > 0) {
+    const priceRangeInvalid = filters.minPrice > 0 && filters.maxPrice > 0 && filters.minPrice > filters.maxPrice;
+    if (!priceRangeInvalid && (filters.minPrice > 0 || filters.maxPrice > 0)) {
       res = res.filter(p => {
         // Convert property price to filter currency (defaultCurrency)
         let priceInFilterCurrency = p.price;
@@ -122,6 +123,7 @@ export default function Home() {
   }, [filters, all, defaultCurrency]);
 
   const resetFilters = () => {
+    (document.activeElement as HTMLElement | null)?.blur();
     setFilters({ ...EMPTY_FILTERS });
     setFiltered(all);
     setPage(1);
@@ -129,6 +131,9 @@ export default function Home() {
 
   const sf = (patch: Partial<Filters>) => setFilters(f => ({ ...f, ...patch }));
   const hasFilters = Object.values(filters).some(v => v !== '' && v !== 0);
+  // Dot = panel filters only; location search alone must not leave a stale dot after clear.
+  const hasPanelFilters = !!(filters.category || filters.type || filters.subcategory || filters.minPrice || filters.maxPrice);
+  const priceRangeInvalid = filters.minPrice > 0 && filters.maxPrice > 0 && filters.minPrice > filters.maxPrice;
 
   const categories = getCategories();
   const types = getTypes(filters.category);
@@ -212,7 +217,7 @@ export default function Home() {
                   <line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" />
                 </svg>
                 {t('filters')}
-                {hasFilters && <span style={S.filterDot} aria-hidden="true" />}
+                {hasPanelFilters && <span style={S.filterDot} aria-hidden="true" />}
               </button>
 
               <button onClick={() => setShowFilters(false)} style={S.searchBtn}>
@@ -269,19 +274,20 @@ export default function Home() {
                   </div>
                   <div className="form-group">
                     <label className="form-label" htmlFor="tv-filter-min">{t('minPrice')}</label>
-                    <input id="tv-filter-min" type="number" inputMode="numeric" min="0" className="form-input" style={S.select} placeholder={`${getCurrencySymbol(defaultCurrency)}0`}
+                    <input id="tv-filter-min" type="number" inputMode="numeric" min="0" className="form-input" style={{ ...S.select, ...(priceRangeInvalid ? S.inputError : {}) }} aria-invalid={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} placeholder={`${getCurrencySymbol(defaultCurrency)}0`}
                       value={filters.minPrice || ''}
                       onChange={e => sf({ minPrice: Number(e.target.value) })} />
                   </div>
                   <div className="form-group">
                     <label className="form-label" htmlFor="tv-filter-max">{t('maxPrice')}</label>
-                    <input id="tv-filter-max" type="number" inputMode="numeric" min="0" className="form-input" style={S.select} placeholder="Any"
+                    <input id="tv-filter-max" type="number" inputMode="numeric" min="0" className="form-input" style={{ ...S.select, ...(priceRangeInvalid ? S.inputError : {}) }} aria-invalid={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} placeholder="Any"
                       value={filters.maxPrice || ''}
                       onChange={e => sf({ maxPrice: Number(e.target.value) })} />
                   </div>
                 </div>
+                {priceRangeInvalid && <p id="tv-price-error" role="alert" style={S.fieldError}>Minimum price is higher than maximum price. Lower the minimum or raise the maximum — price filtering is paused until this is fixed.</p>}
                 <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
-                  <button className="btn btn-secondary" style={S.panelBtn} onClick={() => setShowFilters(false)}>{t('done') || 'Done'}</button>
+                  <button className="btn btn-secondary" style={S.panelBtn} disabled={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} onClick={() => setShowFilters(false)}>{t('done') || 'Done'}</button>
                   <button onClick={resetFilters} style={S.resetBtn}>{t('reset')}</button>
                 </div>
               </div>
@@ -559,6 +565,8 @@ const S: Record<string, React.CSSProperties> = {
   filterPanel: { borderTop: '1px solid var(--border)', marginTop: 16, paddingTop: 16 },
   filterGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 16 },
   select: { minHeight: 44, borderRadius: 'var(--radius-lg, 16px)' },
+  inputError: { borderColor: '#b91c1c', outline: '2px solid rgba(185,28,28,0.25)' },
+  fieldError: { color: '#b91c1c', fontSize: '0.88rem', marginTop: 12 },
   panelBtn: { minHeight: 44, padding: '8px 20px', borderRadius: 'var(--radius-lg, 16px)' },
   resetBtn: {
     background: 'transparent', color: 'var(--text-secondary)',

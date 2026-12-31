@@ -138,6 +138,9 @@ export interface BookingRequest {
   tenantId: string;
   ownerId: string;
   message: string;
+  moveInDate?: string;
+  durationMonths?: number;
+  phone?: string;
   status: BookingStatus;
   createdAt: string;
 }

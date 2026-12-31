@@ -60,14 +60,18 @@ export const TenantOverview: React.FC = () => {
       <div>
         <h2>Welcome home, {userProfile?.name?.split(' ')[0] || 'there'}</h2>
         <p style={{ color: 'var(--text-secondary)' }}>
-          {hasLease ? 'Your lease, payments and repairs at a glance.' : 'You do not have an active lease yet.'}
+          {hasLease ? 'Your lease, payments and repairs at a glance.'
+            : latestPayment ? 'We found payment history, but no active lease is linked to your account yet — ask your owner to link your lease so rent actions unlock.'
+            : 'You do not have an active lease yet.'}
         </p>
       </div>
 
       {!hasLease && (
         <EmptyState
           title="No active lease"
-          message="When an owner assigns you a home, your lease and rent will appear here."
+          message={latestPayment
+            ? 'Your verified payment history below is kept. Once your owner links an active lease, submitting rent and viewing the lease will be enabled here.'
+            : 'When an owner assigns you a home, your lease and rent will appear here.'}
           actionLabel="Browse properties"
           onAction={() => navigate('/')}
         />
@@ -89,9 +93,10 @@ export const TenantOverview: React.FC = () => {
       </div>
 
       <div className="tv-actions">
-        <button type="button" className="btn btn-primary" onClick={() => navigate('/my-rent?view=payments')}>Submit rent payment</button>
+        <button type="button" className="btn btn-primary" disabled={!hasLease} aria-describedby={!hasLease ? 'tv-no-lease-helper' : undefined} onClick={() => navigate('/my-rent?view=payments')}>Submit rent payment</button>
         <button type="button" className="btn btn-ghost" onClick={() => navigate('/maintenance')}>Request a repair</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/my-rent?view=lease')}>View my lease</button>
+        <button type="button" className="btn btn-ghost" disabled={!hasLease} aria-describedby={!hasLease ? 'tv-no-lease-helper' : undefined} onClick={() => navigate('/my-rent?view=lease')}>View my lease</button>
+        {!hasLease && <p id="tv-no-lease-helper" style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', flexBasis: '100%' }}>Submit rent and View my lease unlock once an active lease is linked{latestPayment ? '; your existing payment history stays visible above' : ''}.</p>}
         {latestPayment?.ebmUrl && (
           <a className="btn btn-ghost" href={latestPayment.ebmUrl} target="_blank" rel="noreferrer">Latest EBM receipt</a>
         )}
