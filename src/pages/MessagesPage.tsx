@@ -398,7 +398,7 @@ export default function MessagesPage() {
                   value={text}
                   rows={1}
                   disabled={sending}
-                  placeholder={`Message ${otherLabel}…`}
+                  placeholder={`Message ${otherLabel}…`} enterKeyHint="send" autoComplete="off"
                   onChange={e => {
                     setText(e.target.value);
                     e.target.style.height = 'auto';

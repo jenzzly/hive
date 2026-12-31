@@ -37,6 +37,7 @@ export default function PropertyDetail() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const [contactError, setContactError] = useState('');
   const [booked, setBooked] = useState(false);
   const [panel, setPanel] = useState<PanelMode>('book');
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
@@ -82,8 +83,9 @@ export default function PropertyDetail() {
   }, [property, firebaseUser]); // re-run when user signs in/out
 
   const handleContact = async () => {
-    if (!owner || !userProfile || !property) return;
-    setSending(true);
+    if (!owner || !userProfile || !property || sending) return;
+    if (!contactMsg.trim()) { setContactError('Please write a message to the owner.'); return; }
+    setSending(true); setContactError('');
     try {
       await notifyOwnerContact(
         owner.email,
@@ -94,14 +96,15 @@ export default function PropertyDetail() {
       );
       setSent(true);
       setContactMsg('');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Contact email failed:', err);
-    }
-    setSending(false);
+      setContactError(err?.message || 'Message could not be sent. Your text is kept — please try again.');
+    } finally { setSending(false); }
   };
 
   const handleBook = async () => {
-    if (!firebaseUser || !userProfile || !property) return;
+    if (!firebaseUser || !userProfile || !property || sending) return;
+    if (!bookingMsg.trim()) { setBookingError('Please tell the owner when you would like to move in.'); return; }
     setSending(true);
     setBookingError('');
     try {
@@ -222,12 +225,14 @@ export default function PropertyDetail() {
                       The owner will review your request shortly.
                     </p>
                     <p style={{ fontSize: '0.8rem', marginTop: 8, opacity: 0.75, lineHeight: 1.5 }}>
+                      <Link to="/messages" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', display: 'flex', margin: '12px 0' }}>Message the owner</Link>
                       After reserving, all of the property's details — including telephone and address — are provided in your reservation confirmation and your account.
                     </p>
                   </div>
                 ) : (
                   <>
-                    <textarea
+                    <label className="form-label" htmlFor="booking-message">Message to owner *</label>
+                    <textarea id="booking-message" required aria-describedby={bookingError ? 'booking-error' : undefined}
                       className="form-input"
                       placeholder={t('bookingMessage')}
                       value={bookingMsg}
@@ -236,7 +241,7 @@ export default function PropertyDetail() {
                       style={{ marginBottom: 12 }}
                     />
                     {bookingError && (
-                      <div style={{ color: '#ef4444', fontSize: '0.82rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>
+                      <div id="booking-error" role="alert" style={{ color: '#b91c1c', fontSize: '0.82rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>
                         ⚠ {bookingError}
                       </div>
                     )}
@@ -246,7 +251,7 @@ export default function PropertyDetail() {
                       onClick={handleBook}
                       disabled={!bookingMsg.trim() || sending}
                     >
-                      {sending ? '...' : t('submitBooking')}
+                      {sending ? 'Sending…' : t('submitBooking')}
                     </button>
                   </>
                 )
@@ -265,7 +270,8 @@ export default function PropertyDetail() {
                   <div style={S.successBox} > {t('messageSent')} </div>
                 ) : (
                   <>
-                    <textarea
+                    <label className="form-label" htmlFor="contact-message">Message to owner *</label>
+                    <textarea id="contact-message" required aria-describedby={contactError ? 'contact-error' : undefined}
                       className="form-input"
                       placeholder="Write a message..."
                       value={contactMsg}
@@ -273,13 +279,14 @@ export default function PropertyDetail() {
                       rows={4}
                       style={{ marginBottom: 12 }}
                     />
+                    {contactError && <div id="contact-error" role="alert" style={{ color: '#b91c1c', fontSize: '0.85rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>{contactError}</div>}
                     < button
                       className="btn btn-secondary"
                       style={{ width: '100%', justifyContent: 'center' }}
                       onClick={handleContact}
                       disabled={!contactMsg.trim() || sending}
                     >
-                      {sending ? '...' : t('sendMessage')}
+                      {sending ? 'Sending…' : t('sendMessage')}
                     </button>
                   </>
                 )
@@ -440,6 +447,12 @@ export default function PropertyDetail() {
 
       {/* Mobile action card (bottom) */}
       {isMobile && <div style={{ marginTop: 20 }}> {ActionCard} </div>}
+      {isMobile && isAvailable && (
+        <div className="tv-detail-sticky-cta">
+          <div><strong>{formatCurrency(selectedUnit ? selectedUnit.price : property.price, (selectedUnit ? selectedUnit.currency : property.currency) || 'USD')}</strong><span> {t('perMonth')}</span></div>
+          <a href="#booking-message" className="btn btn-primary" onClick={() => setPanel('book')}>{t('bookProperty')}</a>
+        </div>
+      )}
     </div>
   );
 }

@@ -190,7 +190,7 @@ export default function Home() {
                   </svg>
                 </span>
                 <input
-                  type="search"
+                  type="search" enterKeyHint="search" autoComplete="off"
                   aria-label={t('searchLocation') || 'Search by location'}
                   style={S.searchInput}
                   placeholder={t('searchLocation') || 'Search by area, e.g. Kacyiru'}
@@ -269,13 +269,13 @@ export default function Home() {
                   </div>
                   <div className="form-group">
                     <label className="form-label" htmlFor="tv-filter-min">{t('minPrice')}</label>
-                    <input id="tv-filter-min" type="number" className="form-input" style={S.select} placeholder={`${getCurrencySymbol(defaultCurrency)}0`}
+                    <input id="tv-filter-min" type="number" inputMode="numeric" min="0" className="form-input" style={S.select} placeholder={`${getCurrencySymbol(defaultCurrency)}0`}
                       value={filters.minPrice || ''}
                       onChange={e => sf({ minPrice: Number(e.target.value) })} />
                   </div>
                   <div className="form-group">
                     <label className="form-label" htmlFor="tv-filter-max">{t('maxPrice')}</label>
-                    <input id="tv-filter-max" type="number" className="form-input" style={S.select} placeholder="Any"
+                    <input id="tv-filter-max" type="number" inputMode="numeric" min="0" className="form-input" style={S.select} placeholder="Any"
                       value={filters.maxPrice || ''}
                       onChange={e => sf({ maxPrice: Number(e.target.value) })} />
                   </div>

@@ -1539,3 +1539,21 @@ textarea.form-input { border-radius: var(--radius-md); }
 @media (prefers-reduced-motion: reduce) {
   .tv-msg__row { transition: none; }
 }
+
+/* Tenant mobile + submit hardening (31 Dec 2026) */
+.tv-file-input{min-height:52px;width:100%;padding:12px;border:1.5px dashed var(--border-strong);border-radius:var(--radius);background:var(--surface2);font-size:1rem}
+.tv-detail-sticky-cta{display:none}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (max-width:768px){
+  /* 16px prevents iOS Safari focus zoom on tenant forms */
+  .form-input,input,select,textarea{font-size:16px}
+  .tv-payments-history{overflow:visible}
+  .tv-payments-table thead{display:none}
+  .tv-payments-table,.tv-payments-table tbody,.tv-payments-table tr,.tv-payments-table td{display:block;width:100%}
+  .tv-payments-table tr{border:1px solid var(--border);border-radius:var(--radius);padding:8px;margin-bottom:12px}
+  .tv-payments-table td{padding:6px 8px!important;overflow-wrap:anywhere}
+  .tv-payments-table td a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
+  .tv-detail-sticky-cta{display:flex;position:sticky;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:12px;margin:20px -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid var(--border);box-shadow:0 -8px 24px rgba(11,42,74,.12)}
+  .tv-detail-sticky-cta .btn{min-height:52px;flex:0 0 auto}
+  .tv-actions .btn{flex:1 1 100%;min-height:52px}
+}
