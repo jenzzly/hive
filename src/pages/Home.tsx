@@ -5,6 +5,8 @@ import { useLang } from '../contexts/LanguageContext';
 import { getCategories, getTypes, getSubcategories } from '../utils/propertyTaxonomy';
 import PropertyCard from '../components/PropertyCard';
 import { useSettings } from '../contexts/SettingsContext';
+import { useAuth } from '../contexts/AuthContext';
+import { normalizeJourneyRole } from '../components/JourneyNav';
 import { getCurrencySymbol } from '../utils/format';
 import type { Property } from '../types';
 
@@ -37,6 +39,18 @@ const QUICK_TYPES = ['House', 'Apartment', 'Villa'] as const;
 
 export default function Home() {
   const { t } = useLang();
+  const { userProfile } = useAuth();
+  const journeyRole = normalizeJourneyRole(userProfile?.role);
+  // Route by role with graceful fallback: sending a signed-in admin to
+  // /register bounced them to /super-admin with a permission error.
+  const listPropertyTo = !journeyRole ? '/register'
+    : journeyRole === 'owner' ? '/dashboard?view=inventory'
+    : journeyRole === 'renter' ? '/my-rent'
+    : '/admin?view=moderation';
+  const listPropertyLabel = !journeyRole ? 'List your property'
+    : journeyRole === 'owner' ? 'Manage your properties'
+    : journeyRole === 'renter' ? 'Go to my home'
+    : 'Review listings';
   const { defaultCurrency } = useSettings();
   const [all, setAll] = useState<Property[]>([]);
   const [filtered, setFiltered] = useState<Property[]>([]);
@@ -298,10 +312,16 @@ export default function Home() {
 
         {hasFilters && (
           <div style={S.chips}>
-            {filters.category && <Chip label={filters.category} onRemove={() => sf({ category: '', type: '', subcategory: '' })} />}
-            {filters.type && <Chip label={filters.type} onRemove={() => sf({ type: '', subcategory: '' })} />}
-            {filters.subcategory && <Chip label={filters.subcategory} onRemove={() => sf({ subcategory: '' })} />}
-            {filters.location && <Chip label={filters.location} onRemove={() => sf({ location: '' })} />}
+            {/* One chip for a quick-type selection. Before, House showed
+                Residential + House (+ Villa keyword) stacked — three
+                chips for one choice. */}
+            {QUICK_TYPES.filter(l => isQuickTypeActive(l)).map(l => (
+              <Chip key={l} label={l} onRemove={() => toggleQuickType(l)} />
+            ))}
+            {!QUICK_TYPES.some(l => isQuickTypeActive(l)) && filters.category && <Chip label={filters.category} onRemove={() => sf({ category: '', type: '', subcategory: '' })} />}
+            {!QUICK_TYPES.some(l => isQuickTypeActive(l)) && filters.type && <Chip label={filters.type} onRemove={() => sf({ type: '', subcategory: '' })} />}
+            {!QUICK_TYPES.some(l => isQuickTypeActive(l)) && filters.subcategory && <Chip label={filters.subcategory} onRemove={() => sf({ subcategory: '' })} />}
+            {!QUICK_TYPES.some(l => isQuickTypeActive(l)) && filters.location && <Chip label={filters.location} onRemove={() => sf({ location: '' })} />}
             {filters.minPrice > 0 && <Chip label={`Min ${getCurrencySymbol(defaultCurrency)}${filters.minPrice}`} onRemove={() => sf({ minPrice: 0 })} />}
             {filters.maxPrice > 0 && <Chip label={`Max ${getCurrencySymbol(defaultCurrency)}${filters.maxPrice}`} onRemove={() => sf({ maxPrice: 0 })} />}
           </div>
@@ -401,7 +421,7 @@ export default function Home() {
               maintenance and rent from one simple dashboard.
             </p>
           </div>
-          <Link to="/register" style={S.ctaBtn}>List your property</Link>
+          <Link to={listPropertyTo} style={S.ctaBtn}>{listPropertyLabel}</Link>
         </div>
       </section>
     </div>
@@ -480,7 +500,7 @@ const S: Record<string, React.CSSProperties> = {
     boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
     maxWidth: 880,
   },
-  searchRow: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'stretch' },
+  searchRow: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'stretch', width: '100%' },
   searchField: {
     display: 'flex', alignItems: 'center', gap: 8,
     background: 'var(--white)', flex: '1 1 240px', minWidth: 0,
@@ -524,9 +544,11 @@ const S: Record<string, React.CSSProperties> = {
     border: 'none', cursor: 'pointer',
     fontSize: '1rem', fontWeight: 700, fontFamily: 'var(--font-body)',
   },
-  typeChips: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 },
+  typeChips: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16, alignItems: 'center', alignSelf: 'flex-start', width: '100%' },
   typeChip: {
-    minHeight: 44, padding: '8px 20px', borderRadius: 999,
+    height: 44, minHeight: 44, maxHeight: 44, flex: '0 0 auto', alignSelf: 'center',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
+    padding: '0 20px', borderRadius: 999,
     border: '1px solid var(--border)', background: 'var(--white)',
     color: 'var(--text-secondary)', cursor: 'pointer',
     fontSize: '0.95rem', fontWeight: 600, fontFamily: 'var(--font-body)',

@@ -1,11 +1,11 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
+import { journeyNav, navigateJourney, ROLE_HOME } from '../../components/JourneyNav';
 import { TenantOverview } from './OverviewView';
 import { PaymentsView } from './PaymentsView';
 import { MaintenanceView } from './MaintenanceView';
 import { LeaseView } from './LeaseView';
-import { HomeIcon, WalletIcon, ToolsIcon, FileTextIcon, MessagesIcon, SettingsIcon } from '../../components/Icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { logoutUser } from '../../services/authService';
 
@@ -15,6 +15,8 @@ const TITLES: Record<View, string> = {
   overview: 'My home', payments: 'Pay rent', maintenance: 'Repair', lease: 'Lease',
 };
 
+/** Renter journey, tiny by design: My home (due) -> Pay rent -> Repair
+ *  -> Messages -> Lease. Browse/Settings live under More on mobile. */
 export const TenantShell: React.FC = () => {
   const { userProfile } = useAuth();
   const navigate = useNavigate();
@@ -22,30 +24,19 @@ export const TenantShell: React.FC = () => {
   const raw = params.get('view') as View | null;
   const view: View = raw && VIEWS.includes(raw) ? raw : 'overview';
 
-  const go = (id: string) => {
-    if (id === 'messages') return navigate('/messages');
-    if (id === 'settings') return navigate('/settings');
-    if (id === 'browse') return navigate('/');
-    setParams({ view: id });
-  };
-
   return (
     <AppShell
       title={TITLES[view]}
       roleLabel="Renter"
       userName={userProfile?.name}
+      homePath={ROLE_HOME.renter}
       active={view}
-      onNavigate={go}
+      nav={journeyNav('renter')}
+      onNavigate={id => navigateJourney(navigate, 'renter', id, v => setParams({ view: v }))}
       onLogout={async () => { await logoutUser(); navigate('/login'); }}
-      nav={[
-        { id: 'overview', label: 'My home', icon: <HomeIcon size={18} /> },
-        { id: 'payments', label: 'Pay rent', icon: <WalletIcon size={18} /> },
-        { id: 'maintenance', label: 'Repair', icon: <ToolsIcon size={18} /> },
-        { id: 'messages', label: 'Message', icon: <MessagesIcon size={18} /> },
-        { id: 'lease', label: 'Lease', icon: <FileTextIcon size={18} /> },
-        { id: 'browse', label: 'Browse', icon: <HomeIcon size={18} /> },
-        { id: 'settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
-      ]}
+      primaryAction={view === 'overview'
+        ? { label: 'Pay rent', onClick: () => setParams({ view: 'payments' }) }
+        : undefined}
     >
       {view === 'overview' && <TenantOverview />}
       {view === 'payments' && <PaymentsView />}

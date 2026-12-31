@@ -1,7 +1,7 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, increment,
   query, where, orderBy, onSnapshot, serverTimestamp,
-  getDoc, setDoc, getDocs
+  getDoc, setDoc, getDocs, limit
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Conversation, Message } from '../types';
@@ -120,7 +120,8 @@ export const subscribeToConversations = (
   showArchived = false,
 ): (() => void) => {
   const field = role === 'owner' ? 'ownerId' : 'tenantId';
-  const q = query(collection(db, CONVS), where(field, '==', userId));
+  // Bounded: newest conversations first in UI sort; cap read cost.
+  const q = query(collection(db, CONVS), where(field, '==', userId), limit(100));
 
   return onSnapshot(q, snap => {
     const archivedField = role === 'owner' ? 'archivedByOwner' : 'archivedByTenant';
@@ -154,6 +155,7 @@ export const subscribeToMessages = (
     collection(db, MSGS),
     where('conversationId', '==', conversationId),
     orderBy('createdAt', 'asc'),
+    limit(300),
   );
   return onSnapshot(q, snap => {
     const msgs = snap.docs.map(d => {

@@ -1,6 +1,6 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { BrandLogo, SignOutIcon } from './Icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { BrandLogo, SignOutIcon, UserIcon } from './Icons';
 
 export interface ShellNavItem {
   id: string;
@@ -10,84 +10,193 @@ export interface ShellNavItem {
 }
 
 /**
- * One parameterised shell replacing OwnerShell / TenantShell / AdminShell /
- * SuperAdminShell chrome. A single menu: desktop left sidebar (white, navy
- * text, teal active pill); mobile (<=900px) header with title + user only,
- * plus a thumb-zone bottom navigation showing the first five nav items.
- * No duplicate top module nav. Navigation is real <button>s with
- * aria-current; the active view is mirrored in ?view= by each wrapper so
- * views are deep-linkable and the back button works.
+ * The one signed-in navigation system (journey redesign, 31 Dec 2026).
+ *
+ * - Desktop: one left sidebar. Mobile: thumb-zone bottom nav with the
+ *   four daily jobs + More; More opens a sheet with the remaining items
+ *   (previously Messages/Analytics/Settings were unreachable on phones
+ *   because bottom nav silently truncated to five).
+ * - Header is context, not a second menu: breadcrumb (role / section),
+ *   optional single primary action, profile menu with ONLY Profile and
+ *   Sign out. No module links, no duplicate Messages/Settings.
+ * - Sign out lives in the profile menu and at the sidebar foot on
+ *   desktop; the old header sign-out icon duplicated both — removed.
+ * - Active item: teal pill + aria-current. Targets >=44px, Innago
+ *   tokens, reduced-motion respected in CSS.
  */
 export const AppShell: React.FC<{
   title: string;
   roleLabel: string;
   userName?: string;
+  homePath?: string;
   nav: ShellNavItem[];
   active: string;
   onNavigate: (id: string) => void;
   onLogout: () => void;
+  primaryAction?: { label: string; onClick: () => void };
   children: React.ReactNode;
-}> = ({ title, roleLabel, userName, nav, active, onNavigate, onLogout, children }) => (
-  <div className="tv-shell">
-    <aside className="tv-shell__sidebar">
-      <Link to="/" className="tv-shell__brand" aria-label="TerraViser home">
-        <BrandLogo size={30} />
-        <span>TerraViser</span>
-      </Link>
-      <p className="tv-shell__role">{roleLabel}</p>
-      <nav className="tv-shell__nav" aria-label={`${roleLabel} navigation`}>
-        {nav.map(item => (
+}> = ({ title, roleLabel, userName, homePath = '/', nav, active, onNavigate, onLogout, primaryAction, children }) => {
+  const navigate = useNavigate();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const h = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
+    };
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setProfileOpen(false); setMoreOpen(false); }
+    };
+    document.addEventListener('mousedown', h);
+    document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
+  }, []);
+
+  const go = (id: string) => { setMoreOpen(false); onNavigate(id); };
+  const bottomItems = nav.slice(0, 4);
+  const moreItems = nav.slice(4);
+  const moreActive = moreItems.some(i => i.id === active);
+  const moreBadge = moreItems.reduce((s, i) => s + (i.badge ?? 0), 0);
+
+  const navButton = (item: ShellNavItem) => (
+    <button
+      key={item.id}
+      type="button"
+      className={`tv-shell__nav-item${active === item.id ? ' is-active' : ''}`}
+      aria-current={active === item.id ? 'page' : undefined}
+      onClick={() => go(item.id)}
+    >
+      <span aria-hidden="true">{item.icon}</span>
+      <span>{item.label}</span>
+      {!!item.badge && <span className="tv-shell__badge" aria-label={`${item.badge} unread`}>{item.badge}</span>}
+    </button>
+  );
+
+  return (
+    <div className="tv-shell">
+      <aside className="tv-shell__sidebar">
+        <Link to={homePath} className="tv-shell__brand" aria-label={`TerraViser ${roleLabel} home`}>
+          <BrandLogo size={30} />
+          <span>TerraViser</span>
+        </Link>
+        <p className="tv-shell__role">{roleLabel}</p>
+        <nav className="tv-shell__nav" aria-label={`${roleLabel} navigation`}>
+          {nav.map(navButton)}
+        </nav>
+        <Link to="/" className="tv-shell__nav-item tv-shell__public-link">
+          <span aria-hidden="true"><UserIcon size={18} /></span>
+          <span>View public site</span>
+        </Link>
+        <button type="button" className="tv-shell__nav-item tv-shell__logout" onClick={onLogout}>
+          <SignOutIcon size={18} /> <span>Sign out</span>
+        </button>
+      </aside>
+
+      <div className="tv-shell__main">
+        <header className="tv-shell__header">
+          <div className="tv-shell__context">
+            <nav aria-label="Breadcrumb" className="tv-shell__breadcrumb">
+              <Link to={homePath}>{roleLabel}</Link>
+              <span aria-hidden="true"> / </span>
+              <span aria-current="page">{title}</span>
+            </nav>
+            <h1>{title}</h1>
+          </div>
+          <div className="tv-shell__header-actions">
+            {primaryAction && (
+              <button type="button" className="btn btn-primary tv-shell__primary" onClick={primaryAction.onClick}>
+                {primaryAction.label}
+              </button>
+            )}
+            <div className="tv-shell__profile" ref={profileRef}>
+              <button
+                type="button"
+                className="tv-shell__profile-btn"
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                aria-label={`Account menu for ${userName || 'user'}`}
+                onClick={() => setProfileOpen(o => !o)}
+              >
+                <span className="tv-shell__avatar" aria-hidden="true">
+                  {(userName || 'U').charAt(0).toUpperCase()}
+                </span>
+                <span className="tv-shell__user-text">
+                  <strong>{userName || 'User'}</strong>
+                  <small>{roleLabel}</small>
+                </span>
+              </button>
+              {profileOpen && (
+                <div className="tv-shell__menu" role="menu">
+                  <button type="button" role="menuitem" className="tv-shell__menu-item"
+                    onClick={() => { setProfileOpen(false); navigate('/settings'); }}>
+                    <UserIcon size={16} /> Profile
+                  </button>
+                  <button type="button" role="menuitem" className="tv-shell__menu-item tv-shell__menu-item--danger"
+                    onClick={() => { setProfileOpen(false); onLogout(); }}>
+                    <SignOutIcon size={16} /> Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+        <section className="tv-shell__content">{children}</section>
+      </div>
+
+      <nav className="tv-shell__bottom-nav" aria-label={`${roleLabel} navigation`}>
+        {bottomItems.map(item => (
           <button
             key={item.id}
             type="button"
-            className={`tv-shell__nav-item${active === item.id ? ' is-active' : ''}`}
+            className={`tv-shell__bottom-item${active === item.id ? ' is-active' : ''}`}
             aria-current={active === item.id ? 'page' : undefined}
-            onClick={() => onNavigate(item.id)}
+            onClick={() => go(item.id)}
           >
             <span aria-hidden="true">{item.icon}</span>
             <span>{item.label}</span>
-            {!!item.badge && <span className="tv-shell__badge">{item.badge}</span>}
+            {!!item.badge && <span className="tv-shell__badge" aria-label={`${item.badge} unread`}>{item.badge}</span>}
           </button>
         ))}
-      </nav>
-      <button type="button" className="tv-shell__nav-item tv-shell__logout" onClick={onLogout}>
-        <SignOutIcon size={18} /> <span>Sign out</span>
-      </button>
-    </aside>
-
-    <div className="tv-shell__main">
-      <header className="tv-shell__header">
-        <h1>{title}</h1>
-        <div className="tv-shell__user">
-          <span className="tv-shell__avatar" aria-hidden="true">
-            {(userName || 'U').charAt(0).toUpperCase()}
-          </span>
-          <span className="tv-shell__user-text">
-            <strong>{userName || 'User'}</strong>
-            <small>{roleLabel}</small>
-          </span>
-          <button type="button" className="tv-shell__icon-btn" onClick={onLogout} aria-label="Sign out">
-            <SignOutIcon size={18} />
+        {moreItems.length > 0 && (
+          <button
+            type="button"
+            className={`tv-shell__bottom-item${moreActive ? ' is-active' : ''}`}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen(o => !o)}
+          >
+            <span aria-hidden="true" className="tv-shell__more-dots">•••</span>
+            <span>More</span>
+            {moreBadge > 0 && <span className="tv-shell__badge" aria-label={`${moreBadge} unread`}>{moreBadge}</span>}
           </button>
-        </div>
-      </header>
-      <section className="tv-shell__content">{children}</section>
-    </div>
+        )}
+      </nav>
 
-    <nav className="tv-shell__bottom-nav" aria-label={`${roleLabel} navigation`}>
-      {nav.slice(0, 5).map(item => (
-        <button
-          key={item.id}
-          type="button"
-          className={`tv-shell__bottom-item${active === item.id ? ' is-active' : ''}`}
-          aria-current={active === item.id ? 'page' : undefined}
-          onClick={() => onNavigate(item.id)}
-        >
-          <span aria-hidden="true">{item.icon}</span>
-          <span>{item.label}</span>
-          {!!item.badge && <span className="tv-shell__badge">{item.badge}</span>}
-        </button>
-      ))}
-    </nav>
-  </div>
-);
+      {moreOpen && (
+        <>
+          <div className="tv-shell__sheet-overlay" onClick={() => setMoreOpen(false)} aria-hidden="true" />
+          <div className="tv-shell__sheet" role="dialog" aria-modal="true" aria-label="More navigation">
+            <p className="tv-shell__role">{roleLabel}</p>
+            <nav aria-label="More" className="tv-shell__sheet-nav">
+              {moreItems.map(navButton)}
+              <Link to="/" className="tv-shell__nav-item" onClick={() => setMoreOpen(false)}>
+                <span aria-hidden="true"><UserIcon size={18} /></span>
+                <span>View public site</span>
+              </Link>
+              <button type="button" className="tv-shell__nav-item"
+                onClick={() => { setMoreOpen(false); navigate('/settings'); }}>
+                <span aria-hidden="true"><UserIcon size={18} /></span>
+                <span>Profile</span>
+              </button>
+              <button type="button" className="tv-shell__nav-item tv-shell__logout"
+                onClick={() => { setMoreOpen(false); onLogout(); }}>
+                <SignOutIcon size={18} /> <span>Sign out</span>
+              </button>
+            </nav>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
