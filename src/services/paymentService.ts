@@ -1,7 +1,7 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, getDocs,
   query, where, orderBy, limit as fsLimit, serverTimestamp,
-  type DocumentSnapshot,
+  type DocumentSnapshot, type UpdateData,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { RentPayment, PaymentStatus, PaymentMethod } from '../types';
@@ -60,7 +60,7 @@ export const createManualRentPayment = async (input: {
 export const updatePaymentStatus = async (id: string, status: PaymentStatus): Promise<void> => {
   const update: Record<string, unknown> = { status };
   if (status === 'verified') update.verifiedAt = serverTimestamp();
-  await updateDoc(doc(db, COL, id), cleanData(update));
+  await updateDoc(doc(db, COL, id), cleanData(update) as UpdateData<RentPayment>);
 };
 
 export const verifyRentPayment = async (id: string, verifiedBy: string): Promise<void> => {
@@ -99,7 +99,7 @@ export const getAllPayments = async (max: number = PAYMENT_QUERY_LIMIT): Promise
 };
 
 export const updatePayment = async (id: string, data: Partial<RentPayment>): Promise<void> => {
-  await updateDoc(doc(db, COL, id), cleanData(data as Record<string, unknown>));
+  await updateDoc(doc(db, COL, id), cleanData(data) as UpdateData<RentPayment>);
 };
 
 export const deletePayment = async (id: string): Promise<void> => {
