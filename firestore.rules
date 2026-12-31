@@ -4,20 +4,44 @@ service cloud.firestore {
 
     function uid()    { return request.auth.uid; }
     function authed() { return request.auth != null; }
+    // Guarded: a signed-in user whose profile doc is missing (or has no
+    // role field) must evaluate to '' instead of erroring every is* check.
     function role() {
-      return get(/databases/$(database)/documents/users/$(uid())).data.role;
+      return authed()
+        && exists(/databases/$(database)/documents/users/$(uid()))
+        ? get(/databases/$(database)/documents/users/$(uid())).data.get('role', '')
+        : '';
     }
     // Target model (Dev, 31 Dec 2026): renter / owner / systemAdmin.
     // Transitional aliases keep existing tenant/admin/superAdmin docs
-    // working until the data migration renames them. Remove the legacy
-    // values only after every users doc has been migrated.
-    function isSystemAdmin() { return authed() && role() in ['systemAdmin', 'superAdmin']; }
-    function isSuperAdmin() { return isSystemAdmin(); }
-    function isAdmin()      { return authed() && role() in ['admin', 'systemAdmin', 'superAdmin']; }
-    function isOwner()      { return authed() && role() == 'owner'; }
-    function isTenant()     { return authed() && role() in ['tenant', 'renter']; }
-    function isRenter()     { return isTenant(); }
-    function isPriv()       { return isAdmin(); }
+    // working until the data migration renames them. The app never writes
+    // a 'landlord' role (Register writes tenant|owner), so no alias.
+    function isSystemAdmin() { return role() in ['systemAdmin', 'superAdmin']; }
+    function isSuperAdmin()  { return isSystemAdmin(); }
+    function isAdmin()       { return role() in ['admin', 'systemAdmin', 'superAdmin']; }
+    function isOwner()       { return role() == 'owner'; }
+    function isTenant()      { return role() in ['tenant', 'renter']; }
+    function isPriv()        { return isAdmin(); }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function immutable(fields) { return !changedKeys().hasAny(fields); }
+
+    // Parent-property ownership, for docs that may lack ownerId
+    // (legacy top-level units, properties/{id}/units subcollection,
+    // maintenanceRequests which carry only propertyId + tenantId).
+    function propertyExists(propertyId) {
+      return propertyId is string
+        && exists(/databases/$(database)/documents/properties/$(propertyId));
+    }
+    function ownsProperty(propertyId) {
+      return authed() && propertyExists(propertyId)
+        && get(/databases/$(database)/documents/properties/$(propertyId)).data.get('ownerId', '') == uid();
+    }
+    function ownsParentProperty(data) {
+      return 'propertyId' in data && ownsProperty(data.propertyId);
+    }
 
     // ── SUPER ADMIN UNIVERSAL ACCESS ──
     match /{document=**} {
@@ -26,107 +50,194 @@ service cloud.firestore {
 
     // ── USERS ──
     match /users/{userId} {
-      // Own profile, privileged staff, or a public owner profile.
-      // NOTE: owner docs still expose every field to readers; split a
-      // publicProfiles doc in Phase B and then drop the owner clause.
       allow read: if authed() && (uid() == userId || isPriv()
-                    || resource.data.role == 'owner');
-      // Self-registration may only claim renter/tenant or owner.
-      // Nobody can self-register as admin/systemAdmin.
+                    || resource.data.get('role', '') == 'owner');
+      // Self-registration may only claim renter/tenant or owner, with the
+      // auth email. Nobody can self-register as admin/systemAdmin.
       allow create: if authed() && uid() == userId
                     && request.resource.data.role in ['tenant', 'renter', 'owner']
+                    && request.resource.data.get('email', '') == request.auth.token.email
                     && !('platformFee' in request.resource.data);
       // Self-edit cannot touch role or other privileged fields.
       // Only a system admin may grant/change a privileged role.
       allow update: if authed() && (
                       (uid() == userId
-                        && !request.resource.data.diff(resource.data)
-                             .affectedKeys()
-                             .hasAny(['role', 'email', 'id', 'createdAt', 'platformFee']))
+                        && immutable(['role', 'email', 'id', 'createdAt', 'platformFee']))
                       || (isPriv()
-                        && (!request.resource.data.diff(resource.data)
-                              .affectedKeys().hasAny(['role'])
-                            || isSystemAdmin()))
+                        && (immutable(['role']) || isSystemAdmin()))
                     );
       allow delete: if isSystemAdmin();
     }
 
     // ── ADMIN NOTIFICATIONS (new registrations) ──
-    // A new user may create exactly their own notification; only
-    // admins/super-admins can read it or mark it read.
-    match /adminNotifications/{uid} {
-      allow create: if authed() && uid() == uid
-                    && request.resource.data.uid == uid
+    // App payload (authService.registerUser) already matches exactly:
+    // doc id = uid, data.uid = uid, read = false. Keep strict.
+    match /adminNotifications/{notifUid} {
+      allow create: if authed() && uid() == notifUid
+                    && request.resource.data.uid == notifUid
                     && request.resource.data.read == false;
       allow read, update: if isPriv();
-      allow delete: if isSuperAdmin();
+      allow delete: if isSystemAdmin();
     }
 
     // ── PROPERTIES ──
     match /properties/{propertyId} {
-      allow read: if isPriv() || (resource.data.isPublic == true && resource.data.status == 'available')
-                    || (authed() && (resource.data.ownerId == uid() || resource.data.tenantId == uid()));
-      allow create: if isPriv() || (isOwner() && request.resource.data.ownerId == uid());
-      allow update, delete: if isPriv() || (isOwner() && resource.data.ownerId == uid());
+      allow read: if isPriv()
+                    || (resource.data.get('isPublic', false) == true
+                        && resource.data.get('status', '') == 'available')
+                    || (authed() && (resource.data.get('ownerId', '') == uid()
+                                     || resource.data.get('tenantId', '') == uid()));
+      allow create: if isPriv()
+                    || (isOwner() && request.resource.data.ownerId == uid());
+      // Owner may edit own property but may not transfer ownership.
+      allow update: if isPriv()
+                    || (isOwner() && resource.data.get('ownerId', '') == uid()
+                        && immutable(['ownerId']));
+      allow delete: if isPriv()
+                    || (isOwner() && resource.data.get('ownerId', '') == uid());
+
+      // Units subcollection — written live by owner Inventory
+      // (UnitOperations/UnitForm/useUnitManagement, payload has no
+      // ownerId). Previously no match existed, so every owner save was
+      // permission-denied; only the super-admin wildcard passed.
+      match /units/{unitId} {
+        allow read: if isPriv() || ownsProperty(propertyId)
+                      || (get(/databases/$(database)/documents/properties/$(propertyId)).data.get('isPublic', false) == true
+                          && get(/databases/$(database)/documents/properties/$(propertyId)).data.get('status', '') == 'available')
+                      || (authed()
+                          && get(/databases/$(database)/documents/properties/$(propertyId)).data.get('tenantId', '') == uid());
+        allow create: if isPriv() || ownsProperty(propertyId);
+        allow update: if isPriv()
+                      || (ownsProperty(propertyId)
+                          && request.resource.data.get('propertyId', propertyId) == propertyId);
+        allow delete: if isPriv() || ownsProperty(propertyId);
+      }
     }
 
-    // ── UNITS ──
+    // ── UNITS (top-level, canonical for UnitManager) ──
+    // Split create/update/delete: delete has no request.resource, and
+    // legacy units may lack ownerId (fall back to parent property owner).
     match /units/{unitId} {
-      allow read: if true; 
-      allow write: if isPriv() || (isOwner() && request.resource.data.ownerId == uid());
+      allow read: if true;
+      allow create: if isPriv()
+                    || (isOwner() && (request.resource.data.get('ownerId', '') == uid()
+                                      || ownsParentProperty(request.resource.data)));
+      allow update: if isPriv()
+                    || (isOwner()
+                        && (resource.data.get('ownerId', '') == uid()
+                            || ownsParentProperty(resource.data))
+                        && request.resource.data.get('ownerId', uid()) == uid());
+      allow delete: if isPriv()
+                    || (isOwner()
+                        && (resource.data.get('ownerId', '') == uid()
+                            || ownsParentProperty(resource.data)));
     }
 
-    // ── CONTRACTS ──
+    // ── CONTRACTS (canonical lease record) ──
+    // Split create/update: tenant create must read request.resource,
+    // never resource (null on create).
     match /contracts/{contractId} {
-      allow read: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
-      allow create, update: if isPriv() || (isOwner() && request.resource.data.ownerId == uid()) || (authed() && resource.data.tenantId == uid());
-      allow delete: if isPriv() || (isOwner() && resource.data.ownerId == uid());
+      allow read: if isPriv()
+                  || (authed() && (resource.data.get('tenantId', '') == uid()
+                                   || resource.data.get('ownerId', '') == uid()));
+      allow create: if isPriv()
+                    || (isOwner() && request.resource.data.ownerId == uid())
+                    || (isTenant() && request.resource.data.tenantId == uid());
+      // Owner edits own contract (parties immutable). Tenant may only
+      // give notice: active -> on_notice + noticeDate.
+      allow update: if isPriv()
+                    || (isOwner() && resource.data.get('ownerId', '') == uid()
+                        && immutable(['ownerId', 'tenantId', 'propertyId']))
+                    || (isTenant() && resource.data.get('tenantId', '') == uid()
+                        && resource.data.get('status', '') == 'active'
+                        && request.resource.data.get('status', '') == 'on_notice'
+                        && changedKeys().hasOnly(['status', 'noticeDate', 'updatedAt']));
+      allow delete: if isPriv()
+                    || (isOwner() && resource.data.get('ownerId', '') == uid());
     }
 
     // ── MAINTENANCE REQUESTS ──
+    // Docs carry propertyId + tenantId (no ownerId): owner access is
+    // via parent-property ownership, not "any owner".
     match /maintenanceRequests/{reqId} {
-      allow read: if authed();
-      allow create: if authed() && ((isTenant() && request.resource.data.tenantId == uid()) || isPriv());
-      allow update: if isPriv() || isOwner() || (isTenant() && resource.data.tenantId == uid());
-      allow delete: if isPriv() || isOwner() || (isTenant() && resource.data.tenantId == uid());
+      allow read: if isPriv()
+                  || (authed() && resource.data.get('tenantId', '') == uid())
+                  || ownsParentProperty(resource.data);
+      // Tenant creates own; owner may create for own property
+      // (tenantId names the affected tenant).
+      allow create: if isPriv()
+                    || (isTenant() && request.resource.data.tenantId == uid())
+                    || (isOwner() && ownsParentProperty(request.resource.data));
+      allow update: if isPriv()
+                    || ownsParentProperty(resource.data)
+                    || (isTenant() && resource.data.get('tenantId', '') == uid()
+                        && immutable(['tenantId', 'propertyId', 'status', 'resolvedAt']));
+      allow delete: if isPriv()
+                    || ownsParentProperty(resource.data)
+                    || (isTenant() && resource.data.get('tenantId', '') == uid());
     }
 
     // ── BOOKING REQUESTS ──
     match /bookingRequests/{reqId} {
-      allow read: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
+      allow read: if isPriv()
+                  || (authed() && (resource.data.get('tenantId', '') == uid()
+                                   || resource.data.get('ownerId', '') == uid()));
       allow create: if authed() && request.resource.data.tenantId == uid();
-      allow update: if isPriv() || (isOwner() && resource.data.ownerId == uid());
-      allow delete: if isPriv() || (authed() && resource.data.tenantId == uid()) || (isOwner() && resource.data.ownerId == uid());
+      // Owner approves/rejects own. Tenant may only cancel own pending
+      // request (status-only change).
+      allow update: if isPriv()
+                    || (isOwner() && resource.data.get('ownerId', '') == uid()
+                        && immutable(['ownerId', 'tenantId', 'propertyId']))
+                    || (isTenant() && resource.data.get('tenantId', '') == uid()
+                        && resource.data.get('status', '') == 'pending'
+                        && request.resource.data.get('status', '') == 'cancelled'
+                        && changedKeys().hasOnly(['status', 'updatedAt']));
+      allow delete: if isPriv()
+                    || (authed() && resource.data.get('tenantId', '') == uid())
+                    || (isOwner() && resource.data.get('ownerId', '') == uid());
     }
 
     // ── RENT PAYMENTS ──
     match /rentPayments/{payId} {
-      allow read: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
-      allow create: if isPriv() || (authed() && (isTenant() && request.resource.data.tenantId == uid()) || (isOwner() && request.resource.data.ownerId == uid()));
-      // Owner verifies/rejects (audit fields verifiedBy/rejectedBy/
-      // rejectReason). Renter may only fix proof/notes on own pending
-      // payment — never status, amount, month, or ownerId.
+      allow read: if isPriv()
+                  || (authed() && (resource.data.get('tenantId', '') == uid()
+                                   || resource.data.get('ownerId', '') == uid()));
+      allow create: if isPriv()
+                    || (isTenant() && request.resource.data.tenantId == uid())
+                    || (isOwner() && request.resource.data.ownerId == uid());
+      // Owner verifies/rejects/records EBM. Tenant may correct own
+      // PENDING payment (amount/month/currency/proof/notes — the edit
+      // form resubmits these) but never status, parties, property,
+      // contract, or audit fields.
       allow update: if isPriv()
-                    || (isOwner() && resource.data.ownerId == uid())
-                    || (isTenant() && resource.data.tenantId == uid()
-                        && resource.data.status == 'pending'
-                        && request.resource.data.status == 'pending'
-                        && !request.resource.data.diff(resource.data)
-                             .affectedKeys()
-                             .hasAny(['status', 'amount', 'currency', 'month',
-                                      'ownerId', 'tenantId', 'propertyId',
-                                      'contractId', 'verifiedBy', 'verifiedAt',
+                    || (isOwner() && resource.data.get('ownerId', '') == uid())
+                    || (isTenant() && resource.data.get('tenantId', '') == uid()
+                        && resource.data.get('status', '') == 'pending'
+                        && request.resource.data.get('status', '') == 'pending'
+                        && immutable(['status', 'ownerId', 'tenantId',
+                                      'propertyId', 'contractId',
+                                      'verifiedBy', 'verifiedAt',
                                       'rejectedBy', 'rejectedAt', 'rejectReason',
                                       'recordedBy', 'ebmUrl']));
-      allow delete: if isPriv() || (isTenant() && resource.data.tenantId == uid() && resource.data.status == 'pending');
+      allow delete: if isPriv()
+                    || (isTenant() && resource.data.get('tenantId', '') == uid()
+                        && resource.data.get('status', '') == 'pending');
     }
 
     // ── REIMBURSEMENT REQUESTS ──
     match /reimbursementRequests/{rId} {
-      allow read: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
-      allow create: if isPriv() || (authed() && (isTenant() && request.resource.data.tenantId == uid()) || (isOwner() && request.resource.data.ownerId == uid()));
-      allow update: if isPriv() || (isOwner() && resource.data.ownerId == uid());
-      allow delete: if isPriv();
+      allow read: if isPriv()
+                  || (authed() && (resource.data.get('tenantId', '') == uid()
+                                   || resource.data.get('ownerId', '') == uid()));
+      allow create: if isPriv()
+                    || (isTenant() && request.resource.data.tenantId == uid())
+                    || (isOwner() && request.resource.data.ownerId == uid());
+      allow update: if isPriv()
+                    || (isOwner() && resource.data.get('ownerId', '') == uid()
+                        && immutable(['ownerId', 'tenantId', 'propertyId', 'amount']));
+      allow delete: if isPriv()
+                    || (isTenant() && resource.data.get('tenantId', '') == uid()
+                        && resource.data.get('status', '') == 'pending');
     }
 
     // ── PLATFORM SETTINGS ──
@@ -142,20 +253,51 @@ service cloud.firestore {
 
     // ── CONVERSATIONS ──
     match /conversations/{convId} {
-      allow read: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
-      allow create: if authed() && (request.resource.data.tenantId == uid() || request.resource.data.ownerId == uid());
-      allow update: if isPriv() || (authed() && (resource.data.tenantId == uid() || resource.data.ownerId == uid()));
-      allow delete: if isPriv();
+      allow read: if isPriv()
+                  || (authed() && (resource.data.get('tenantId', '') == uid()
+                                   || resource.data.get('ownerId', '') == uid()));
+      allow create: if authed()
+                    && (request.resource.data.tenantId == uid()
+                        || request.resource.data.ownerId == uid());
+      // Participants update lastMessage/unread/archived only; parties
+      // and property are immutable.
+      allow update: if isPriv()
+                    || (authed()
+                        && (resource.data.get('tenantId', '') == uid()
+                            || resource.data.get('ownerId', '') == uid())
+                        && immutable(['tenantId', 'ownerId', 'propertyId', 'createdAt']));
+      // Participant may delete own conversation (MessagesPage); before,
+      // delete was priv-only so the UI action always failed for users.
+      allow delete: if isPriv()
+                    || (authed() && (resource.data.get('tenantId', '') == uid()
+                                     || resource.data.get('ownerId', '') == uid()));
     }
 
     // ── MESSAGES ──
+    // Participant check via parent conversation (conversationId field).
+    function conversationData(data) {
+      return get(/databases/$(database)/documents/conversations/$(data.conversationId)).data;
+    }
+    function isParticipant(data) {
+      return authed()
+        && 'conversationId' in data
+        && exists(/databases/$(database)/documents/conversations/$(data.conversationId))
+        && (conversationData(data).get('tenantId', '') == uid()
+            || conversationData(data).get('ownerId', '') == uid());
+    }
     match /messages/{msgId} {
-      // Participant check needs the parent conversation; kept as
-      // authed-read in this phase to avoid breaking the
-      // conversationId list query. Tighten with emulator tests.
-      allow read: if authed();
-      allow create: if authed() && request.resource.data.senderId == uid();
-      allow update, delete: if isPriv() || (authed() && resource.data.senderId == uid());
+      allow read: if isPriv() || isParticipant(resource.data);
+      allow create: if authed()
+                    && request.resource.data.senderId == uid()
+                    && isParticipant(request.resource.data);
+      allow update: if isPriv()
+                    || (authed() && resource.data.get('senderId', '') == uid()
+                        && immutable(['senderId', 'conversationId', 'createdAt']));
+      // Sender deletes own; either participant may delete when removing
+      // the whole conversation (deleteConversation deletes all messages).
+      allow delete: if isPriv()
+                    || (authed() && resource.data.get('senderId', '') == uid())
+                    || isParticipant(resource.data);
     }
   }
 }

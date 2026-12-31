@@ -116,7 +116,7 @@ export const archiveProperty = async (propertyId: string): Promise<void> => {
   const relatedCols = [
     'units',
     'maintenanceRequests',
-    'bookings',
+    'bookingRequests',
     'contracts',
     'rentPayments',
     'reimbursementRequests'

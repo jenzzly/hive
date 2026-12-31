@@ -4,7 +4,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getTenantContracts } from '../../services/contractService';
 import { getTenantPayments } from '../../services/paymentService';
 import { getTenantRequests } from '../../services/maintenanceService';
-import { LeaseService } from '../../features/contracts/leaseService';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
 import type { Contract, RentPayment } from '../../types';
@@ -12,7 +11,8 @@ import type { Contract, RentPayment } from '../../types';
 /**
  * Real renter overview. Replaces the hardcoded mock (May 2026 / 450,000 RWF /
  * Unit 302) that every renter saw regardless of their actual lease.
- * Reads both data models (contracts + leases) until they are unified.
+ * Reads the canonical contracts collection (legacy leases reads removed
+ * 31 Dec 2026: no live data, no rules match).
  */
 export const TenantOverview: React.FC = () => {
   const { userProfile } = useAuth();
@@ -20,7 +20,6 @@ export const TenantOverview: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
-  const [leaseEnd, setLeaseEnd] = useState<string | null>(null);
   const [latestPayment, setLatestPayment] = useState<RentPayment | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [openRepairs, setOpenRepairs] = useState(0);
@@ -29,17 +28,12 @@ export const TenantOverview: React.FC = () => {
     if (!userProfile?.id) return;
     setLoading(true); setError(null);
     try {
-      const [contracts, payments, requests, leases] = await Promise.all([
+      const [contracts, payments, requests] = await Promise.all([
         getTenantContracts(userProfile.id),
         getTenantPayments(userProfile.id),
         getTenantRequests(userProfile.id),
-        // leases collection has no Firestore rule for renters yet (Phase 2);
-        // a denial must not blank the whole overview.
-        LeaseService.getLeases('tenantId', userProfile.id).catch(() => []),
       ]);
       setContract(contracts.find(c => c.status === 'active' || c.status === 'on_notice') ?? null);
-      const lease = leases.find(l => String(l.status) === 'active' || String(l.status) === 'on_notice');
-      setLeaseEnd(lease?.endDate ?? null);
       setLatestPayment(payments[0] ?? null);
       setPendingCount(payments.filter(p => p.status === 'pending').length);
       setOpenRepairs(requests.filter(r => r.status === 'open' || r.status === 'in_progress').length);
@@ -54,7 +48,7 @@ export const TenantOverview: React.FC = () => {
   if (loading) return <LoadingState label="Loading your home…" />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
-  const hasLease = !!contract || !!leaseEnd;
+  const hasLease = !!contract;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div>
@@ -81,7 +75,7 @@ export const TenantOverview: React.FC = () => {
         <StatCard
           label="Monthly rent"
           value={contract ? formatCurrency(contract.rentAmount, contract.currency) : '—'}
-          hint={contract ? `Lease ends ${contract.endDate}` : leaseEnd ? `Lease ends ${leaseEnd}` : 'No active lease'}
+          hint={contract ? `Lease ends ${contract.endDate}` : 'No active lease'}
         />
         <StatCard
           label="Latest payment"
