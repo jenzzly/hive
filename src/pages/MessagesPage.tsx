@@ -60,6 +60,7 @@ export default function MessagesPage() {
   const [archivedConvs, setArchivedConvs] = useState<Conversation[]>([]);
   const [activeConv, setActiveConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -87,11 +88,12 @@ export default function MessagesPage() {
   const openConversation = useCallback((conv: Conversation) => {
     setActiveConv(conv);
     setMessages([]);
+    setMessagesLoading(true);
     setText('');
     setSwipedId(null);
     setParams({ c: conv.id }, { replace: true });
     if (unsubMsgsRef.current) unsubMsgsRef.current();
-    unsubMsgsRef.current = subscribeToMessages(conv.id, setMessages);
+    unsubMsgsRef.current = subscribeToMessages(conv.id, msgs => { setMessages(msgs); setMessagesLoading(false); });
     markConversationRead(conv.id, role);
   }, [role, setParams]);
 
@@ -262,7 +264,7 @@ export default function MessagesPage() {
                 <button type="button"
                   className={`tv-msg__row${isActive ? ' is-active' : ''}${unread > 0 ? ' is-unread' : ''}`}
                   aria-current={isActive ? 'true' : undefined}
-                  aria-label={`${conv.propertyTitle}${unread > 0 ? `, ${unread} unread` : ''}. ${conv.lastMessage || 'No messages yet'}`}
+                  aria-label={`${conv.propertyTitle}${unread > 0 ? `, ${unread} unread` : ''}. ${conv.lastMessage || 'No preview yet'}`}
                   onClick={() => openConversation(conv)}>
                   <span className="tv-msg__avatar" aria-hidden="true">
                     {conv.propertyTitle?.[0]?.toUpperCase() || '?'}
@@ -276,7 +278,7 @@ export default function MessagesPage() {
                     </span>
                     <span className="tv-msg__row-preview">
                       {unread > 0 && <span className="tv-msg__dot" aria-hidden="true" />}
-                      <span>{conv.lastMessage || 'No messages yet'}</span>
+                      <span>{conv.lastMessage || 'No preview yet'}</span>
                       {unread > 0 && <span className="tv-shell__badge">{unread}</span>}
                     </span>
                   </span>
@@ -336,7 +338,10 @@ export default function MessagesPage() {
 
             <div className="tv-msg__scroll" ref={scrollRef} role="log"
               aria-live="polite" aria-label="Message history">
-              {messages.length === 0 && (
+              {messagesLoading && messages.length === 0 && (
+                <div className="tv-msg__empty" role="status"><h3>Loading messages…</h3></div>
+              )}
+              {!messagesLoading && messages.length === 0 && (
                 <div className="tv-msg__empty">
                   <h3>No messages yet</h3>
                   <p>Say hello and ask about viewing, rent, or move-in dates.</p>
@@ -398,7 +403,7 @@ export default function MessagesPage() {
                   value={text}
                   rows={1}
                   disabled={sending}
-                  placeholder={`Message ${otherLabel}…`}
+                  placeholder={`Message ${otherLabel}…`} enterKeyHint="send" autoComplete="off"
                   onChange={e => {
                     setText(e.target.value);
                     e.target.style.height = 'auto';

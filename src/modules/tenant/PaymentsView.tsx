@@ -55,7 +55,8 @@ export const PaymentsView: React.FC = () => {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userProfile) return;
+    if (!userProfile || submitting) return;
+    if (!amount || Number(amount) <= 0) { show('Enter the amount you paid.', 'error'); return; }
     const propertyId = contract?.propertyId || property?.id || '';
     const ownerId = contract?.ownerId || property?.ownerId || '';
     if (!propertyId || !ownerId) {
@@ -130,11 +131,11 @@ export const PaymentsView: React.FC = () => {
       {showForm && (
         <form className="tv-card" onSubmit={submit} style={{ display: 'grid', gap: 16, maxWidth: 640 }}>
           <h2>Submit proof of payment</h2>
-          <label>Month paying for
+          <label>Month paying for *
             <input className="form-input" type="month" required value={month} onChange={e => setMonth(e.target.value)} />
           </label>
-          <label>Amount paid
-            <input className="form-input" type="number" min="1" required value={amount} onChange={e => setAmount(e.target.value)} />
+          <label>Amount paid *
+            <input className="form-input" type="number" inputMode="decimal" min="1" step="any" required value={amount} onChange={e => setAmount(e.target.value)} />
           </label>
           <label>Currency
             <select className="form-input" value={currency} onChange={e => setCurrency(e.target.value as Currency)}>
@@ -146,8 +147,9 @@ export const PaymentsView: React.FC = () => {
             <input className="form-input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Transfer ref, bank, etc." />
           </label>
           <label>Proof of payment *
-            <input type="file" accept="image/*,.pdf" required onChange={e => setProofFile(e.target.files?.[0] ?? null)} />
+            <input className="tv-file-input" type="file" accept="image/*,.pdf" required aria-describedby="proof-help" onChange={e => setProofFile(e.target.files?.[0] ?? null)} />
           </label>
+          <p id="proof-help" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Photo or PDF of your MoMo, bank or cash receipt. On your phone you can take a photo or choose from gallery/files.{proofFile ? ` Selected: ${proofFile.name}` : ''}</p>
           <button type="submit" className="btn btn-primary" disabled={submitting} style={{ minHeight: 44 }}>
             {submitting ? 'Uploading…' : 'Submit payment'}
           </button>
@@ -157,9 +159,9 @@ export const PaymentsView: React.FC = () => {
       {payments.length === 0 ? (
         <EmptyState title="No payments yet" message="Submit your first rent payment proof above." />
       ) : (
-        <div className="tv-card" style={{ overflowX: 'auto' }}>
+        <div className="tv-card tv-payments-history">
           <h2 style={{ marginBottom: 12 }}>Payment history</h2>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <table className="tv-payments-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead><tr><th>Month</th><th>Amount</th><th>Status</th><th>Receipts</th></tr></thead>
             <tbody>
               {payments.map(pay => (

@@ -36,6 +36,8 @@ export default function Register() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
+    if (!name.trim()) { setError('Please enter your full name.'); return; }
     if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
     setError('');
     setLoading(true);
@@ -115,7 +117,7 @@ export default function Register() {
           <p style={S.sub}>Join TerraViser — find or manage properties</p>
 
           {error && (
-            <div style={S.errorBox}>
+            <div style={S.errorBox} role="alert">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
               {error}
             </div>
@@ -123,18 +125,18 @@ export default function Register() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
             <div className="form-group">
-              <label className="form-label">Full name</label>
-              <input className="form-input" value={name} onChange={e => setName(e.target.value)} placeholder="Jane Smith" required />
+              <label className="form-label" htmlFor="reg-name">Full name *</label>
+              <input id="reg-name" name="name" autoComplete="name" className="form-input" value={name} onChange={e => setName(e.target.value)} placeholder="Jane Smith" required />
             </div>
             <div className="form-group">
-              <label className="form-label">Email address</label>
-              <input className="form-input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
+              <label className="form-label" htmlFor="reg-email">Email address *</label>
+              <input id="reg-email" name="email" inputMode="email" className="form-input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
             </div>
             <div className="form-group">
-              <label className="form-label">Password</label>
+              <label className="form-label" htmlFor="reg-password">Password *</label>
               <div style={{ position: 'relative' }}>
                 <input
-                  className="form-input"
+                  id="reg-password" name="password" className="form-input"
                   type={showPwd ? 'text' : 'password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
@@ -142,7 +144,7 @@ export default function Register() {
                   style={{ paddingRight: 44 }}
                   autoComplete="new-password"
                 />
-                <button type="button" onClick={() => setShowPwd(v => !v)} style={S.eyeBtn}>
+                <button type="button" aria-label={showPwd ? 'Hide password' : 'Show password'} aria-pressed={showPwd} onClick={() => setShowPwd(v => !v)} style={S.eyeBtn}>
                   <EyeIcon open={showPwd} />
                 </button>
               </div>
@@ -225,12 +227,12 @@ const S: Record<string, React.CSSProperties> = {
     marginBottom: 14, border: '1px solid #ffc2c2',
   },
   eyeBtn: {
-    position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
+    position: 'absolute', right: 0, width: 44, height: 44, justifyContent: 'center', top: '50%', transform: 'translateY(-50%)',
     background: 'none', border: 'none', cursor: 'pointer',
     color: '#a0a0a0', display: 'flex', alignItems: 'center', padding: 0,
   },
   submitBtn: {
-    width: '100%', padding: '12px', borderRadius: 4, border: 'none',
+    width: '100%', minHeight: 52, padding: '12px', borderRadius: 4, border: 'none',
     background: '#0071c2', color: '#fff', fontSize: '0.95rem',
     fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)',
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -241,7 +243,7 @@ const S: Record<string, React.CSSProperties> = {
   dividerLine: { flex: 1, height: 1, background: '#e7e7e7' },
   dividerText: { color: '#a0a0a0', fontSize: '0.78rem', whiteSpace: 'nowrap' },
   secondaryBtn: {
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center',
     width: '100%', padding: '11px', borderRadius: 4,
     border: '1.5px solid #003580', color: '#003580',
     fontSize: '0.9rem', fontWeight: 700, textDecoration: 'none',

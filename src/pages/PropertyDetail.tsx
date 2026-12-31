@@ -34,9 +34,13 @@ export default function PropertyDetail() {
   const [loading, setLoading] = useState(true);
   const [contactMsg, setContactMsg] = useState('');
   const [bookingMsg, setBookingMsg] = useState('');
+  const [moveInDate, setMoveInDate] = useState('');
+  const [durationMonths, setDurationMonths] = useState('12');
+  const [phone, setPhone] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const [contactError, setContactError] = useState('');
   const [booked, setBooked] = useState(false);
   const [panel, setPanel] = useState<PanelMode>('book');
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
@@ -82,8 +86,9 @@ export default function PropertyDetail() {
   }, [property, firebaseUser]); // re-run when user signs in/out
 
   const handleContact = async () => {
-    if (!owner || !userProfile || !property) return;
-    setSending(true);
+    if (!owner || !userProfile || !property || sending) return;
+    if (!contactMsg.trim()) { setContactError('Please write a message to the owner.'); return; }
+    setSending(true); setContactError('');
     try {
       await notifyOwnerContact(
         owner.email,
@@ -94,22 +99,34 @@ export default function PropertyDetail() {
       );
       setSent(true);
       setContactMsg('');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Contact email failed:', err);
-    }
-    setSending(false);
+      setContactError(err?.message || 'Message could not be sent. Your text is kept — please try again.');
+    } finally { setSending(false); }
   };
 
   const handleBook = async () => {
-    if (!firebaseUser || !userProfile || !property) return;
+    if (!firebaseUser || !userProfile || !property || sending) return;
+    if (!moveInDate) { setBookingError('Please choose your preferred move-in date.'); return; }
+    if (!durationMonths || Number(durationMonths) < 1) { setBookingError('Please choose how long you would like to stay.'); return; }
+    if (!bookingMsg.trim()) { setBookingError('Please write a short message to the owner.'); return; }
     setSending(true);
     setBookingError('');
     try {
+      const details = [
+        `Preferred move-in: ${moveInDate}`,
+        `Duration: ${durationMonths} month${durationMonths === '1' ? '' : 's'}`,
+        ...(phone.trim() ? [`Phone: ${phone.trim()}`] : []),
+      ].join('\n');
+      const fullMessage = `${details}\n\n${bookingMsg.trim()}`;
       const bookingData: any = {
         propertyId: property.id,
         tenantId: userProfile.id,
         ownerId: property.ownerId,
-        message: bookingMsg,
+        message: fullMessage,
+        moveInDate,
+        durationMonths: Number(durationMonths),
+        ...(phone.trim() ? { phone: phone.trim() } : {}),
       };
       if (selectedUnit?.id) bookingData.unitId = selectedUnit.id;
 
@@ -128,7 +145,7 @@ export default function PropertyDetail() {
           owner.name,
           userProfile.name,
           property.title + (selectedUnit ? ` - ${selectedUnit.title}` : ''),
-          bookingMsg,
+          fullMessage,
         );
       }
       setBooked(true);
@@ -222,12 +239,26 @@ export default function PropertyDetail() {
                       The owner will review your request shortly.
                     </p>
                     <p style={{ fontSize: '0.8rem', marginTop: 8, opacity: 0.75, lineHeight: 1.5 }}>
+                      <Link to="/messages" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', display: 'flex', margin: '12px 0' }}>Message the owner</Link>
                       After reserving, all of the property's details — including telephone and address — are provided in your reservation confirmation and your account.
                     </p>
                   </div>
                 ) : (
                   <>
-                    <textarea
+                    <label className="form-label" htmlFor="booking-move-in">Preferred move-in date *</label>
+                    <input id="booking-move-in" type="date" required className="form-input" min={new Date().toISOString().slice(0, 10)}
+                      value={moveInDate} onChange={e => setMoveInDate(e.target.value)} style={{ marginBottom: 12, minHeight: 44 }} />
+                    <label className="form-label" htmlFor="booking-duration">How long would you like to stay? *</label>
+                    <select id="booking-duration" required className="form-input" value={durationMonths}
+                      onChange={e => setDurationMonths(e.target.value)} style={{ marginBottom: 12, minHeight: 44 }}>
+                      {[1, 3, 6, 12, 24].map(m => <option key={m} value={m}>{m} month{m === 1 ? '' : 's'}</option>)}
+                    </select>
+                    <label className="form-label" htmlFor="booking-phone">Phone (optional)</label>
+                    <input id="booking-phone" type="tel" autoComplete="tel" inputMode="tel" className="form-input"
+                      placeholder="e.g. +250 7XX XXX XXX" value={phone}
+                      onChange={e => setPhone(e.target.value)} style={{ marginBottom: 12, minHeight: 44 }} />
+                    <label className="form-label" htmlFor="booking-message">Message to owner *</label>
+                    <textarea id="booking-message" required aria-describedby={bookingError ? 'booking-error' : undefined}
                       className="form-input"
                       placeholder={t('bookingMessage')}
                       value={bookingMsg}
@@ -236,17 +267,23 @@ export default function PropertyDetail() {
                       style={{ marginBottom: 12 }}
                     />
                     {bookingError && (
-                      <div style={{ color: '#ef4444', fontSize: '0.82rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>
+                      <div id="booking-error" role="alert" style={{ color: '#b91c1c', fontSize: '0.82rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>
                         ⚠ {bookingError}
                       </div>
                     )}
+                    {(!moveInDate || !bookingMsg.trim()) && !sending && (
+                      <p id="booking-helper" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                        To reserve, add {!moveInDate && !bookingMsg.trim() ? 'a move-in date and a message' : !moveInDate ? 'a move-in date' : 'a message to the owner'}.
+                      </p>
+                    )}
                     <button
                       className="btn btn-primary"
-                      style={{ width: '100%', justifyContent: 'center' }}
+                      style={{ width: '100%', justifyContent: 'center', minHeight: 48 }}
                       onClick={handleBook}
-                      disabled={!bookingMsg.trim() || sending}
+                      disabled={!moveInDate || !bookingMsg.trim() || sending}
+                      aria-describedby={!moveInDate || !bookingMsg.trim() ? 'booking-helper' : undefined}
                     >
-                      {sending ? '...' : t('submitBooking')}
+                      {sending ? 'Sending…' : t('submitBooking')}
                     </button>
                   </>
                 )
@@ -265,7 +302,8 @@ export default function PropertyDetail() {
                   <div style={S.successBox} > {t('messageSent')} </div>
                 ) : (
                   <>
-                    <textarea
+                    <label className="form-label" htmlFor="contact-message">Message to owner *</label>
+                    <textarea id="contact-message" required aria-describedby={contactError ? 'contact-error' : undefined}
                       className="form-input"
                       placeholder="Write a message..."
                       value={contactMsg}
@@ -273,13 +311,20 @@ export default function PropertyDetail() {
                       rows={4}
                       style={{ marginBottom: 12 }}
                     />
+                    {contactError && <div id="contact-error" role="alert" style={{ color: '#b91c1c', fontSize: '0.85rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>{contactError}</div>}
+                    {!contactMsg.trim() && !sending && (
+                      <p id="contact-helper" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                        Write a message above to enable sending.
+                      </p>
+                    )}
                     < button
                       className="btn btn-secondary"
-                      style={{ width: '100%', justifyContent: 'center' }}
+                      style={{ width: '100%', justifyContent: 'center', minHeight: 48 }}
                       onClick={handleContact}
                       disabled={!contactMsg.trim() || sending}
+                      aria-describedby={!contactMsg.trim() ? 'contact-helper' : undefined}
                     >
-                      {sending ? '...' : t('sendMessage')}
+                      {sending ? 'Sending…' : t('sendMessage')}
                     </button>
                   </>
                 )
@@ -440,6 +485,12 @@ export default function PropertyDetail() {
 
       {/* Mobile action card (bottom) */}
       {isMobile && <div style={{ marginTop: 20 }}> {ActionCard} </div>}
+      {isMobile && isAvailable && (
+        <div className="tv-detail-sticky-cta">
+          <div><strong>{formatCurrency(selectedUnit ? selectedUnit.price : property.price, (selectedUnit ? selectedUnit.currency : property.currency) || 'USD')}</strong><span> {t('perMonth')}</span></div>
+          <a href="#booking-message" className="btn btn-primary" onClick={() => setPanel('book')}>{t('bookProperty')}</a>
+        </div>
+      )}
     </div>
   );
 }
@@ -451,7 +502,7 @@ const S: Record<string, React.CSSProperties> = {
     background: 'var(--surface2)', borderRadius: 10, padding: 4,
   },
   panelBtn: {
-    flex: 1, padding: '8px 4px', border: 'none', borderRadius: 8,
+    flex: 1, minHeight: 44, padding: '8px 4px', border: 'none', borderRadius: 8,
     background: 'transparent', cursor: 'pointer', fontSize: '0.82rem',
     fontWeight: 500, color: 'var(--text-secondary)', transition: 'all 0.15s',
   },
