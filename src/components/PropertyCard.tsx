@@ -13,6 +13,12 @@ interface Props {
   onTogglePublic?: (p: Property) => void;
 }
 
+/*
+ * Friendly vertical listing card (marketplace grid).
+ * Note: Property has no bedrooms / bathrooms / area fields in the staged
+ * types and no staged file reads them, so none are invented here — the
+ * amenities row carries that detail when owners provide it.
+ */
 export default function PropertyCard({ property, showActions, onEdit, onDelete, onTogglePublic }: Props) {
   const { t } = useLang();
   const image = property.images?.[0] ?? '';
@@ -43,249 +49,271 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
   const descShort = desc.length > 120 ? desc.slice(0, 118) + '…' : desc;
 
   return (
-    <article className="property-card-layout"
+    <article
+      className="tv-card"
       style={{
         background: 'var(--white)',
         border: '1px solid var(--border)',
-        borderRadius: 8,
+        borderRadius: 'var(--radius-lg, 16px)',
         overflow: 'hidden',
-        boxShadow: hovered ? '0 4px 20px rgba(0,0,0,0.13)' : '0 1px 4px rgba(0,0,0,0.07)',
-        transform: hovered ? 'translateY(-1px)' : 'none',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        boxShadow: hovered ? '0 12px 32px rgba(0,0,0,0.10)' : '0 2px 8px rgba(0,0,0,0.05)',
+        transform: hovered ? 'translateY(-2px)' : 'none',
         transition: 'box-shadow 0.18s, transform 0.18s',
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* ── Image: fixed 220×180, never distorted ── */}
+      {/* ── Photo, 4/3 ── */}
       <Link
         to={`/property/${property.id}`}
-        className="property-card-img-wrapper"
+        aria-label={property.title}
         style={{
           display: 'block',
           position: 'relative',
-          height: 180,
-          flexShrink: 0,
-          background: 'var(--border-subtle)',
+          aspectRatio: '4 / 3',
+          background: 'var(--blue-50)',
           overflow: 'hidden',
+          flexShrink: 0,
         }}
       >
         {image ? (
           <img
             src={image}
             alt={property.title}
-            width={220}
-            height={180}
+            width={800}
+            height={600}
             loading="lazy"
             decoding="async"
             style={{
               width: '100%', height: '100%',
-              objectFit: 'cover', objectPosition: 'center', aspectRatio: '220 / 180',
+              objectFit: 'cover', objectPosition: 'center',
               transition: 'transform 0.3s ease',
-              transform: hovered ? 'scale(1.04)' : 'scale(1)',
+              transform: hovered ? 'scale(1.03)' : 'scale(1)',
             }}
           />
         ) : (
           <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#c8c8c8" strokeWidth="1">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="1" aria-hidden="true">
               <path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" />
               <path d="M9 21V13h6v8" />
             </svg>
           </div>
         )}
 
-        {/* Status pill */}
+        {/* Available pill */}
         <span
           className={`status-pill ${isAvailable ? 'status-pill--available' : 'status-pill--occupied'}`}
-          style={{ position: 'absolute', bottom: 8, left: 8 }}
+          style={{ position: 'absolute', top: 12, left: 12 }}
         >
-          {isAvailable ? '● Available' : '● Occupied'}
+          {isAvailable ? 'Available' : 'Occupied'}
         </span>
       </Link>
 
       {/* ── Body ── */}
       <div style={{
-        flex: 1, padding: '16px 20px',
-        display: 'flex', flexDirection: 'column',
-        minWidth: 0, justifyContent: 'space-between',
+        flex: 1, padding: 20,
+        display: 'flex', flexDirection: 'column', gap: 8,
+        minWidth: 0,
       }}>
-        {/* Top section */}
-        <div>
-          {/* Tags */}
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-            {displayCategory && (
+        {/* Type / category pills */}
+        {(displayType || displayCategory) && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {displayType && (
               <span style={{
-                fontSize: '0.67rem', fontWeight: 700, padding: '2px 7px', borderRadius: 3,
-                background: 'var(--blue-50)', color: 'var(--blue-600)',
-                textTransform: 'uppercase', letterSpacing: '0.5px',
-              }}>
-                {displayCategory}
-              </span>
-            )}
-            {displayType && displayType !== displayCategory && (
-              <span style={{
-                fontSize: '0.67rem', fontWeight: 600, padding: '2px 7px', borderRadius: 3,
-                background: 'var(--surface2)', color: 'var(--gray-600)', border: '1px solid var(--border)',
-                textTransform: 'uppercase', letterSpacing: '0.4px',
+                fontSize: '0.75rem', fontWeight: 700, padding: '4px 12px', borderRadius: 999,
+                background: 'var(--blue-50)', color: 'var(--blue-700)',
               }}>
                 {displayType}
               </span>
             )}
-          </div>
-
-          {/* Title */}
-          <Link to={`/property/${property.id}`} style={{
-            fontSize: '1rem', fontWeight: 700, color: 'var(--blue-900)',
-            lineHeight: 1.3, textDecoration: 'none',
-            display: '-webkit-box',
-            WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-            overflow: 'hidden', letterSpacing: '-0.1px',
-          }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'var(--blue-500)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'var(--blue-900)')}
-          >
-            {property.title}
-          </Link>
-
-          <a 
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.location)}`}
-            target="_blank" rel="noreferrer"
-            style={{ 
-              display: 'flex', alignItems: 'center', gap: 4, minHeight: 44,
-              textDecoration: 'none', color: 'inherit'
-            }}
-            onClick={e => e.stopPropagation()}
-          >
-            <PinIcon size={12} color="#0071c2" />
-            <span style={{ fontSize: '0.78rem', color: 'var(--blue-500)', fontWeight: 600 }}>
-              {property.location}
-            </span>
-          </a>
-
-          {/* Description */}
-          {descShort && (
-            <p style={{
-              fontSize: '0.82rem', color: 'var(--gray-500)', lineHeight: 1.55,
-              marginBottom: 10,
-            }}>
-              {descShort}
-            </p>
-          )}
-
-          {/* Amenities */}
-          {property.amenities?.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {property.amenities.slice(0, 4).map(a => (
-                <span key={a} style={{ fontSize: '0.73rem', color: 'var(--green)', fontWeight: 600 }}>
-                  ✓ {a}
-                </span>
-              ))}
-              {property.amenities.length > 4 && (
-                <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                  +{property.amenities.length - 4} more
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Share row — always visible icons */}
-        {!showActions && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 500, marginRight: 2 }}>Share:</span>
-            <a
-              href={`https://wa.me/?text=${encodedText}%20${encodedUrl}`}
-              target="_blank" rel="noreferrer"
-              title="Share on WhatsApp" aria-label="Share on WhatsApp"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--white)', transition: 'border-color 0.12s' }}
-              onClick={e => e.stopPropagation()}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-whatsapp)')}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
-            >
-              <WhatsAppIcon size={15} />
-            </a>
-            <a
-              href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
-              target="_blank" rel="noreferrer"
-              title="Share on Facebook" aria-label="Share on Facebook"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--white)', transition: 'border-color 0.12s' }}
-              onClick={e => e.stopPropagation()}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-facebook)')}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
-            >
-              <FacebookIcon size={15} />
-            </a>
-            <button
-              onClick={handleCopy}
-              title="Copy link" aria-label="Copy link"
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                width: 44, height: 44, borderRadius: 6, border: '1px solid var(--border)',
-                background: copied ? 'var(--blue-50)' : 'var(--white)', cursor: 'pointer',
-                transition: 'all 0.12s',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--blue-500)')}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = copied ? 'var(--blue-500)' : 'var(--border)')}
-            >
-              <CopyIcon size={13} color={copied ? 'var(--blue-500)' : 'var(--gray-500)'} />
-            </button>
-            {copied && (
-              <span role="status" style={{ fontSize: '0.72rem', color: 'var(--blue-500)', fontWeight: 600 }}>Copied!</span>
+            {displayCategory && displayCategory !== displayType && (
+              <span style={{
+                fontSize: '0.75rem', fontWeight: 600, padding: '4px 12px', borderRadius: 999,
+                background: 'var(--white)', color: 'var(--text-secondary)',
+                border: '1px solid var(--border)',
+              }}>
+                {displayCategory}
+              </span>
             )}
           </div>
         )}
 
-        {/* Owner actions */}
-        {showActions && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
-            <Link to={`/property/${property.id}`} className="btn btn-ghost btn-sm">View</Link>
-            <button className="btn btn-secondary btn-sm" onClick={() => onEdit?.(property)}>Edit</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => onTogglePublic?.(property)}>
-              {property.isPublic ? 'Hide' : 'List'}
-            </button>
-            <button className="btn btn-danger btn-sm" onClick={() => onDelete?.(property.id)}>Delete</button>
-          </div>
-        )}
-      </div>
-
-      {/* ── Right: price + CTA ── */}
-      <div className="property-card-price-block"
-        style={{
-          padding: '16px 18px',
-          display: 'flex', flexDirection: 'column',
-          alignItems: 'flex-end', justifyContent: 'space-between',
-          borderLeft: '1px solid var(--border-subtle)',
-          minWidth: 155, flexShrink: 0,
-          background: 'var(--surface-subtle)',
-        }}>
-        <div className="price-top-row" style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.3px', lineHeight: 1.2 }}>
-            {formatCurrency(property.price, currency)}
-          </div>
-          <div style={{ fontSize: '0.74rem', color: 'var(--gray-500)', marginTop: 1 }}>
-            {t('perMonth')}
-          </div>
-        </div>
-
-        {!showActions && (
+        {/* Title */}
+        <h3 style={{ margin: 0 }}>
           <Link
             to={`/property/${property.id}`}
             style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: '12px 14px', minHeight: 44, borderRadius: 4, fontSize: '0.86rem', fontWeight: 700,
-              fontFamily: 'var(--font-body)', textDecoration: 'none',
-              transition: 'background 0.15s', width: '100%', textAlign: 'center',
-              ...(isAvailable
-                ? { background: 'var(--blue-500)', color: 'var(--white)', boxShadow: '0 1px 4px rgba(0,113,194,0.3)' }
-                : { background: 'var(--border-subtle)', color: 'var(--text-muted)', pointerEvents: 'none' }
-              ),
+              fontSize: 'clamp(1.05rem, 2vw, 1.2rem)', fontWeight: 700,
+              color: 'var(--text-primary)', lineHeight: 1.3, textDecoration: 'none',
+              display: '-webkit-box',
+              WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+              overflow: 'hidden', letterSpacing: '-0.2px',
             }}
-            onMouseEnter={e => { if (isAvailable) e.currentTarget.style.background = 'var(--blue-600)'; }}
-            onMouseLeave={e => { if (isAvailable) e.currentTarget.style.background = 'var(--blue-500)'; }}
+            onMouseEnter={e => (e.currentTarget.style.color = 'var(--blue-700)')}
+            onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-primary)')}
           >
-            {isAvailable ? t('bookProperty') : t('occupied')}
+            {property.title}
           </Link>
+        </h3>
+
+        {/* Location */}
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.location)}`}
+          target="_blank" rel="noreferrer"
+          aria-label={`${property.location} on Google Maps`}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 6, minHeight: 44,
+            textDecoration: 'none', marginTop: -8, marginBottom: -8,
+          }}
+          onClick={e => e.stopPropagation()}
+        >
+          <PinIcon size={14} color="var(--blue-600)" />
+          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+            {property.location}
+          </span>
+        </a>
+
+        {/* Price */}
+        <p style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{
+            fontSize: 'clamp(1.35rem, 3vw, 1.6rem)', fontWeight: 800,
+            color: 'var(--text-primary)', letterSpacing: '-0.4px', lineHeight: 1.15,
+          }}>
+            {formatCurrency(property.price, currency)}
+          </span>
+          <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+            {t('perMonth')}
+          </span>
+        </p>
+
+        {/* Description */}
+        {descShort && (
+          <p style={{
+            margin: 0, fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.55,
+            display: '-webkit-box',
+            WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}>
+            {descShort}
+          </p>
         )}
+
+        {/* Amenities */}
+        {property.amenities?.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {property.amenities.slice(0, 4).map(a => (
+              <span key={a} style={{
+                fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500,
+                padding: '4px 12px', borderRadius: 999,
+                background: 'var(--blue-50)',
+              }}>
+                {a}
+              </span>
+            ))}
+            {property.amenities.length > 4 && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', padding: '4px 0' }}>
+                +{property.amenities.length - 4} more
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* ── Footer: CTA + share / owner actions ── */}
+        <div style={{ marginTop: 'auto', paddingTop: 16 }}>
+          {!showActions && (
+            <>
+              <Link
+                to={`/property/${property.id}`}
+                aria-disabled={!isAvailable || undefined}
+                tabIndex={isAvailable ? undefined : -1}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  minHeight: 48, padding: '12px 16px',
+                  borderRadius: 'var(--radius-lg, 16px)',
+                  fontSize: '0.98rem', fontWeight: 700,
+                  fontFamily: 'var(--font-body)', textDecoration: 'none',
+                  ...(isAvailable
+                    ? { background: 'var(--blue-600)', color: 'var(--white)' }
+                    : { background: 'var(--border)', color: 'var(--text-muted)', pointerEvents: 'none' }
+                  ),
+                }}
+                onMouseEnter={e => { if (isAvailable) e.currentTarget.style.background = 'var(--blue-700)'; }}
+                onMouseLeave={e => { if (isAvailable) e.currentTarget.style.background = 'var(--blue-600)'; }}
+              >
+                {isAvailable ? t('bookProperty') : t('occupied')}
+              </Link>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>Share</span>
+                <a
+                  href={`https://wa.me/?text=${encodedText}%20${encodedUrl}`}
+                  target="_blank" rel="noreferrer"
+                  title="Share on WhatsApp" aria-label="Share on WhatsApp"
+                  style={shareBtn}
+                  onClick={e => e.stopPropagation()}
+                  onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-whatsapp)')}
+                  onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
+                >
+                  <WhatsAppIcon size={16} />
+                </a>
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
+                  target="_blank" rel="noreferrer"
+                  title="Share on Facebook" aria-label="Share on Facebook"
+                  style={shareBtn}
+                  onClick={e => e.stopPropagation()}
+                  onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-facebook)')}
+                  onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
+                >
+                  <FacebookIcon size={16} />
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  title="Copy link" aria-label="Copy link"
+                  style={{
+                    ...shareBtn, cursor: 'pointer',
+                    background: copied ? 'var(--blue-50)' : 'var(--white)',
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--blue-600)')}
+                  onMouseLeave={e => (e.currentTarget.style.borderColor = copied ? 'var(--blue-600)' : 'var(--border)')}
+                >
+                  <CopyIcon size={14} color={copied ? 'var(--blue-700)' : 'var(--text-muted)'} />
+                </button>
+                {copied && (
+                  <span role="status" style={{ fontSize: '0.85rem', color: 'var(--blue-700)', fontWeight: 600 }}>Copied!</span>
+                )}
+              </div>
+            </>
+          )}
+
+          {showActions && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Link to={`/property/${property.id}`} className="btn btn-ghost btn-sm" style={actionBtn}>View</Link>
+              <button type="button" className="btn btn-secondary btn-sm" style={actionBtn} onClick={() => onEdit?.(property)}>Edit</button>
+              <button type="button" className="btn btn-ghost btn-sm" style={actionBtn} onClick={() => onTogglePublic?.(property)}>
+                {property.isPublic ? 'Hide' : 'List'}
+              </button>
+              <button type="button" className="btn btn-danger btn-sm" style={actionBtn} onClick={() => onDelete?.(property.id)}>Delete</button>
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
 }
+
+const shareBtn: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+  width: 44, height: 44, borderRadius: '50%',
+  border: '1px solid var(--border)', background: 'var(--white)',
+};
+
+const actionBtn: React.CSSProperties = {
+  minHeight: 44, padding: '8px 16px',
+  borderRadius: 'var(--radius-lg, 16px)',
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+};

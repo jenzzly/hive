@@ -12,7 +12,7 @@ import { logoutUser } from '../../services/authService';
 const VIEWS = ['overview', 'payments', 'maintenance', 'lease'] as const;
 type View = typeof VIEWS[number];
 const TITLES: Record<View, string> = {
-  overview: 'My home', payments: 'Rent & payments', maintenance: 'Maintenance', lease: 'My lease',
+  overview: 'My home', payments: 'Pay rent', maintenance: 'Repair', lease: 'Lease',
 };
 
 export const TenantShell: React.FC = () => {
@@ -39,11 +39,11 @@ export const TenantShell: React.FC = () => {
       onLogout={async () => { await logoutUser(); navigate('/login'); }}
       nav={[
         { id: 'overview', label: 'My home', icon: <HomeIcon size={18} /> },
-        { id: 'payments', label: 'Payments', icon: <WalletIcon size={18} /> },
-        { id: 'maintenance', label: 'Repairs', icon: <ToolsIcon size={18} /> },
-        { id: 'lease', label: 'My lease', icon: <FileTextIcon size={18} /> },
+        { id: 'payments', label: 'Pay rent', icon: <WalletIcon size={18} /> },
+        { id: 'maintenance', label: 'Repair', icon: <ToolsIcon size={18} /> },
+        { id: 'messages', label: 'Message', icon: <MessagesIcon size={18} /> },
+        { id: 'lease', label: 'Lease', icon: <FileTextIcon size={18} /> },
         { id: 'browse', label: 'Browse', icon: <HomeIcon size={18} /> },
-        { id: 'messages', label: 'Messages', icon: <MessagesIcon size={18} /> },
         { id: 'settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
       ]}
     >

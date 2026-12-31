@@ -29,8 +29,8 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
       <button onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} style={{
         display: 'flex', alignItems: 'center', gap: 8, minHeight: 44,
         padding: '5px 10px 5px 5px', borderRadius: 20,
-        background: open ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.12)',
-        border: '1px solid rgba(255,255,255,0.3)',
+        background: open ? 'var(--blue-50)' : 'var(--white)',
+        border: '1px solid var(--border)',
         cursor: 'pointer', transition: 'all 0.15s',
       }}>
         {photoURL ? (
@@ -38,17 +38,17 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
         ) : (
           <div style={{
             width: 28, height: 28, borderRadius: '50%',
-            background: 'rgba(255,255,255,0.25)', color: 'var(--white)',
+            background: 'var(--blue-50)', color: 'var(--blue-900)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontWeight: 700, fontSize: '0.82rem', flexShrink: 0,
-            border: '1.5px solid rgba(255,255,255,0.5)',
+            border: '1.5px solid var(--border)',
           }}>
             {name.charAt(0).toUpperCase()}
           </div>
         )}
-        <span style={{ fontSize: '0.85rem', color: 'var(--white)', fontWeight: 500, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+        <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 600, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {unreadMessages > 0 && (
-          <span style={{ background: 'var(--yellow)', color: 'var(--blue-800)', fontSize: '0.6rem', fontWeight: 800, padding: '1px 5px', borderRadius: 10 }}>
+          <span style={{ background: 'var(--teal)', color: 'var(--white)', fontSize: '0.6rem', fontWeight: 800, padding: '1px 5px', borderRadius: 10 }}>
             {unreadMessages}
           </span>
         )}
@@ -78,7 +78,7 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
               Messages
             </span>
             {unreadMessages > 0 && (
-              <span style={{ background: 'var(--yellow)', color: 'var(--blue-800)', fontSize: '0.6rem', fontWeight: 800, padding: '2px 6px', borderRadius: 10 }}>{unreadMessages}</span>
+              <span style={{ background: 'var(--teal)', color: 'var(--white)', fontSize: '0.6rem', fontWeight: 800, padding: '2px 6px', borderRadius: 10 }}>{unreadMessages}</span>
             )}
           </button>
 
@@ -107,8 +107,9 @@ function AvatarMenu({ name, role, photoURL, unreadMessages, onLogout, t }: {
 const S: Record<string, React.CSSProperties> = {
   nav: {
     position: 'sticky', top: 0, zIndex: 100,
-    background: 'var(--blue-800)',
-    borderBottom: '1px solid var(--blue-850)',
+    background: 'var(--white)',
+    borderBottom: '1px solid var(--border)',
+    boxShadow: '0 1px 0 rgba(11,42,74,0.04)',
     height: 'var(--nav-height)',
   },
   inner: {
@@ -119,20 +120,20 @@ const S: Record<string, React.CSSProperties> = {
   logo: {
     display: 'flex', alignItems: 'center', gap: 8, minHeight: 44,
     fontFamily: 'var(--font-body)', fontSize: '1.3rem',
-    fontWeight: 800, color: 'var(--white)', flexShrink: 0,
+    fontWeight: 800, color: 'var(--blue-900)', flexShrink: 0,
     letterSpacing: '-0.3px',
   },
-  logoText: { color: 'var(--white)' },
+  logoText: { color: 'var(--blue-900)' },
   centerLinks: { display: 'flex', alignItems: 'center', gap: 2, flex: 1 },
   link: {
     padding: '10px 11px', minHeight: 44, display: 'inline-flex', alignItems: 'center', borderRadius: 20, fontSize: '0.85rem',
-    color: 'rgba(255,255,255,0.88)', fontWeight: 500,
+    color: 'var(--text-secondary)', fontWeight: 500,
     transition: 'all 0.15s', whiteSpace: 'nowrap',
     border: '1px solid transparent',
   },
   linkActive: {
-    color: 'var(--white)', background: 'rgba(255,255,255,0.15)',
-    border: '1px solid rgba(255,255,255,0.3)', fontWeight: 600,
+    color: 'var(--blue-900)', background: 'var(--blue-50)',
+    border: '1px solid var(--border)', fontWeight: 600,
   },
   rightSection: {
     display: 'flex', alignItems: 'center', gap: 8,
@@ -141,13 +142,13 @@ const S: Record<string, React.CSSProperties> = {
   rightLinks: { display: 'flex', alignItems: 'center', gap: 4 },
   rightLink: {
     padding: '10px 11px', minHeight: 44, display: 'inline-flex', alignItems: 'center', borderRadius: 20, fontSize: '0.85rem',
-    color: 'rgba(255,255,255,0.88)', fontWeight: 500,
+    color: 'var(--text-secondary)', fontWeight: 500,
     transition: 'all 0.15s', whiteSpace: 'nowrap',
     border: '1px solid transparent',
   },
   rightLinkActive: {
-    color: 'var(--white)', background: 'rgba(255,255,255,0.15)',
-    border: '1px solid rgba(255,255,255,0.3)', fontWeight: 600,
+    color: 'var(--blue-900)', background: 'var(--blue-50)',
+    border: '1px solid var(--border)', fontWeight: 600,
   },
   burger: {
     display: 'flex', flexDirection: 'column', gap: 5,
@@ -156,7 +157,7 @@ const S: Record<string, React.CSSProperties> = {
     background: 'none', padding: 8, marginLeft: 8, cursor: 'pointer',
   },
   bar: {
-    width: 22, height: 2, background: 'var(--white)',
+    width: 22, height: 2, background: 'var(--blue-900)',
     borderRadius: 2, transition: 'all 0.25s', display: 'block',
   },
   overlay: {
@@ -173,15 +174,16 @@ const S: Record<string, React.CSSProperties> = {
   drawerUser: {
     display: 'flex', alignItems: 'center', gap: 12,
     padding: '20px 20px 16px',
-    background: 'var(--blue-800)',
-    borderBottom: '1px solid var(--blue-850)',
+    background: 'var(--white)',
+    borderBottom: '1px solid var(--border)',
+    boxShadow: '0 1px 0 rgba(11,42,74,0.04)',
   },
   drawerAvatar: {
     width: 40, height: 40, borderRadius: '50%',
-    background: 'rgba(255,255,255,0.2)', color: 'var(--white)',
+    background: 'var(--blue-50)', color: 'var(--blue-900)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     fontWeight: 700, fontSize: '1rem', flexShrink: 0,
-    border: '2px solid rgba(255,255,255,0.4)',
+    border: '2px solid var(--border)',
   },
   drawerLinks: { padding: '10px 12px', flex: 1 },
   drawerLink: {
@@ -342,8 +344,8 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '10px 14px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600, color: 'var(--white)', border: '1px solid rgba(255,255,255,0.5)', transition: 'all 0.15s', background: 'transparent' }} onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.15)'} onMouseLeave={e => e.currentTarget.style.background='transparent'}>{t('signIn')}</Link>
-                  <Link to="/register" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '10px 14px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 700, color: 'var(--blue-800)', background: 'var(--yellow)', border: 'none', transition: 'all 0.15s' }} onMouseEnter={e => e.currentTarget.style.background='var(--yellow-dk)'} onMouseLeave={e => e.currentTarget.style.background='var(--yellow)'}>{t('getStarted')}</Link>
+                  <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '10px 14px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600, color: 'var(--blue-900)', border: '1px solid var(--border-strong)', transition: 'all 0.15s', background: 'transparent' }} onMouseEnter={e => e.currentTarget.style.background='var(--blue-50)'} onMouseLeave={e => e.currentTarget.style.background='transparent'}>{t('signIn')}</Link>
+                  <Link to="/register" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '10px 14px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 700, color: 'var(--white)', background: 'var(--teal)', border: 'none', transition: 'all 0.15s' }} onMouseEnter={e => e.currentTarget.style.background='var(--teal-dark)'} onMouseLeave={e => e.currentTarget.style.background='var(--teal)'}>{t('getStarted')}</Link>
                 </div>
               )
             )}
@@ -371,8 +373,8 @@ export default function Navbar() {
                 <div style={S.drawerAvatar}>{userProfile.name.charAt(0).toUpperCase()}</div>
               )}
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--white)' }}>{userProfile.name}</div>
-                <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.65)', textTransform: 'capitalize', marginTop: 1 }}>{userProfile.role}</div>
+                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>{userProfile.name}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'capitalize', marginTop: 1 }}>{userProfile.role}</div>
               </div>
             </div>
           )}
