@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LeaseService } from '../../features/contracts/leaseService';
-import type { Lease } from '../../features/contracts/types';
 import { getTenantContracts, updateContract } from '../../services/contractService';
 import type { Contract } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
@@ -10,16 +8,14 @@ import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components
 import { useToast } from '../../hooks/useToast';
 
 /**
- * My lease across both data models (contracts + leases). Previously only
- * the leases collection was read — which has no Firestore rule for renters,
- * so this page was blank for real tenants — and all three buttons were dead.
+ * My lease from the canonical contracts collection. Legacy leases reads
+ * removed 31 Dec 2026 (no live data, no rules match).
  */
 export const LeaseView: React.FC = () => {
   const { userProfile } = useAuth();
   const navigate = useNavigate();
   const { show, ToastContainer } = useToast();
   const [contract, setContract] = useState<Contract | null>(null);
-  const [lease, setLease] = useState<Lease | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,12 +24,8 @@ export const LeaseView: React.FC = () => {
     if (!userProfile?.id) return;
     setLoading(true); setError(null);
     try {
-      const [contracts, leases] = await Promise.all([
-        getTenantContracts(userProfile.id),
-        LeaseService.getLeases('tenantId', userProfile.id).catch(() => [] as Lease[]),
-      ]);
+      const contracts = await getTenantContracts(userProfile.id);
       setContract(contracts.find(c => c.status === 'active' || c.status === 'on_notice') ?? null);
-      setLease(leases.find(l => String(l.status) === 'active' || String(l.status) === 'on_notice') ?? null);
     } catch (err) {
       console.error(err);
       setError('Your lease could not be loaded.');
@@ -44,7 +36,7 @@ export const LeaseView: React.FC = () => {
 
   if (loading) return <LoadingState label="Loading your lease…" />;
   if (error) return <ErrorState message={error} onRetry={load} />;
-  if (!contract && !lease) {
+  if (!contract) {
     return (
       <EmptyState
         title="No active lease"
@@ -55,20 +47,16 @@ export const LeaseView: React.FC = () => {
     );
   }
 
-  const rent = contract?.rentAmount ?? lease?.rentAmount ?? 0;
-  const currency = contract?.currency ?? lease?.currency ?? 'RWF';
-  const deposit = contract?.depositAmount ?? lease?.depositAmount ?? 0;
-  const start = contract?.startDate ?? lease?.startDate ?? '—';
-  const end = contract?.endDate ?? lease?.endDate ?? '—';
-  const status = contract?.status ?? String(lease?.status);
-  const noticeDays = contract?.noticePeriodDays ?? lease?.terms?.noticePeriodDays ?? 30;
-  const documentUrl = contract?.contractDocumentURL || lease?.documents?.signedAgreementUrl || lease?.documents?.leaseAgreementUrl;
+  const rent = contract.rentAmount;
+  const currency = contract.currency;
+  const deposit = contract.depositAmount;
+  const start = contract.startDate;
+  const end = contract.endDate;
+  const status = contract.status;
+  const noticeDays = contract.noticePeriodDays ?? 30;
+  const documentUrl = contract.contractDocumentURL;
 
   const giveNotice = async () => {
-    if (!contract) {
-      show('Notice can only be sent on a contract record. Message your owner to agree notice in writing.', 'error');
-      return;
-    }
     if (!window.confirm(`Give ${noticeDays} days notice to vacate? Your owner will see this immediately.`)) return;
     setBusy(true);
     try {

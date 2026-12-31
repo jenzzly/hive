@@ -33,7 +33,12 @@ export const updateUserProfile = async (
   userId: string,
   data: Partial<User>
 ): Promise<void> => {
-  await updateDoc(doc(db, COL, userId), cleanData(data));
+  // id/createdAt are identity fields: full-object saves (admin edit form)
+  // resubmit them (createdAt as ISO string vs stored Timestamp), which
+  // rules treat as a change. Strip them; role/email/platformFee stay
+  // rule-gated (self-edit denied, system admin allowed).
+  const { id: _id, createdAt: _createdAt, ...rest } = data;
+  await updateDoc(doc(db, COL, userId), cleanData(rest));
 };
 
 export const deleteUserDoc = async (userId: string): Promise<void> => {

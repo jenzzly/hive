@@ -1,6 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LeaseService } from '../../features/contracts/leaseService';
-import type { Lease } from '../../features/contracts/types';
 import { getOwnerContracts } from '../../services/contractService';
 import type { Contract } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
@@ -14,10 +12,9 @@ interface Row {
 }
 
 /**
- * Leases & contracts across both data models. Previously only the leases
- * collection was read (no Firestore rule for owners, so always empty) and
- * "View Agreement" was dead. Rows are labelled by source until the models
- * are unified in Phase 2.
+ * Leases from the canonical contracts collection. The legacy leases
+ * collection has no live data and no rules match; reads were removed
+ * (31 Dec 2026 rules fix) instead of opening a second collection.
  */
 export const LeasesView: React.FC = () => {
   const { userProfile } = useAuth();
@@ -30,21 +27,12 @@ export const LeasesView: React.FC = () => {
     if (!userProfile?.id) return;
     setLoading(true); setError(null);
     try {
-      const [contracts, leases] = await Promise.all([
-        getOwnerContracts(userProfile.id),
-        LeaseService.getLeases('ownerId', userProfile.id).catch(() => [] as Lease[]),
-      ]);
+      const contracts = await getOwnerContracts(userProfile.id);
       setRows([
         ...contracts.map((c): Row => ({
           id: c.id, source: 'Contract', status: c.status, rent: c.rentAmount,
           deposit: c.depositAmount, currency: c.currency, start: c.startDate,
           end: c.endDate, tenantId: c.tenantId, documentUrl: c.contractDocumentURL,
-        })),
-        ...leases.map((l): Row => ({
-          id: l.id, source: 'Lease', status: String(l.status), rent: l.rentAmount,
-          deposit: l.depositAmount, currency: l.currency, start: l.startDate,
-          end: l.endDate, tenantId: l.tenantId,
-          documentUrl: l.documents?.signedAgreementUrl || l.documents?.leaseAgreementUrl,
         })),
       ]);
     } catch (err) {

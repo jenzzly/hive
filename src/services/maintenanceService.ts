@@ -32,7 +32,8 @@ export const updateMaintenanceRequest = async (
   id: string,
   data: Partial<MaintenanceRequest>
 ): Promise<void> => {
-  const update: any = { ...data };
+  const { id: _id, ...rest } = data as any;
+  const update: any = { ...rest };
   if (data.status === 'resolved') {
     update.resolvedAt = serverTimestamp();
   }
