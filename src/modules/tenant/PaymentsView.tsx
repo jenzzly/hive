@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
+import { currentMonthKey } from '../../services/rentRollService';
 
 /**
  * Rent payments with the submit-proof flow ported from the stranded
@@ -24,7 +25,7 @@ export const PaymentsView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [month, setMonth] = useState('');
+  const [month, setMonth] = useState(currentMonthKey());
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<Currency>('RWF');
   const [notes, setNotes] = useState('');
@@ -80,8 +81,8 @@ export const PaymentsView: React.FC = () => {
       show('Payment submitted. Your owner will verify it.');
       setShowForm(false); setProofFile(null); setNotes('');
       await load();
-    } catch (err: any) {
-      show(err?.message || 'Failed to submit payment.', 'error');
+    } catch (err) {
+      show(err instanceof Error && err.message ? err.message : 'Failed to submit payment.', 'error');
     } finally { setSubmitting(false); }
   };
 
@@ -90,6 +91,13 @@ export const PaymentsView: React.FC = () => {
 
   const pending = payments.filter(p => p.status === 'pending').length;
   const latest = payments[0];
+  const thisMonth = currentMonthKey();
+  const monthPays = payments.filter(p => p.month === thisMonth);
+  const paidThisMonth = monthPays.filter(p => p.status === 'verified').reduce((a, p) => a + p.amount, 0);
+  const pendingThisMonth = monthPays.filter(p => p.status === 'pending').reduce((a, p) => a + p.amount, 0);
+  const balance = contract ? Math.max(0, contract.rentAmount - paidThisMonth) : 0;
+  const grace = contract && typeof contract.lateFeeGraceDays === 'number' ? contract.lateFeeGraceDays : 5;
+  const dueLabel = contract ? `${thisMonth}-${String(1 + grace).padStart(2, '0')}` : '—';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -105,6 +113,11 @@ export const PaymentsView: React.FC = () => {
           value={latest ? formatCurrency(latest.amount, latest.currency) : '—'}
           hint={latest ? `${latest.month} · ${latest.status}` : 'Nothing submitted yet'}
         />
+        <StatCard label="Balance this month"
+          value={contract ? formatCurrency(balance, contract.currency) : '—'}
+          hint={contract
+            ? `Due by ${dueLabel}${pendingThisMonth > 0 ? ` · ${formatCurrency(pendingThisMonth, contract.currency)} proof pending` : ''}`
+            : 'No active contract on file'} />
         <StatCard label="Awaiting verification" value={String(pending)} />
       </div>
 
@@ -153,7 +166,14 @@ export const PaymentsView: React.FC = () => {
                 <tr key={pay.id}>
                   <td style={{ padding: '12px 8px' }}><strong>{pay.month}</strong></td>
                   <td style={{ padding: '12px 8px' }}>{formatCurrency(pay.amount, pay.currency)}</td>
-                  <td style={{ padding: '12px 8px', textTransform: 'capitalize' }}>{pay.status}</td>
+                  <td style={{ padding: '12px 8px' }}>
+                    <span className={`rr-pill rr-pill--${pay.status === 'verified' ? 'paid' : pay.status === 'pending' ? 'pending-proof' : 'overdue'}`}>
+                      {pay.status === 'pending' ? 'Proof pending' : pay.status}
+                    </span>
+                    {pay.status === 'rejected' && pay.rejectReason && (
+                      <div className="rr-note">Reason: {pay.rejectReason}</div>
+                    )}
+                  </td>
                   <td style={{ padding: '12px 8px' }}>
                     {pay.proofUrl && <a href={pay.proofUrl} target="_blank" rel="noreferrer" style={{ marginRight: 12 }}>Proof</a>}
                     {pay.ebmUrl && <a href={pay.ebmUrl} target="_blank" rel="noreferrer">EBM receipt</a>}
