@@ -13,6 +13,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/format';
 import type { Property, User, Unit } from '../types';
 import { getPropertyUnits } from '../services/unitService';
+import { ErrorState, EmptyState } from '../components/StateViews';
 
 const TYPE_LABELS: Record<string, string> = {
   apartment: 'Apartment', house: 'House', studio: 'Studio',
@@ -50,14 +51,23 @@ export default function PropertyDetail() {
   }, []);
 
   // Load property (public, no auth required)
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+
   useEffect(() => {
     if (!id) return;
+    setLoading(true); setLoadError(null); setNotFound(false);
     getProperty(id).then(p => {
-      if (!p) { navigate('/'); return; }
+      if (!p) { setNotFound(true); setLoading(false); return; }
       setProperty(p);
-      getPropertyUnits(id).then(setUnits);
+      // Units are an enhancement: a units failure must not hide the property.
+      getPropertyUnits(id).then(setUnits).catch(err => console.error('Units load failed', err));
       setLoading(false);
-    }).catch(() => navigate('/'));
+    }).catch(err => {
+      console.error(err);
+      setLoadError('This property could not be loaded. It may be private, archived, or your connection dropped.');
+      setLoading(false);
+    });
   }, [id]);
 
   // FIX: Load owner profile in a separate effect that re-runs whenever
@@ -131,7 +141,13 @@ export default function PropertyDetail() {
   };
 
   if (loading) return <div className="loading-center" > <div className="spinner" /> </div>;
-  if (!property) return null;
+  if (loadError) return <div className="container page"><ErrorState message={loadError} onRetry={() => window.location.reload()} /></div>;
+  if (notFound || !property) return (
+    <div className="container page">
+      <EmptyState title="Property not found" message="This listing may have been removed or archived."
+        actionLabel="Browse properties" onAction={() => navigate('/')} />
+    </div>
+  );
 
   const isAvailable = property.status === 'available' || (property as any).lifecycleStatus === 'active';
   const displayType = (property as any).subcategory || (property as any).type || TYPE_LABELS[(property as any).propertyType] || '';

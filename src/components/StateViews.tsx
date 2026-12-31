@@ -1,0 +1,37 @@
+import React from 'react';
+
+/** Consistent loading / error / empty states (Phase 1 design system). */
+export const LoadingState: React.FC<{ label?: string }> = ({ label = 'Loading…' }) => (
+  <div className="tv-state" role="status" aria-live="polite">
+    <div className="spinner" aria-hidden="true" />
+    <p>{label}</p>
+  </div>
+);
+
+export const ErrorState: React.FC<{ message: string; onRetry?: () => void }> = ({ message, onRetry }) => (
+  <div className="tv-state tv-state--error" role="alert">
+    <h3>Something went wrong</h3>
+    <p>{message}</p>
+    {onRetry && <button type="button" className="btn btn-primary" onClick={onRetry}>Try again</button>}
+  </div>
+);
+
+export const EmptyState: React.FC<{
+  title: string; message?: string; actionLabel?: string; onAction?: () => void;
+}> = ({ title, message, actionLabel, onAction }) => (
+  <div className="tv-state">
+    <h3>{title}</h3>
+    {message && <p>{message}</p>}
+    {actionLabel && onAction && (
+      <button type="button" className="btn btn-primary" onClick={onAction}>{actionLabel}</button>
+    )}
+  </div>
+);
+
+export const StatCard: React.FC<{ label: string; value: string; hint?: string }> = ({ label, value, hint }) => (
+  <div className="tv-stat">
+    <span className="tv-stat__label">{label}</span>
+    <span className="tv-stat__value">{value}</span>
+    {hint && <span className="tv-stat__hint">{hint}</span>}
+  </div>
+);

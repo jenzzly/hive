@@ -1,112 +1,101 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { 
-  HomeIcon, 
-  WalletIcon, 
-  ToolsIcon, 
-  CheckCircleIcon,
-  CalendarIcon
-} from '../../components/Icons';
+import { getTenantContracts } from '../../services/contractService';
+import { getTenantPayments } from '../../services/paymentService';
+import { getTenantRequests } from '../../services/maintenanceService';
+import { LeaseService } from '../../features/contracts/leaseService';
 import { formatCurrency } from '../../utils/format';
+import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
+import type { Contract, RentPayment } from '../../types';
 
+/**
+ * Real renter overview. Replaces the hardcoded mock (May 2026 / 450,000 RWF /
+ * Unit 302) that every renter saw regardless of their actual lease.
+ * Reads both data models (contracts + leases) until they are unified.
+ */
 export const TenantOverview: React.FC = () => {
   const { userProfile } = useAuth();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [contract, setContract] = useState<Contract | null>(null);
+  const [leaseEnd, setLeaseEnd] = useState<string | null>(null);
+  const [latestPayment, setLatestPayment] = useState<RentPayment | null>(null);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [openRepairs, setOpenRepairs] = useState(0);
 
+  const load = useCallback(async () => {
+    if (!userProfile?.id) return;
+    setLoading(true); setError(null);
+    try {
+      const [contracts, payments, requests, leases] = await Promise.all([
+        getTenantContracts(userProfile.id),
+        getTenantPayments(userProfile.id),
+        getTenantRequests(userProfile.id),
+        // leases collection has no Firestore rule for renters yet (Phase 2);
+        // a denial must not blank the whole overview.
+        LeaseService.getLeases('tenantId', userProfile.id).catch(() => []),
+      ]);
+      setContract(contracts.find(c => c.status === 'active' || c.status === 'on_notice') ?? null);
+      const lease = leases.find(l => String(l.status) === 'active' || String(l.status) === 'on_notice');
+      setLeaseEnd(lease?.endDate ?? null);
+      setLatestPayment(payments[0] ?? null);
+      setPendingCount(payments.filter(p => p.status === 'pending').length);
+      setOpenRepairs(requests.filter(r => r.status === 'open' || r.status === 'in_progress').length);
+    } catch (err) {
+      console.error(err);
+      setError('Your home summary could not be loaded.');
+    } finally { setLoading(false); }
+  }, [userProfile?.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (loading) return <LoadingState label="Loading your home…" />;
+  if (error) return <ErrorState message={error} onRetry={load} />;
+
+  const hasLease = !!contract || !!leaseEnd;
   return (
-    <div className="tenant-overview">
-      <div className="to-welcome">
-        <h2>Welcome home, {userProfile?.name?.split(' ')[0] || 'User'}!</h2>
-        <p>Everything looks good for your stay.</p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div>
+        <h2>Welcome home, {userProfile?.name?.split(' ')[0] || 'there'}</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          {hasLease ? 'Your lease, payments and repairs at a glance.' : 'You do not have an active lease yet.'}
+        </p>
       </div>
 
-      <div className="to-grid">
-        {/* Left Column: Primary Info */}
-        <div className="to-main">
-          <div className="to-card payment-status">
-            <div className="card-content">
-              <div className="status-header">
-                <CheckCircleIcon size={24} color="#10b981" />
-                <h3>Rent Paid</h3>
-              </div>
-              <p>Your payment for May 2026 has been verified.</p>
-              <div className="payment-details">
-                <div className="pd-item">
-                  <span className="pd-label">Amount</span>
-                  <span className="pd-value">{formatCurrency(450000, 'RWF')}</span>
-                </div>
-                <div className="pd-item">
-                  <span className="pd-label">Next Due</span>
-                  <span className="pd-value">June 1, 2026</span>
-                </div>
-              </div>
-            </div>
-            <div className="card-actions">
-              <button className="btn btn-ghost">Download EBM Receipt</button>
-            </div>
-          </div>
+      {!hasLease && (
+        <EmptyState
+          title="No active lease"
+          message="When an owner assigns you a home, your lease and rent will appear here."
+          actionLabel="Browse properties"
+          onAction={() => navigate('/')}
+        />
+      )}
 
-          <div className="to-card maintenance-summary">
-            <div className="card-header">
-              <h3>Maintenance</h3>
-              <button className="btn btn-ghost btn-sm">Request Repair</button>
-            </div>
-            <div className="empty-state">
-              <p>No active maintenance requests.</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Lease & Quick Info */}
-        <div className="to-sidebar">
-          <div className="to-card lease-card">
-            <h3>My Lease</h3>
-            <div className="lease-info">
-              <div className="li-row">
-                <CalendarIcon size={16} />
-                <span>Expires: Dec 31, 2026</span>
-              </div>
-              <div className="li-row">
-                <HomeIcon size={16} />
-                <span>Unit: 302 (3rd Floor)</span>
-              </div>
-            </div>
-            <button className="btn btn-secondary btn-full">View Agreement</button>
-            <button className="btn btn-danger-ghost btn-full" style={{ marginTop: 8 }}>Give Notice to Vacate</button>
-          </div>
-        </div>
+      <div className="tv-stat-grid">
+        <StatCard
+          label="Monthly rent"
+          value={contract ? formatCurrency(contract.rentAmount, contract.currency) : '—'}
+          hint={contract ? `Lease ends ${contract.endDate}` : leaseEnd ? `Lease ends ${leaseEnd}` : 'No active lease'}
+        />
+        <StatCard
+          label="Latest payment"
+          value={latestPayment ? formatCurrency(latestPayment.amount, latestPayment.currency) : '—'}
+          hint={latestPayment ? `${latestPayment.month} · ${latestPayment.status}` : 'No payments submitted yet'}
+        />
+        <StatCard label="Awaiting verification" value={String(pendingCount)} hint="Payments your owner has not verified yet" />
+        <StatCard label="Open repairs" value={String(openRepairs)} hint="Maintenance requests in progress" />
       </div>
 
-      <style>{`
-        .tenant-overview { max-width: 1000px; }
-        .to-welcome { margin-bottom: 32px; }
-        .to-welcome h2 { font-size: 1.75rem; font-weight: 800; color: #1e293b; margin-bottom: 4px; }
-        .to-welcome p { color: #64748b; font-size: 1rem; }
-        
-        .to-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; }
-        .to-card { background: white; border: 1px solid #e2e8f0; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
-        .to-card h3 { margin: 0; font-size: 1.1rem; font-weight: 700; color: #1e293b; }
-        
-        .card-content { padding: 24px; flex: 1; }
-        .status-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-        .status-header h3 { color: #166534; }
-        
-        .payment-details { display: flex; gap: 40px; margin-top: 24px; padding-top: 24px; border-top: 1px solid #f1f5f9; }
-        .pd-label { display: block; font-size: 0.75rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
-        .pd-value { font-size: 1.1rem; font-weight: 700; color: #1e293b; }
-        
-        .card-actions { padding: 16px 24px; background: #f8fafc; border-top: 1px solid #e2e8f0; }
-        
-        .maintenance-summary { padding: 24px; }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .empty-state { padding: 40px 0; text-align: center; color: #94a3b8; font-size: 0.9rem; }
-        
-        .lease-card { padding: 24px; }
-        .lease-info { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
-        .li-row { display: flex; align-items: center; gap: 10px; color: #475569; font-size: 0.9rem; }
-        .btn-full { width: 100%; justify-content: center; }
-        .btn-danger-ghost { background: none; border: 1px solid transparent; color: #ef4444; font-weight: 600; cursor: pointer; padding: 10px; border-radius: 8px; }
-        .btn-danger-ghost:hover { background: #fee2e2; }
-      `}</style>
+      <div className="tv-actions">
+        <button type="button" className="btn btn-primary" onClick={() => navigate('/my-rent?view=payments')}>Submit rent payment</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/maintenance')}>Request a repair</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/my-rent?view=lease')}>View my lease</button>
+        {latestPayment?.ebmUrl && (
+          <a className="btn btn-ghost" href={latestPayment.ebmUrl} target="_blank" rel="noreferrer">Latest EBM receipt</a>
+        )}
+      </div>
     </div>
   );
 };

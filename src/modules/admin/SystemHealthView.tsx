@@ -1,92 +1,61 @@
-import React from 'react';
-import { AlertCircleIcon, CheckCircleIcon, ShieldCheckIcon } from '../../components/Icons';
+import React, { useCallback, useEffect, useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db, auth } from '../../services/firebase';
+import { LoadingState, StatCard } from '../../components/StateViews';
 
+/**
+ * Honest system health: only checks that actually run are shown.
+ * Replaces fabricated latencies/health scores ("Database Cluster 14ms",
+ * "99.9% uptime") that were hardcoded and always green.
+ * Storage/email/payment providers have no health endpoint in this app,
+ * so they are labelled "Not monitored" instead of "Operational".
+ */
 export const SystemHealthView: React.FC = () => {
+  const [loading, setLoading] = useState(true);
+  const [firestoreMs, setFirestoreMs] = useState<number | null>(null);
+  const [firestoreOk, setFirestoreOk] = useState<boolean | null>(null);
+  const [online, setOnline] = useState(navigator.onLine);
+
+  const check = useCallback(async () => {
+    setLoading(true);
+    setOnline(navigator.onLine);
+    const started = performance.now();
+    try {
+      await getDoc(doc(db, 'platform', 'settings'));
+      setFirestoreMs(Math.round(performance.now() - started));
+      setFirestoreOk(true);
+    } catch (err) {
+      console.error(err);
+      setFirestoreMs(null);
+      setFirestoreOk(false);
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { check(); }, [check]);
+
+  if (loading) return <LoadingState label="Checking Firestore…" />;
+
   return (
-    <div className="system-health">
-      <div className="sh-status-banner">
-        <div className="status-indicator online"></div>
-        <div className="status-text">
-          <h3>All Systems Operational</h3>
-          <p>Global infrastructure is performing within normal parameters.</p>
-        </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="tv-stat-grid">
+        <StatCard
+          label="Firestore"
+          value={firestoreOk ? 'Reachable' : 'Unreachable'}
+          hint={firestoreMs !== null ? `platform/settings read in ${firestoreMs} ms (this browser)` : 'Read failed — check rules/network'}
+        />
+        <StatCard label="Your connection" value={online ? 'Online' : 'Offline'} hint="Browser network status" />
+        <StatCard
+          label="Signed in as"
+          value={auth.currentUser?.email || '—'}
+          hint="Firebase Auth session in this browser"
+        />
+        <StatCard label="File storage (R2)" value="Not monitored" hint="No health endpoint; uploads are the only signal" />
+        <StatCard label="Email (EmailJS)" value="Not monitored" hint="No health endpoint in this app" />
+        <StatCard label="Payments" value="Manual proof" hint="Rent is verified from uploaded proof; no gateway" />
       </div>
-
-      <div className="sh-grid">
-        <HealthCard 
-          service="Database Cluster" 
-          status="Operational" 
-          latency="14ms" 
-          region="Rwanda-East" 
-          health={100} 
-        />
-        <HealthCard 
-          service="Storage (S3)" 
-          status="Operational" 
-          latency="45ms" 
-          region="Global" 
-          health={100} 
-        />
-        <HealthCard 
-          service="Email API" 
-          status="Operational" 
-          latency="120ms" 
-          region="Global" 
-          health={99.8} 
-        />
-        <HealthCard 
-          service="Payment Gateway" 
-          status="Operational" 
-          latency="240ms" 
-          region="Local" 
-          health={100} 
-        />
+      <div className="tv-actions">
+        <button type="button" className="btn btn-primary" onClick={check}>Run check again</button>
       </div>
-
-      <style>{`
-        .sh-status-banner {
-          background: #dcfce7; border: 1px solid #bbf7d0; border-radius: 16px;
-          padding: 24px; display: flex; align-items: center; gap: 20px; margin-bottom: 32px;
-        }
-        .status-indicator { width: 12px; height: 12px; border-radius: 50%; }
-        .status-indicator.online { background: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2); }
-        .sh-status-banner h3 { margin: 0; font-size: 1.1rem; color: #166534; }
-        .sh-status-banner p { margin: 4px 0 0 0; font-size: 0.9rem; color: #166534; opacity: 0.8; }
-        
-        .sh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
-        .health-card { background: white; border: 1px solid #e2e8f0; border-radius: 20px; padding: 24px; }
-        .hc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-        .hc-service { font-weight: 700; color: #1e293b; }
-        .hc-badge { font-size: 0.7rem; font-weight: 700; color: #10b981; background: #f0fdf4; padding: 2px 8px; border-radius: 4px; }
-        
-        .hc-stats { display: flex; flex-direction: column; gap: 12px; }
-        .hc-stat { display: flex; justify-content: space-between; font-size: 0.85rem; }
-        .hc-label { color: #64748b; }
-        .hc-value { font-weight: 600; color: #334155; }
-      `}</style>
     </div>
   );
 };
-
-const HealthCard = ({ service, status, latency, region, health }: any) => (
-  <div className="health-card">
-    <div className="hc-header">
-      <span className="hc-service">{service}</span>
-      <span className="hc-badge">{status}</span>
-    </div>
-    <div className="hc-stats">
-      <div className="hc-stat">
-        <span className="hc-label">Latency</span>
-        <span className="hc-value">{latency}</span>
-      </div>
-      <div className="hc-stat">
-        <span className="hc-label">Region</span>
-        <span className="hc-value">{region}</span>
-      </div>
-      <div className="hc-stat">
-        <span className="hc-label">Health Score</span>
-        <span className="hc-value">{health}%</span>
-      </div>
-    </div>
-  </div>
-);

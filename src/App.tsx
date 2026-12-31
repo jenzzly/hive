@@ -10,16 +10,11 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import { OwnerShell } from './modules/owner/OwnerShell';
 import { TenantShell } from './modules/tenant/TenantShell';
-import OwnerDashboard from './pages/OwnerDashboard'; // Keeping as reference or for specific sub-views
 import { AdminShell } from './modules/admin/AdminShell';
 import { SuperAdminShell } from './modules/admin/SuperAdminShell';
-import AdminDashboard from './pages/AdminDashboard';
-import TenantDashboard from './pages/TenantDashboard';
 import MaintenancePage from './pages/MaintenancePage';
-import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import SettingsPage from './pages/SettingsPage';
 import OwnerAnalyticsPage from './pages/OwnerAnalyticsPage';
-import PlatformAnalyticsPage from './pages/PlatformAnalyticsPage';
 import SuperAdminReportsPage from './pages/SuperAdminReportsPage';
 import MessagesPage from './pages/MessagesPage';
 import ForgotPassword from './pages/ForgotPassword';
@@ -31,22 +26,44 @@ import Company from './pages/Company';
 import OwnerPublicPage from './pages/OwnerPublicPage';
 
 
+// Transitional role aliases (target model: renter / owner / systemAdmin).
+// Existing docs still hold tenant/admin/superAdmin; accept both spellings
+// everywhere a route is guarded until the data migration lands.
+export function normalizeRole(role: string): string {
+  if (role === 'renter') return 'tenant';
+  if (role === 'systemAdmin') return 'superAdmin';
+  return role;
+}
+
 function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
   const { userProfile, loading } = useAuth();
   if (loading) return <div className="loading-center"><div className="spinner" /></div>;
   if (!userProfile) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(userProfile.role)) return <Navigate to="/" replace />;
+  if (roles && !roles.includes(normalizeRole(userProfile.role))) return <Navigate to="/" replace />;
   return <>{children}</>;
+}
+
+function NotFound() {
+  return (
+    <div className="container page">
+      <div className="empty-state">
+        <h1>Page not found</h1>
+        <p>That link does not exist or has moved.</p>
+        <p style={{ marginTop: 16 }}><a className="btn btn-primary" href="/">Browse properties</a></p>
+      </div>
+    </div>
+  );
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { userProfile, loading } = useAuth();
   if (loading) return null; // or spinner
   if (userProfile) {
-    if (userProfile.role === 'superAdmin') return <Navigate to="/super-admin" replace />;
-    if (userProfile.role === 'admin') return <Navigate to="/admin" replace />;
-    if (userProfile.role === 'owner') return <Navigate to="/dashboard" replace />;
-    if (userProfile.role === 'tenant') return <Navigate to="/" replace />;
+    const role = normalizeRole(userProfile.role);
+    if (role === 'superAdmin') return <Navigate to="/super-admin" replace />;
+    if (role === 'admin') return <Navigate to="/admin" replace />;
+    if (role === 'owner') return <Navigate to="/dashboard" replace />;
+    if (role === 'tenant') return <Navigate to="/my-rent" replace />;
   }
   return <>{children}</>;
 }
@@ -131,7 +148,7 @@ function AppRoutes() {
             </ProtectedRoute>
           } />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <Footer />

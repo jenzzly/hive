@@ -3,12 +3,16 @@ import { MaintenanceRequest } from '../../types';
 import { getTenantRequests } from '../../services/maintenanceService';
 import { useAuth } from '../../contexts/AuthContext';
 import { MaintenanceStatus } from '../../features/lifecycle/types';
-import { ToolsIcon, PlusIcon, ClockIcon } from '../../components/Icons';
+import { PlusIcon, ClockIcon } from '../../components/Icons';
+import { useNavigate } from 'react-router-dom';
+import { LoadingState, ErrorState, EmptyState } from '../../components/StateViews';
 
 export const MaintenanceView: React.FC = () => {
   const { userProfile } = useAuth();
+  const navigate = useNavigate();
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (userProfile?.id) {
@@ -23,6 +27,7 @@ export const MaintenanceView: React.FC = () => {
       setRequests(data);
     } catch (err) {
       console.error(err);
+      setError('Your maintenance requests could not be loaded.');
     }
     setLoading(false);
   };
@@ -31,14 +36,16 @@ export const MaintenanceView: React.FC = () => {
     <div className="tenant-maintenance">
       <div className="tm-header">
         <p>Report issues in your unit and track repair progress.</p>
-        <button className="btn btn-primary"><PlusIcon size={18} /> New Request</button>
+        <button type="button" className="btn btn-primary" onClick={() => navigate('/maintenance')}><PlusIcon size={18} /> New Request</button>
       </div>
 
       <div className="tm-list">
         {loading ? (
-          <div className="uo-loading"><div className="spinner" /></div>
+          <LoadingState label="Loading requests…" />
+        ) : error ? (
+          <ErrorState message={error} onRetry={loadRequests} />
         ) : requests.length === 0 ? (
-          <div className="uo-empty">No maintenance requests yet.</div>
+          <EmptyState title="No maintenance requests yet" message="Report an issue and track the repair here." actionLabel="New request" onAction={() => navigate('/maintenance')} />
         ) : (
           <div className="tm-grid">
             {requests.map(req => (

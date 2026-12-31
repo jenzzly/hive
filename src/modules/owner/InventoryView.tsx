@@ -6,10 +6,15 @@ import { UnitOperations } from '../../features/properties/UnitOperations';
 import { PropertyForm } from '../../features/properties/PropertyForm';
 import { HomeIcon, MoreVerticalIcon, PlusIcon, TrashIcon, FileTextIcon } from '../../components/Icons';
 import { useToast } from '../../hooks/useToast';
+import { useNavigate } from 'react-router-dom';
+import { ErrorState } from '../../components/StateViews';
 
 export const InventoryView: React.FC = () => {
   const { userProfile } = useAuth();
-  const { show } = useToast();
+  const navigate = useNavigate();
+  const { show, ToastContainer } = useToast();
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
@@ -29,7 +34,7 @@ export const InventoryView: React.FC = () => {
       setProperties(data as any);
     } catch (err) {
       console.error(err);
-      show('Failed to load portfolio', 'error');
+      setLoadError('Your properties could not be loaded.');
     }
     setLoading(false);
   };
@@ -45,8 +50,11 @@ export const InventoryView: React.FC = () => {
     }
   };
 
+  if (loadError) return <ErrorState message={loadError} onRetry={loadProperties} />;
+
   return (
     <div className="inventory-view">
+      <ToastContainer />
       <header className="iv-header-main">
         <div className="iv-title-stack">
           <h1>Property Portfolio</h1>
@@ -89,11 +97,17 @@ export const InventoryView: React.FC = () => {
                     <p className="bc-location">📍 {prop.location}</p>
                   </div>
                   <div className="bc-menu">
-                    <button className="btn-icon-menu"><MoreVerticalIcon size={20} /></button>
-                    <div className="bc-dropdown">
-                       <button onClick={() => setEditingProperty(prop)}>Edit Details</button>
-                       <button className="danger" onClick={() => handleDelete(prop.id)}>Archive Building</button>
-                    </div>
+                    <button type="button" className="btn-icon-menu" aria-label={`Actions for ${prop.title}`}
+                      aria-expanded={openMenuId === prop.id}
+                      onClick={() => setOpenMenuId(openMenuId === prop.id ? null : prop.id)}>
+                      <MoreVerticalIcon size={20} />
+                    </button>
+                    {openMenuId === prop.id && (
+                      <div className="bc-dropdown" style={{ display: 'block' }}>
+                        <button onClick={() => { setEditingProperty(prop); setOpenMenuId(null); }}>Edit Details</button>
+                        <button className="danger" onClick={() => { handleDelete(prop.id); setOpenMenuId(null); }}>Archive Building</button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -116,7 +130,8 @@ export const InventoryView: React.FC = () => {
                   <button className="btn-manage" onClick={() => setSelectedProperty(prop)}>
                     Manage Inventory
                   </button>
-                  <button className="btn-finance" title="View Financials">
+                  <button type="button" className="btn-finance" title="View Financials" aria-label={`View financials for ${prop.title}`}
+                    onClick={() => navigate('/dashboard?view=finance')}>
                     <FileTextIcon size={18} />
                   </button>
                 </div>
