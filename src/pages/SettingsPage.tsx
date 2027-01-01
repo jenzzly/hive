@@ -12,7 +12,20 @@ import { LANGUAGES } from '../components/LanguageSelect';
 import {
   AlertTriangleIcon, BellIcon, ShieldCheckIcon, UserIcon, WalletIcon,
 } from '../components/Icons';
-import { normalizeUserRole, type Currency, type Language } from '../types';
+import {
+  normalizeUserRole, type Currency, type Language,
+  type OwnerPrivateContact, type OwnerPublicPageSettings, type Property,
+  type PublicPageButtonRadius, type PublicPageFont, type PublicPageLayout,
+  type PublicPageTheme,
+} from '../types';
+import OwnerPublicView from '../components/OwnerPublicView';
+import {
+  FONTS, LAYOUTS, THEMES, cleanList, cleanSlug, resolvePublicPage,
+} from '../features/owner-public/presets';
+import {
+  getOwnerPrivateContact, publishPublicProfile, saveOwnerPrivateContact,
+} from '../services/publicProfileService';
+import { getOwnerPublicProperties } from '../services/propertyService';
 
 /**
  * Settings for every role (1 Jan 2027 redesign).
@@ -123,11 +136,48 @@ export default function SettingsPage() {
   });
   const [prefsState, setPrefsState] = useState<SaveState>('idle');
 
-  // Owner public page
+  // Owner public page + customizer (ownerSettings.publicPage)
   const [ownerEnabled, setOwnerEnabled] = useState(!!userProfile?.ownerSettings?.enabled);
   const [ownerSlug, setOwnerSlug] = useState(userProfile?.ownerSettings?.slug || '');
   const [ownerDisplayName, setOwnerDisplayName] = useState(userProfile?.ownerSettings?.displayName || '');
+  const [ownerBio, setOwnerBio] = useState(userProfile?.ownerSettings?.bio || '');
+  const [pageCfg, setPageCfg] = useState<OwnerPublicPageSettings>(
+    () => resolvePublicPage(userProfile?.ownerSettings, userProfile),
+  );
+  const [servicesText, setServicesText] = useState(
+    () => resolvePublicPage(userProfile?.ownerSettings, userProfile).services?.join(', ') ?? '',
+  );
+  const [areasText, setAreasText] = useState(
+    () => resolvePublicPage(userProfile?.ownerSettings, userProfile).areas?.join(', ') ?? '',
+  );
+  const [contact, setContact] = useState<OwnerPrivateContact>(() => ({
+    // Legacy published WhatsApp seeds the private contact once.
+    whatsapp: userProfile?.ownerSettings?.socialLinks?.whatsapp || '',
+  }));
+  const [ownerProps, setOwnerProps] = useState<Property[]>([]);
+  const [uploadingImg, setUploadingImg] = useState<'cover' | 'logo' | null>(null);
   const [ownerState, setOwnerState] = useState<SaveState>('idle');
+  const [ownerError, setOwnerError] = useState('');
+
+  useEffect(() => {
+    if (!isOwner || !userProfile) return;
+    let cancelled = false;
+    getOwnerPrivateContact(userProfile.id).then(c => {
+      if (!cancelled && (c.phone || c.whatsapp || c.email)) {
+        setContact(prev => ({ ...prev, ...c }));
+      }
+    }).catch(() => undefined);
+    getOwnerPublicProperties(userProfile.id)
+      .then(props => { if (!cancelled) setOwnerProps(props); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOwner, userProfile?.id]);
+
+  const patchPage = (patch: Partial<OwnerPublicPageSettings>) => {
+    setPageCfg(prev => ({ ...prev, ...patch }));
+    setOwnerState('dirty');
+  };
 
   // Password
   const [currentPwd, setCurrentPwd] = useState('');
@@ -175,22 +225,77 @@ export default function SettingsPage() {
 
   const handleSaveOwner = async (e: React.FormEvent) => {
     e.preventDefault();
+    const slug = cleanSlug(ownerSlug);
+    if (ownerEnabled && !slug) {
+      setOwnerState('error'); setOwnerError(t('opSlugRequired')); return;
+    }
     setOwnerState('saving');
+    setOwnerError('');
+    const publicPage: OwnerPublicPageSettings = {
+      ...pageCfg,
+      headline: pageCfg.headline?.trim() || undefined,
+      location: pageCfg.location?.trim() || undefined,
+      coverImage: pageCfg.coverImage?.trim() || undefined,
+      logoImage: pageCfg.logoImage?.trim() || undefined,
+      services: cleanList(servicesText.split(',')),
+      areas: cleanList(areasText.split(',')),
+    };
     try {
+      // 1) Canonical copy on the user doc (legacy fields kept in
+      //    sync so older readers still work). Contact VALUES are
+      //    not stored here — see private contact below.
       await updateUserProfile(userProfile.id, {
         ownerSettings: {
-          ...(userProfile.ownerSettings ?? { bio: '', template: 'residential' as const }),
+          ...(userProfile.ownerSettings ?? { template: 'residential' as const }),
           enabled: ownerEnabled,
-          slug: ownerSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'),
-          displayName: ownerDisplayName.trim(),
+          slug,
+          displayName: ownerDisplayName.trim() || userProfile.name,
+          bio: ownerBio.trim(),
+          headerImage: publicPage.coverImage,
+          profileImage: publicPage.logoImage,
+          primaryColor: publicPage.accentColor,
+          socialLinks: { ...(publicPage.socialLinks ?? {}) },
+          publicPage,
         },
       });
+      // 2) Owner-only contact values.
+      await saveOwnerPrivateContact(userProfile.id, contact);
+      // 3) Sanitized public mirror — signed-out visitors read this,
+      //    never the users doc. Hidden contact values are deleted
+      //    from the mirror by publishPublicProfile.
+      if (slug) {
+        await publishPublicProfile({
+          uid: userProfile.id,
+          slug,
+          previousSlug: userProfile.ownerSettings?.slug,
+          enabled: ownerEnabled,
+          displayName: ownerDisplayName.trim() || userProfile.name,
+          bio: ownerBio,
+          memberSince: userProfile.createdAt || undefined,
+          accountEmail: userProfile.email,
+          contact,
+          page: publicPage,
+        });
+      }
       await refreshProfile();
       setOwnerState('saved');
       show(t('ownerPageSaved'));
     } catch (err: any) {
       setOwnerState('error');
+      setOwnerError(err?.message === 'slug-taken' ? t('opSlugTaken') : t('failed'));
       show(t('failed'), 'error');
+    }
+  };
+
+  const uploadPageImage = async (kind: 'cover' | 'logo', file: File) => {
+    setUploadingImg(kind);
+    try {
+      const url = await uploadContent(file, 'profiles');
+      patchPage(kind === 'cover' ? { coverImage: url } : { logoImage: url });
+    } catch {
+      show(t('failed'), 'error');
+    } finally {
+      setUploadingImg(null);
     }
   };
 
@@ -488,7 +593,8 @@ export default function SettingsPage() {
                   ? ` ${t('platformFeeNote', { fee: userProfile.platformFee })}`
                   : ''}
               </p>
-              <form onSubmit={handleSaveOwner} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="op-custom">
+              <form onSubmit={handleSaveOwner} style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
                 <div className="tv-settings__row" style={{ paddingTop: 0 }}>
                   <div className="tv-settings__row-text">
                     <strong>{t('publicOwnerPage')}</strong>
@@ -500,11 +606,12 @@ export default function SettingsPage() {
                     <span className="tv-switch__track" aria-hidden="true" />
                   </button>
                 </div>
+                <p className="tv-field-help" style={{ margin: 0 }}>{t('opCustomizeHint')}</p>
                 <div className="form-group">
                   <label className="form-label" htmlFor="set-owner-name">{t('pageName')}</label>
                   <input id="set-owner-name" className="form-input" value={ownerDisplayName}
                     onChange={e => { setOwnerDisplayName(e.target.value); setOwnerState('dirty'); }}
-                    placeholder={userProfile.name} />
+                    placeholder={userProfile.name} maxLength={80} />
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="set-owner-slug">{t('pageAddress')}</label>
@@ -513,9 +620,206 @@ export default function SettingsPage() {
                     placeholder={t('yourNameSlug')} autoComplete="off"
                     aria-describedby="set-owner-slug-help" />
                   <p className="tv-field-help" id="set-owner-slug-help">
-                    terraviser.com/p/{ownerSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') || t('yourNameSlug')}
+                    terraviser.com/p/{cleanSlug(ownerSlug) || t('yourNameSlug')}
+                    {cleanSlug(ownerSlug) && (
+                      <> · <a href={`/p/${cleanSlug(ownerSlug)}`} target="_blank" rel="noreferrer">{t('opViewPage')}</a></>
+                    )}
                   </p>
                 </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="set-owner-headline">{t('opHeadline')}</label>
+                  <input id="set-owner-headline" className="form-input" value={pageCfg.headline ?? ''}
+                    onChange={e => patchPage({ headline: e.target.value })}
+                    placeholder={t('opHeadlinePh')} maxLength={120} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="set-owner-bio">{t('opBio')}</label>
+                  <textarea id="set-owner-bio" className="form-input" value={ownerBio} rows={4}
+                    onChange={e => { setOwnerBio(e.target.value); setOwnerState('dirty'); }}
+                    placeholder={t('opBioPh')} maxLength={1200} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="set-owner-location">{t('location')}</label>
+                  <input id="set-owner-location" className="form-input" value={pageCfg.location ?? ''}
+                    onChange={e => patchPage({ location: e.target.value })}
+                    placeholder={t('locationPlaceholder')} maxLength={80} />
+                </div>
+
+                <div className="op-custom__group">
+                  <h4>{t('opCustomize')}</h4>
+                  <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+                    <legend className="form-label" style={{ marginBottom: 8 }}>{t('opTheme')}</legend>
+                    <div className="op-swatches">
+                      {THEMES.map(th => (
+                        <button key={th.id} type="button" className="op-swatch"
+                          aria-pressed={pageCfg.theme === th.id}
+                          onClick={() => patchPage({ theme: th.id as PublicPageTheme })}>
+                          <span className="op-swatch__dot" style={{ background: `linear-gradient(135deg, ${th.accent}, ${th.accent2})` }} aria-hidden="true" />
+                          {t(({
+                            violet: 'opThemeViolet', emerald: 'opThemeEmerald', navy: 'opThemeNavy',
+                            sunset: 'opThemeSunset', mono: 'opThemeMono', sand: 'opThemeSand',
+                          } as const)[th.id])}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+                    <legend className="form-label" style={{ marginBottom: 8 }}>{t('opLayout')}</legend>
+                    <div className="tv-choice-row">
+                      {LAYOUTS.map(l => (
+                        <button key={l} type="button" className="tv-choice" aria-pressed={pageCfg.layout === l}
+                          onClick={() => patchPage({ layout: l as PublicPageLayout })}>
+                          {t(({
+                            classic: 'opLayoutClassic', gallery: 'opLayoutGallery',
+                            minimal: 'opLayoutMinimal', bold: 'opLayoutBold',
+                          } as const)[l])}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="set-owner-accent">{t('opAccent')}</label>
+                    <div className="op-accent-row">
+                      <input id="set-owner-accent" type="color"
+                        value={pageCfg.accentColor ?? THEMES.find(th => th.id === pageCfg.theme)?.accent ?? '#6d28d9'}
+                        onChange={e => patchPage({ accentColor: e.target.value })} />
+                      <span style={{ fontFamily: 'monospace', fontSize: '0.8125rem' }}>
+                        {pageCfg.accentColor ?? THEMES.find(th => th.id === pageCfg.theme)?.accent}
+                      </span>
+                      {pageCfg.accentColor && (
+                        <button type="button" className="btn btn-ghost"
+                          onClick={() => patchPage({ accentColor: undefined })}>
+                          {t('opUseThemeColor')}
+                        </button>
+                      )}
+                    </div>
+                    <p className="tv-field-help">{t('opAccentHint')}</p>
+                  </div>
+                  <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+                    <legend className="form-label" style={{ marginBottom: 8 }}>{t('opFont')}</legend>
+                    <div className="tv-choice-row">
+                      {FONTS.map(f => (
+                        <button key={f} type="button" className="tv-choice" aria-pressed={pageCfg.font === f}
+                          onClick={() => patchPage({ font: f as PublicPageFont })}>
+                          {t(({ inter: 'opFontInter', serif: 'opFontSerif', rounded: 'opFontRounded' } as const)[f])}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+                    <legend className="form-label" style={{ marginBottom: 8 }}>{t('opButtonStyle')}</legend>
+                    <div className="tv-choice-row">
+                      {(['pill', 'rounded', 'square'] as PublicPageButtonRadius[]).map(r => (
+                        <button key={r} type="button" className="tv-choice" aria-pressed={pageCfg.buttonRadius === r}
+                          onClick={() => patchPage({ buttonRadius: r })}>
+                          {t(({ pill: 'opBtnPill', rounded: 'opBtnRounded', square: 'opBtnSquare' } as const)[r])}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+
+                <div className="op-custom__group">
+                  <h4>{t('opCoverImage')} · {t('opLogoImage')}</h4>
+                  {(['cover', 'logo'] as const).map(kind => (
+                    <div className="form-group" key={kind}>
+                      <label className="form-label" htmlFor={`set-owner-${kind}`}>
+                        {kind === 'cover' ? t('opCoverImage') : t('opLogoImage')}
+                      </label>
+                      <div className="op-img-row">
+                        <input id={`set-owner-${kind}`} className="form-input"
+                          value={(kind === 'cover' ? pageCfg.coverImage : pageCfg.logoImage) ?? ''}
+                          onChange={e => patchPage(kind === 'cover'
+                            ? { coverImage: e.target.value } : { logoImage: e.target.value })}
+                          placeholder={t('opImageUrlPh')} inputMode="url" />
+                        <label className="btn btn-secondary">
+                          {uploadingImg === kind ? t('uploading') : t('opUploadImage')}
+                          <input type="file" accept="image/*" hidden disabled={uploadingImg !== null}
+                            aria-label={kind === 'cover' ? t('opCoverImage') : t('opLogoImage')}
+                            onChange={e => {
+                              const f = e.target.files?.[0];
+                              if (f) void uploadPageImage(kind, f);
+                              e.target.value = '';
+                            }} />
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="op-custom__group">
+                  <h4>{t('opServices')} · {t('opAreas')}</h4>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="set-owner-services">{t('opServices')}</label>
+                    <input id="set-owner-services" className="form-input" value={servicesText}
+                      onChange={e => { setServicesText(e.target.value); setOwnerState('dirty'); }}
+                      placeholder={t('opServicesPh')} aria-describedby="set-owner-services-help" />
+                    <p className="tv-field-help" id="set-owner-services-help">{t('opCommaHint')}</p>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="set-owner-areas">{t('opAreas')}</label>
+                    <input id="set-owner-areas" className="form-input" value={areasText}
+                      onChange={e => { setAreasText(e.target.value); setOwnerState('dirty'); }}
+                      placeholder={t('opAreasPh')} aria-describedby="set-owner-areas-help" />
+                    <p className="tv-field-help" id="set-owner-areas-help">{t('opCommaHint')}</p>
+                  </div>
+                  <div className="form-group">
+                    <span className="form-label">{t('opSocialLinks')}</span>
+                    <div className="op-social-grid">
+                      {(['facebook', 'instagram', 'twitter', 'website'] as const).map(net => (
+                        <input key={net} className="form-input" aria-label={net}
+                          value={pageCfg.socialLinks?.[net] ?? ''}
+                          onChange={e => patchPage({
+                            socialLinks: { ...pageCfg.socialLinks, [net]: e.target.value },
+                          })}
+                          placeholder={net === 'website' ? 'https://…' : `${net}.com/…`} inputMode="url" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="op-custom__group">
+                  <h4>{t('opContactPrivacy')}</h4>
+                  <p className="tv-field-help" style={{ margin: 0 }}>{t('opContactPrivacyHint')}</p>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="set-owner-phone">{t('opPhone')}</label>
+                    <input id="set-owner-phone" className="form-input" value={contact.phone ?? ''}
+                      onChange={e => { setContact(c => ({ ...c, phone: e.target.value })); setOwnerState('dirty'); }}
+                      placeholder="+250 7…" autoComplete="tel" inputMode="tel" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="set-owner-whatsapp">{t('opWhatsAppNumber')}</label>
+                    <input id="set-owner-whatsapp" className="form-input" value={contact.whatsapp ?? ''}
+                      onChange={e => { setContact(c => ({ ...c, whatsapp: e.target.value })); setOwnerState('dirty'); }}
+                      placeholder="+250 7…" autoComplete="tel" inputMode="tel" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="set-owner-email">{t('opDisplayEmail')}</label>
+                    <input id="set-owner-email" className="form-input" value={contact.email ?? ''}
+                      onChange={e => { setContact(c => ({ ...c, email: e.target.value })); setOwnerState('dirty'); }}
+                      placeholder={userProfile.email} autoComplete="email" inputMode="email"
+                      aria-describedby="set-owner-email-help" />
+                    <p className="tv-field-help" id="set-owner-email-help">{t('opDisplayEmailHint')}</p>
+                  </div>
+                  {([
+                    ['showPhone', t('opShowPhone')],
+                    ['showWhatsApp', t('opShowWhatsApp')],
+                    ['showEmail', t('opShowEmail')],
+                    ['showStats', t('opShowStats')],
+                    ['showListings', t('opShowListings')],
+                  ] as const).map(([key, label]) => (
+                    <div className="tv-settings__row" key={key}>
+                      <div className="tv-settings__row-text"><strong>{label}</strong></div>
+                      <button type="button" role="switch" aria-checked={pageCfg[key]}
+                        aria-label={label} className="tv-switch"
+                        onClick={() => patchPage({ [key]: !pageCfg[key] })}>
+                        <span className="tv-switch__track" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {ownerError && <p className="tv-auth__error" role="alert">{ownerError}</p>}
                 <div className="tv-settings__actions">
                   <button type="submit" className="btn btn-primary" disabled={ownerState === 'saving'}>
                     {ownerState === 'saving' ? t('saving') : t('saveChanges')}
@@ -523,6 +827,34 @@ export default function SettingsPage() {
                   {saveStateLabel(ownerState)}
                 </div>
               </form>
+              <div className="op-custom__preview">
+                <p className="form-label" style={{ marginBottom: 8 }}>{t('opPreview')}</p>
+                <OwnerPublicView
+                  preview
+                  pageUrl={`https://terraviser.com/p/${cleanSlug(ownerSlug) || t('yourNameSlug')}`}
+                  properties={ownerProps}
+                  profile={{
+                    slug: cleanSlug(ownerSlug),
+                    ownerId: userProfile.id,
+                    enabled: ownerEnabled,
+                    displayName: ownerDisplayName.trim() || userProfile.name,
+                    headline: pageCfg.headline,
+                    bio: ownerBio || undefined,
+                    location: pageCfg.location,
+                    coverImage: pageCfg.coverImage,
+                    logoImage: pageCfg.logoImage,
+                    memberSince: userProfile.createdAt || undefined,
+                    services: cleanList(servicesText.split(',')),
+                    areas: cleanList(areasText.split(',')),
+                    socialLinks: pageCfg.socialLinks,
+                    phone: pageCfg.showPhone ? contact.phone : undefined,
+                    whatsapp: pageCfg.showWhatsApp ? (contact.whatsapp || contact.phone) : undefined,
+                    email: pageCfg.showEmail ? (contact.email || userProfile.email) : undefined,
+                    publicPage: pageCfg,
+                  }}
+                />
+              </div>
+              </div>
               <div className="tv-settings__group" style={{ marginTop: 8 }}>
                 <div className="tv-settings__row">
                   <div className="tv-settings__row-text">

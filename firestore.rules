@@ -83,6 +83,64 @@ service cloud.firestore {
                         && (immutable(['role']) || isSystemAdmin()))
                     );
       allow delete: if isSystemAdmin();
+
+      // Owner-only private contact values (phone/WhatsApp/display
+      // email for the public page). Never readable by anyone else;
+      // the public mirror only carries values the owner switched on.
+      match /private/{docId} {
+        allow read, write: if authed() && (uid() == userId || isPriv());
+      }
+    }
+
+    // ── PUBLIC OWNER PAGES (sanitized mirror, 2 Jan 2027) ──
+    // publicProfiles/{slug}: the ONLY owner data a signed-out
+    // visitor can read, and only while enabled. Owner writes own
+    // page (doc id = slug, so slug uniqueness is structural);
+    // contact values may exist only when their show* toggle is on;
+    // verified/reviews/responseLabel are platform-set — owners can
+    // neither create nor change them. Field whitelist + size caps
+    // keep the mirror from becoming a second user doc.
+    function publicPageValid(data, slug) {
+      return data.keys().hasOnly([
+               'slug', 'ownerId', 'enabled', 'displayName', 'headline',
+               'bio', 'location', 'coverImage', 'logoImage',
+               'memberSince', 'services', 'areas', 'socialLinks',
+               'phone', 'whatsapp', 'email', 'publicPage', 'verified',
+               'responseLabel', 'reviews', 'updatedAt'])
+             && data.slug == slug
+             && data.enabled is bool
+             && data.displayName is string && data.displayName.size() <= 80
+             && data.get('bio', '') is string && data.get('bio', '').size() <= 1200
+             && data.get('services', []) is list && data.get('services', []).size() <= 12
+             && data.get('areas', []) is list && data.get('areas', []).size() <= 12
+             && data.publicPage is map
+             && data.publicPage.get('theme', '') in
+                  ['violet', 'emerald', 'navy', 'sunset', 'mono', 'sand']
+             && data.publicPage.get('layout', '') in
+                  ['classic', 'gallery', 'minimal', 'bold']
+             && data.publicPage.get('font', '') in ['inter', 'serif', 'rounded']
+             // Hidden contact must be ABSENT, not just unrendered.
+             && (data.publicPage.get('showPhone', false) == true || !('phone' in data))
+             && (data.publicPage.get('showWhatsApp', false) == true || !('whatsapp' in data))
+             && (data.publicPage.get('showEmail', false) == true || !('email' in data));
+    }
+    match /publicProfiles/{slug} {
+      allow read: if resource.data.get('enabled', false) == true
+                    || (authed() && resource.data.get('ownerId', '') == uid())
+                    || isPriv();
+      allow create: if isOwner()
+                    && request.resource.data.ownerId == uid()
+                    && publicPageValid(request.resource.data, slug)
+                    && !('verified' in request.resource.data)
+                    && !('reviews' in request.resource.data)
+                    && !('responseLabel' in request.resource.data);
+      allow update: if isOwner()
+                    && resource.data.get('ownerId', '') == uid()
+                    && request.resource.data.ownerId == uid()
+                    && publicPageValid(request.resource.data, slug)
+                    && immutable(['verified', 'reviews', 'responseLabel']);
+      allow delete: if isPriv()
+                    || (authed() && resource.data.get('ownerId', '') == uid());
     }
 
     // ── ADMIN NOTIFICATIONS (new registrations) ──
