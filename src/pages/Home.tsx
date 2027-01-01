@@ -41,12 +41,12 @@ export default function Home() {
   const { t } = useLang();
   const { userProfile } = useAuth();
   const journeyRole = normalizeJourneyRole(userProfile?.role);
-  // Route by role with graceful fallback: sending a signed-in admin to
-  // /register bounced them to /super-admin with a permission error.
+  // Route by role with graceful fallback: sending a signed-in system
+  // admin to /register bounced them with a permission error.
   const listPropertyTo = !journeyRole ? '/register'
     : journeyRole === 'owner' ? '/dashboard?view=inventory'
     : journeyRole === 'renter' ? '/my-rent'
-    : '/admin?view=moderation';
+    : '/system-admin?view=moderation';
   const listPropertyLabel = !journeyRole ? 'List your property'
     : journeyRole === 'owner' ? 'Manage your properties'
     : journeyRole === 'renter' ? 'Go to my home'
@@ -179,54 +179,27 @@ export default function Home() {
   return (
     <div style={{ background: 'var(--white)', minHeight: '100vh' }}>
 
-      {/* ── Hero / Search ───────────────────────────────────────────── */}
-      <section className="tv-hero" style={S.hero}>
+      {/* ── Hero / Search: centred gradient panel (1 Jan 2027) ──────
+          Segmented House/Apartment/Villa toggle, inline white search
+          input (56px) + action, helper line. Filter logic unchanged. */}
+      <section className="tv-hero">
         <div style={S.inner}>
-          <h1 style={S.heroTitle}>{t('heroTitle')}</h1>
-          <p style={S.heroSub}>{t('heroSub')}</p>
+          <div className="tv-hero-panel">
+            <h1>{t('heroTitle')}</h1>
+            <p className="tv-hero-sub">{t('heroSub')}</p>
 
-          <div className="tv-search" style={S.searchCard}>
-            <div style={S.searchRow}>
-              <div style={S.searchField}>
-                <span style={S.searchIcon} aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue-600)" strokeWidth="2.5">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                </span>
-                <input
-                  type="search" enterKeyHint="search" autoComplete="off"
-                  aria-label={t('searchLocation') || 'Search by location'}
-                  style={S.searchInput}
-                  placeholder={t('searchLocation') || 'Search by area, e.g. Kacyiru'}
-                  value={filters.location}
-                  onChange={e => sf({ location: e.target.value })}
-                  onKeyDown={e => e.key === 'Enter' && setShowFilters(false)}
-                />
-                {filters.location && (
-                  <button onClick={() => sf({ location: '' })} style={S.clearX} aria-label="Clear location search">✕</button>
-                )}
-              </div>
-
+            <div className="tv-segmented" role="group" aria-label="Property type" style={{ marginBottom: 24 }}>
               <button
-                onClick={() => setShowFilters(o => !o)}
-                aria-expanded={showFilters}
-                style={{ ...S.filtersBtn, ...(showFilters ? S.filtersBtnActive : {}) }}
+                type="button"
+                className={!QUICK_TYPES.some(l => isQuickTypeActive(l)) ? 'is-active' : ''}
+                aria-pressed={!QUICK_TYPES.some(l => isQuickTypeActive(l))}
+                onClick={() => {
+                  const active = QUICK_TYPES.find(l => isQuickTypeActive(l));
+                  if (active) toggleQuickType(active);
+                }}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" />
-                </svg>
-                {t('filters')}
-                {hasPanelFilters && <span style={S.filterDot} aria-hidden="true" />}
+                All homes
               </button>
-
-              <button onClick={() => setShowFilters(false)} style={S.searchBtn}>
-                {t('search')}
-              </button>
-            </div>
-
-            {/* Quick type chips */}
-            <div className="tv-type-chips" style={S.typeChips} role="group" aria-label="Property type">
               {QUICK_TYPES.map(label => {
                 const active = isQuickTypeActive(label);
                 const count = countFor(label);
@@ -234,9 +207,9 @@ export default function Home() {
                   <button
                     key={label}
                     type="button"
+                    className={active ? 'is-active' : ''}
                     aria-pressed={active}
                     onClick={() => toggleQuickType(label)}
-                    style={{ ...S.typeChip, ...(active ? S.typeChipActive : {}) }}
                   >
                     {label}{count > 0 ? ` (${count})` : ''}
                   </button>
@@ -244,54 +217,102 @@ export default function Home() {
               })}
             </div>
 
-            {/* Expanded filters */}
-            {showFilters && (
-              <div style={S.filterPanel}>
-                <div style={S.filterGrid}>
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="tv-filter-category">{t('category')}</label>
-                    <select id="tv-filter-category" className="form-input" style={S.select} value={filters.category}
-                      onChange={e => sf({ category: e.target.value, type: '', subcategory: '' })}>
-                      <option value="">{t('anyCategory')}</option>
-                      {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="tv-filter-type">{t('type')}</label>
-                    <select id="tv-filter-type" className="form-input" style={S.select} value={filters.type} disabled={!filters.category}
-                      onChange={e => sf({ type: e.target.value, subcategory: '' })}>
-                      <option value="">{t('anyType')}</option>
-                      {types.map(t2 => <option key={t2} value={t2}>{t2}</option>)}
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="tv-filter-subcategory">{t('subcategory')}</label>
-                    <select id="tv-filter-subcategory" className="form-input" style={S.select} value={filters.subcategory} disabled={!filters.type}
-                      onChange={e => sf({ subcategory: e.target.value })}>
-                      <option value="">{t('anySubcategory')}</option>
-                      {subcategories.map(s => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="tv-filter-min">{t('minPrice')}</label>
-                    <input id="tv-filter-min" type="number" inputMode="numeric" min="0" className="form-input" style={{ ...S.select, ...(priceRangeInvalid ? S.inputError : {}) }} aria-invalid={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} placeholder={`${getCurrencySymbol(defaultCurrency)}0`}
-                      value={filters.minPrice || ''}
-                      onChange={e => sf({ minPrice: Number(e.target.value) })} />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="tv-filter-max">{t('maxPrice')}</label>
-                    <input id="tv-filter-max" type="number" inputMode="numeric" min="0" className="form-input" style={{ ...S.select, ...(priceRangeInvalid ? S.inputError : {}) }} aria-invalid={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} placeholder="Any"
-                      value={filters.maxPrice || ''}
-                      onChange={e => sf({ maxPrice: Number(e.target.value) })} />
-                  </div>
+            <div className="tv-search">
+              <div className="tv-search__row">
+                <div className="tv-search__field">
+                  <span style={S.searchIcon} aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--violet-700)" strokeWidth="2.5">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                  </span>
+                  <input
+                    type="search" enterKeyHint="search" autoComplete="off"
+                    aria-label={t('searchLocation') || 'Search by location'}
+                    placeholder={t('searchLocation') || 'Search by area, e.g. Kacyiru'}
+                    value={filters.location}
+                    onChange={e => sf({ location: e.target.value })}
+                    onKeyDown={e => e.key === 'Enter' && setShowFilters(false)}
+                  />
+                  {filters.location && (
+                    <button onClick={() => sf({ location: '' })} style={S.clearX} aria-label="Clear location search">✕</button>
+                  )}
                 </div>
-                {priceRangeInvalid && <p id="tv-price-error" role="alert" style={S.fieldError}>Minimum price is higher than maximum price. Lower the minimum or raise the maximum — price filtering is paused until this is fixed.</p>}
-                <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
-                  <button className="btn btn-secondary" style={S.panelBtn} disabled={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} onClick={() => setShowFilters(false)}>{t('done') || 'Done'}</button>
-                  <button onClick={resetFilters} style={S.resetBtn}>{t('reset')}</button>
-                </div>
+
+                <button
+                  onClick={() => setShowFilters(o => !o)}
+                  aria-expanded={showFilters}
+                  className="tv-search__filters"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" />
+                  </svg>
+                  {t('filters')}
+                  {hasPanelFilters && <span style={S.filterDot} aria-hidden="true" />}
+                </button>
+
+                <button onClick={() => setShowFilters(false)} className="tv-search__go">
+                  {t('search')}
+                </button>
               </div>
-            )}
+
+              {/* Expanded filters */}
+              {showFilters && (
+                <div className="tv-search__panel">
+                  <div style={S.filterGrid}>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="tv-filter-category">{t('category')}</label>
+                      <select id="tv-filter-category" className="form-input" value={filters.category}
+                        onChange={e => sf({ category: e.target.value, type: '', subcategory: '' })}>
+                        <option value="">{t('anyCategory')}</option>
+                        {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="tv-filter-type">{t('type')}</label>
+                      <select id="tv-filter-type" className="form-input" value={filters.type} disabled={!filters.category}
+                        onChange={e => sf({ type: e.target.value, subcategory: '' })}>
+                        <option value="">{t('anyType')}</option>
+                        {types.map(t2 => <option key={t2} value={t2}>{t2}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="tv-filter-subcategory">{t('subcategory')}</label>
+                      <select id="tv-filter-subcategory" className="form-input" value={filters.subcategory} disabled={!filters.type}
+                        onChange={e => sf({ subcategory: e.target.value })}>
+                        <option value="">{t('anySubcategory')}</option>
+                        {subcategories.map(s2 => <option key={s2} value={s2}>{s2}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="tv-filter-min">{t('minPrice')}</label>
+                      <input id="tv-filter-min" type="number" inputMode="numeric" min="0" className="form-input" style={priceRangeInvalid ? S.inputError : undefined} aria-invalid={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} placeholder={`${getCurrencySymbol(defaultCurrency)}0`}
+                        value={filters.minPrice || ''}
+                        onChange={e => sf({ minPrice: Number(e.target.value) })} />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="tv-filter-max">{t('maxPrice')}</label>
+                      <input id="tv-filter-max" type="number" inputMode="numeric" min="0" className="form-input" style={priceRangeInvalid ? S.inputError : undefined} aria-invalid={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} placeholder="Any"
+                        value={filters.maxPrice || ''}
+                        onChange={e => sf({ maxPrice: Number(e.target.value) })} />
+                    </div>
+                  </div>
+                  {priceRangeInvalid && <p id="tv-price-error" role="alert" style={S.fieldError}>Minimum price is higher than maximum price. Lower the minimum or raise the maximum — price filtering is paused until this is fixed.</p>}
+                  <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+                    <button className="btn btn-primary" disabled={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} onClick={() => setShowFilters(false)}>{t('done') || 'Done'}</button>
+                    <button className="btn btn-ghost" onClick={resetFilters}>{t('reset')}</button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <p className="tv-hero-helper">
+              {loading
+                ? 'Loading homes…'
+                : all.length > 0
+                  ? `${all.length} ${all.length === 1 ? 'home' : 'homes'} listed — search by area, or filter by price and type.`
+                  : 'Search by area, or filter by price and type.'}
+            </p>
           </div>
         </div>
       </section>
@@ -475,102 +496,26 @@ const S: Record<string, React.CSSProperties> = {
   inner: { maxWidth: 1200, margin: '0 auto', padding: '0 clamp(16px, 4vw, 24px)' },
 
   /* ── Hero: white / light, friendly ────────────────────────────── */
-  hero: {
-    background: 'var(--blue-50)',
-    borderBottom: '1px solid var(--border)',
-    padding: 'clamp(40px, 7vw, 80px) 0 clamp(40px, 7vw, 72px)',
-  },
-  heroTitle: {
-    color: 'var(--text-primary)',
-    fontSize: 'clamp(1.9rem, 5vw, 3rem)',
-    fontWeight: 800,
-    lineHeight: 1.15,
-    marginBottom: 12,
-    letterSpacing: '-0.5px',
-    maxWidth: 720,
-  },
-  heroSub: {
-    color: 'var(--text-secondary)',
-    fontSize: 'clamp(1rem, 2vw, 1.125rem)',
-    marginBottom: 32,
-    maxWidth: 600,
-    lineHeight: 1.6,
-  },
 
   /* ── Search card ──────────────────────────────────────────────── */
-  searchCard: {
-    background: 'var(--white)',
-    border: '1px solid var(--border)',
-    borderRadius: 'var(--radius-lg, 16px)',
-    padding: 16,
-    boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-    maxWidth: 880,
-  },
-  searchRow: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'stretch', width: '100%' },
-  searchField: {
-    display: 'flex', alignItems: 'center', gap: 8,
-    background: 'var(--white)', flex: '1 1 240px', minWidth: 0,
-    padding: '0 8px 0 16px',
-    border: '1px solid var(--border)',
-    borderRadius: 'var(--radius-lg, 16px)',
-    minHeight: 52,
-  },
   searchIcon: { display: 'flex', alignItems: 'center', flexShrink: 0 },
-  searchInput: {
-    border: 'none', outline: 'none', fontSize: '1rem',
-    color: 'var(--text-primary)', width: '100%', minWidth: 0,
-    background: 'transparent', fontFamily: 'var(--font-body)',
-    minHeight: 44,
-  },
   clearX: {
     background: 'none', border: 'none', cursor: 'pointer',
     color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1,
     width: 44, height: 44, flexShrink: 0,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
-  filtersBtn: {
-    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-    minHeight: 52, padding: '0 20px',
-    borderRadius: 'var(--radius-lg, 16px)',
-    border: '1px solid var(--border)', background: 'var(--white)',
-    color: 'var(--text-secondary)', cursor: 'pointer',
-    fontSize: '0.95rem', fontFamily: 'var(--font-body)',
-    fontWeight: 600, position: 'relative',
-  },
-  filtersBtnActive: { borderColor: 'var(--blue-600)', color: 'var(--blue-700)', background: 'var(--blue-50)' },
   filterDot: {
     position: 'absolute', top: 8, right: 8,
     width: 8, height: 8, borderRadius: '50%', background: 'var(--green)',
   },
-  searchBtn: {
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    minHeight: 52, padding: '0 32px',
-    borderRadius: 'var(--radius-lg, 16px)',
-    background: 'var(--blue-600)', color: 'var(--white)',
-    border: 'none', cursor: 'pointer',
-    fontSize: '1rem', fontWeight: 700, fontFamily: 'var(--font-body)',
-  },
-  typeChips: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16, alignItems: 'center', alignSelf: 'flex-start', width: '100%' },
-  typeChip: {
-    height: 44, minHeight: 44, maxHeight: 44, flex: '0 0 auto', alignSelf: 'center',
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
-    padding: '0 20px', borderRadius: 999,
-    border: '1px solid var(--border)', background: 'var(--white)',
-    color: 'var(--text-secondary)', cursor: 'pointer',
-    fontSize: '0.95rem', fontWeight: 600, fontFamily: 'var(--font-body)',
-  },
-  typeChipActive: {
-    background: 'var(--blue-600)', borderColor: 'var(--blue-600)', color: 'var(--white)',
-  },
-  filterPanel: { borderTop: '1px solid var(--border)', marginTop: 16, paddingTop: 16 },
   filterGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 16 },
-  select: { minHeight: 44, borderRadius: 'var(--radius-lg, 16px)' },
   inputError: { borderColor: '#b91c1c', outline: '2px solid rgba(185,28,28,0.25)' },
   fieldError: { color: '#b91c1c', fontSize: '0.88rem', marginTop: 12 },
-  panelBtn: { minHeight: 44, padding: '8px 20px', borderRadius: 'var(--radius-lg, 16px)' },
+  panelBtn: { minHeight: 44 },
   resetBtn: {
     background: 'transparent', color: 'var(--text-secondary)',
-    border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 16px)',
+    border: '1px solid var(--border)', borderRadius: 'var(--radius)',
     padding: '8px 20px', minHeight: 44, cursor: 'pointer',
     fontSize: '0.95rem', fontFamily: 'var(--font-body)', fontWeight: 600,
   },
@@ -593,12 +538,12 @@ const S: Record<string, React.CSSProperties> = {
   chip: {
     display: 'inline-flex', alignItems: 'center', gap: 4,
     padding: '0 4px 0 16px', borderRadius: 999, minHeight: 44,
-    background: 'var(--blue-50)', color: 'var(--blue-700)',
-    fontSize: '0.85rem', fontWeight: 600, border: '1px solid var(--blue-100)',
+    background: 'var(--violet-50)', color: 'var(--violet-700)',
+    fontSize: '0.85rem', fontWeight: 600, border: '1px solid var(--violet-100)',
   },
   chipX: {
     background: 'none', border: 'none', cursor: 'pointer',
-    color: 'var(--blue-700)', fontSize: '0.75rem', padding: 0, lineHeight: 1,
+    color: 'var(--violet-700)', fontSize: '0.75rem', padding: 0, lineHeight: 1,
     width: 44, height: 44,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
@@ -608,7 +553,7 @@ const S: Record<string, React.CSSProperties> = {
   },
   pageNumbers: { display: 'flex', gap: 8, flexWrap: 'wrap' },
   pageNum: {
-    width: 44, height: 44, borderRadius: 'var(--radius-lg, 16px)',
+    width: 44, height: 44, borderRadius: 'var(--radius)',
     border: '1px solid var(--border)', background: 'var(--white)',
     color: 'var(--text-secondary)', fontSize: '0.95rem',
     cursor: 'pointer', display: 'flex',
@@ -616,12 +561,12 @@ const S: Record<string, React.CSSProperties> = {
     fontFamily: 'var(--font-body)', fontWeight: 600,
   },
   pageNumActive: {
-    background: 'var(--blue-600)', color: 'var(--white)',
-    borderColor: 'var(--blue-600)', fontWeight: 700,
+    background: 'var(--violet-600)', color: 'var(--white)',
+    borderColor: 'var(--violet-600)', fontWeight: 700,
   },
 
   /* ── How it works / trust / CTA ───────────────────────────────── */
-  howSection: { background: 'var(--blue-50)', padding: 'clamp(48px, 8vw, 80px) 0' },
+  howSection: { background: 'var(--violet-50)', padding: 'clamp(48px, 8vw, 80px) 0' },
   sectionTitle: {
     fontSize: 'clamp(1.5rem, 3.5vw, 2rem)', fontWeight: 800,
     color: 'var(--text-primary)', letterSpacing: '-0.3px', marginBottom: 32,
@@ -633,14 +578,14 @@ const S: Record<string, React.CSSProperties> = {
   },
   howCard: {
     background: 'var(--white)', border: '1px solid var(--border)',
-    borderRadius: 'var(--radius-lg, 16px)', padding: 24,
+    borderRadius: 'var(--radius-lg)', padding: 24,
   },
   howCardTitle: { fontSize: '1.125rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 },
   steps: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 16 },
   step: { display: 'flex', gap: 16, alignItems: 'flex-start' },
   stepNum: {
     flexShrink: 0, width: 32, height: 32, borderRadius: '50%',
-    background: 'var(--blue-50)', color: 'var(--blue-700)',
+    background: 'var(--violet-50)', color: 'var(--violet-700)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     fontWeight: 800, fontSize: '0.9rem',
   },
@@ -656,7 +601,7 @@ const S: Record<string, React.CSSProperties> = {
   trustItem: { display: 'flex', gap: 16, alignItems: 'flex-start' },
   trustMark: {
     flexShrink: 0, width: 40, height: 40, borderRadius: '50%',
-    background: 'var(--blue-50)', color: 'var(--blue-700)',
+    background: 'var(--violet-50)', color: 'var(--violet-700)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
   trustTitle: { display: 'block', color: 'var(--text-primary)', fontSize: '1rem', marginBottom: 2 },
@@ -666,20 +611,20 @@ const S: Record<string, React.CSSProperties> = {
   ctaCard: {
     display: 'flex', flexWrap: 'wrap', gap: 24,
     alignItems: 'center', justifyContent: 'space-between',
-    background: 'var(--blue-50)', border: '1px solid var(--border)',
-    borderRadius: 'var(--radius-lg, 16px)',
+    background: 'var(--gradient-hero)', border: 'none',
+    borderRadius: 'var(--radius-lg)',
     padding: 'clamp(24px, 5vw, 40px)',
   },
   ctaTitle: {
     fontSize: 'clamp(1.35rem, 3vw, 1.75rem)', fontWeight: 800,
-    color: 'var(--text-primary)', letterSpacing: '-0.3px', marginBottom: 8,
+    color: 'var(--white)', letterSpacing: '-0.3px', marginBottom: 8,
   },
-  ctaText: { color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: 1.6, maxWidth: 560 },
+  ctaText: { color: 'rgba(255,255,255,0.92)', fontSize: '1rem', lineHeight: 1.6, maxWidth: 560 },
   ctaBtn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
     minHeight: 52, padding: '12px 32px',
-    borderRadius: 'var(--radius-lg, 16px)',
-    background: 'var(--blue-600)', color: 'var(--white)',
+    borderRadius: 'var(--radius)',
+    background: 'var(--white)', color: 'var(--violet-700)',
     fontSize: '1rem', fontWeight: 700, textDecoration: 'none',
     fontFamily: 'var(--font-body)', flexShrink: 0,
   },

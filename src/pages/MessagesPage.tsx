@@ -77,7 +77,7 @@ export default function MessagesPage() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const touchX = useRef<number | null>(null);
 
-  const role: 'owner' | 'tenant' = userProfile?.role === 'owner' ? 'owner' : 'tenant';
+  const role: 'owner' | 'renter' = userProfile?.role === 'owner' ? 'owner' : 'renter';
   const unreadOf = useCallback(
     (c: Conversation) => (role === 'owner' ? c.unreadOwner : c.unreadTenant), [role]);
 
@@ -128,10 +128,14 @@ export default function MessagesPage() {
   useEffect(() => {
     if (!activeConv) return;
     const otherId = role === 'owner' ? activeConv.tenantId : activeConv.ownerId;
+    // Denormalized name first (owner cannot read renter user docs);
+    // user-doc read only enriches with email / fresher name.
+    const denormName = role === 'owner' ? activeConv.tenantName : activeConv.ownerName;
+    setOtherUser({ name: denormName || '', email: '' });
     let live = true;
     getUserById(otherId).then(u => {
-      if (live && u) setOtherUser({ name: u.name, email: u.email });
-    }).catch(() => { /* name falls back to role label */ });
+      if (live && u) setOtherUser({ name: u.name || denormName || '', email: u.email });
+    }).catch(() => { /* denormalized name / role label fallback */ });
     return () => { live = false; };
   }, [activeConv, role]);
 
@@ -156,7 +160,7 @@ export default function MessagesPage() {
     setSending(true);
     try {
       await sendMessage(activeConv.id, userProfile.id, userProfile.name, body,
-        role === 'owner' ? 'tenant' : 'owner');
+        role === 'owner' ? 'renter' : 'owner');
       if (otherUser.email) {
         emailNewMessage({
           recipientEmail: otherUser.email, recipientName: otherUser.name,
@@ -201,13 +205,17 @@ export default function MessagesPage() {
     const q = query.trim().toLowerCase();
     if (!q) return base;
     return base.filter(c =>
-      c.propertyTitle.toLowerCase().includes(q) || c.lastMessage.toLowerCase().includes(q));
+      c.propertyTitle.toLowerCase().includes(q) || c.lastMessage.toLowerCase().includes(q)
+      || (c.tenantName || '').toLowerCase().includes(q)
+      || (c.ownerName || '').toLowerCase().includes(q));
   }, [inbox, conversations, archivedConvs, query]);
 
   const totalUnread = conversations.reduce((s, c) => s + unreadOf(c), 0);
   if (!userProfile) return null;
 
-  const otherLabel = otherUser.name || (role === 'owner' ? 'Renter' : 'Owner');
+  const otherLabel = otherUser.name
+    || (role === 'owner' ? activeConv?.tenantName : activeConv?.ownerName)
+    || (role === 'owner' ? 'Renter' : 'Owner');
 
   return (
     <div className={`tv-msg${activeConv ? ' has-thread' : ''}`}>
@@ -294,7 +302,9 @@ export default function MessagesPage() {
                     </span>
                     <span className="tv-msg__row-preview">
                       {unread > 0 && <span className="tv-msg__dot" aria-hidden="true" />}
-                      <span>{conv.lastMessage || 'No preview yet'}</span>
+                      <span>{(role === 'owner' ? conv.tenantName : conv.ownerName)
+                        ? `${role === 'owner' ? conv.tenantName : conv.ownerName} · `
+                        : ''}{conv.lastMessage || 'No preview yet'}</span>
                       {unread > 0 && <span className="tv-shell__badge">{unread}</span>}
                     </span>
                   </span>

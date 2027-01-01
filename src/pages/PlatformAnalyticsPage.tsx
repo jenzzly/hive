@@ -131,7 +131,7 @@ export default function PlatformAnalyticsPage() {
       })
       .catch(err => {
         console.error('Platform analytics error:', err);
-        setError('Could not load platform analytics. Ensure Firestore rules allow admin/superAdmin full read.');
+        setError('Could not load platform analytics. Ensure Firestore rules allow systemAdmin full read.');
       })
       .finally(() => setLoading(false));
   };
@@ -266,7 +266,7 @@ export default function PlatformAnalyticsPage() {
             <AnalyticsIcon size={24} color="#7c3aed" />
             Platform Analytics
           </h1>
-          <span className="badge badge-red">SuperAdmin</span>
+          <span className="badge badge-red">System admin</span>
         </div>
         <p className="page-subtitle">Platform-wide income, occupancy trends, and service fee management</p>
       </div>

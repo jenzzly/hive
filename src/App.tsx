@@ -24,16 +24,15 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
 import TenantAnalyticsPage from './pages/TenantAnalyticsPage';
 import Company from './pages/Company';
+import { normalizeUserRole, type UserRole } from './types';
 import OwnerPublicPage from './pages/OwnerPublicPage';
 
 
-// Transitional role aliases (target model: renter / owner / systemAdmin).
-// Existing docs still hold tenant/admin/superAdmin; accept both spellings
-// everywhere a route is guarded until the data migration lands.
-export function normalizeRole(role: string): string {
-  if (role === 'renter') return 'tenant';
-  if (role === 'systemAdmin') return 'superAdmin';
-  return role;
+// Canonical roles: renter / owner / systemAdmin. Legacy tenant /
+// admin / superAdmin docs normalize to canonical (profile reads
+// already normalize; this guards any raw role reaching a route).
+export function normalizeRole(role: string): UserRole {
+  return normalizeUserRole(role);
 }
 
 function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
@@ -61,10 +60,9 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   if (loading) return null; // or spinner
   if (userProfile) {
     const role = normalizeRole(userProfile.role);
-    if (role === 'superAdmin') return <Navigate to="/super-admin" replace />;
-    if (role === 'admin') return <Navigate to="/admin" replace />;
+    if (role === 'systemAdmin') return <Navigate to="/system-admin" replace />;
     if (role === 'owner') return <Navigate to="/dashboard" replace />;
-    if (role === 'tenant') return <Navigate to="/my-rent" replace />;
+    if (role === 'renter') return <Navigate to="/my-rent" replace />;
   }
   return <>{children}</>;
 }
@@ -100,41 +98,45 @@ function AppRoutes() {
 
           {/* Owner + above */}
           <Route path="/dashboard" element={
-            <ProtectedRoute roles={['owner', 'admin', 'superAdmin']}>
+            <ProtectedRoute roles={['owner', 'systemAdmin']}>
               <OwnerShell />
             </ProtectedRoute>
           } />
           <Route path="/analytics" element={
-            <ProtectedRoute roles={['owner', 'admin', 'superAdmin']}>
+            <ProtectedRoute roles={['owner', 'systemAdmin']}>
               <RoleAppShell active="analytics" title="Analytics"><OwnerAnalyticsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
           <Route path="/maintenance" element={
-            <ProtectedRoute roles={['tenant', 'owner', 'admin', 'superAdmin']}>
+            <ProtectedRoute roles={['renter', 'owner', 'systemAdmin']}>
               <RoleAppShell active="maintenance" title="Maintenance"><MaintenancePage /></RoleAppShell>
             </ProtectedRoute>
           } />
           <Route path="/messages" element={
-            <ProtectedRoute roles={['tenant', 'owner', 'admin', 'superAdmin']}>
+            <ProtectedRoute roles={['renter', 'owner', 'systemAdmin']}>
               <RoleAppShell active="messages" title="Messages"><MessagesPage /></RoleAppShell>
             </ProtectedRoute>
           } />
 
-          {/* Admin */}
+          {/* System admin — one area; /admin and /super-admin are
+              bookmark aliases rendering the same shell. */}
+          <Route path="/system-admin" element={
+            <ProtectedRoute roles={['systemAdmin']}>
+              <SuperAdminShell />
+            </ProtectedRoute>
+          } />
           <Route path="/admin" element={
-            <ProtectedRoute roles={['admin', 'superAdmin']}>
+            <ProtectedRoute roles={['systemAdmin']}>
               <AdminShell />
             </ProtectedRoute>
           } />
-
-          {/* SuperAdmin */}
           <Route path="/super-admin" element={
-            <ProtectedRoute roles={['superAdmin']}>
+            <ProtectedRoute roles={['systemAdmin']}>
               <SuperAdminShell />
             </ProtectedRoute>
           } />
           <Route path="/reports" element={
-            <ProtectedRoute roles={['admin', 'superAdmin']}>
+            <ProtectedRoute roles={['systemAdmin']}>
               <RoleAppShell active="reports" title="Reports"><SuperAdminReportsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
@@ -143,19 +145,20 @@ function AppRoutes() {
           <Route path="/owner" element={<Navigate to="/dashboard" replace />} />
           <Route path="/renter" element={<Navigate to="/my-rent" replace />} />
 
-          {/* Tenant — my-rent replaces my-property */}
+          {/* Renter — my-rent replaces my-property */}
           <Route path="/my-property" element={<Navigate to="/my-rent" replace />} />
           <Route path="/my-rent" element={
-            <ProtectedRoute roles={['tenant']}>
+            <ProtectedRoute roles={['renter']}>
               <TenantShell />
             </ProtectedRoute>
           } />
-          
-          <Route path="/tenant-analytics" element={
-            <ProtectedRoute roles={['tenant']}>
+
+          <Route path="/renter-analytics" element={
+            <ProtectedRoute roles={['renter']}>
               <RoleAppShell active="overview" title="My home"><TenantAnalyticsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
+          <Route path="/tenant-analytics" element={<Navigate to="/renter-analytics" replace />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

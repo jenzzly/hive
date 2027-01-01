@@ -72,6 +72,8 @@ export const PaymentsView: React.FC = () => {
         contractId: contract?.id ?? '',
         tenantId: userProfile.id,
         ownerId,
+        tenantName: userProfile.name,
+        ownerName: contract?.ownerName,
         month,
         amount: Number(amount),
         currency,

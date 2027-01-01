@@ -117,7 +117,7 @@ export default function TenantDashboard() {
         await updateMaintenanceRequest((data as any).id, data);
         show('Request updated!');
       } else {
-        await createMaintenanceRequest(data);
+        await createMaintenanceRequest({ ...data, tenantName: userProfile?.name });
         show('Request submitted!');
         const prop = properties.find(p => p.id === data.propertyId);
         if (prop) {
@@ -192,6 +192,8 @@ export default function TenantDashboard() {
         contractId: contract?.id ?? '',
         tenantId: userProfile.id,
         ownerId: properties.find(p => p.id === payForm.propertyId)?.ownerId ?? '',
+        tenantName: userProfile.name,
+        ownerName: contract?.ownerName,
         month: payForm.month,
         amount: Number(payForm.amount),
         proofUrl,

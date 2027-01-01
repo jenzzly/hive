@@ -10,14 +10,21 @@ import {
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from './firebase';
-import type { User, UserRole } from '../types';
+import { normalizeUserRole, type User, type UserRole } from '../types';
 
 export const registerUser = async (
   email: string,
   password: string,
   name: string,
-  role: UserRole = 'tenant'
+  role: UserRole = 'renter'
 ): Promise<User> => {
+  // Registration is renter/owner only. Rules enforce this too; fail
+  // client-side before creating an auth account we cannot profile.
+  const canonicalRole = normalizeUserRole(role);
+  if (canonicalRole === 'systemAdmin') {
+    throw new Error('System admin accounts cannot self-register.');
+  }
+  role = canonicalRole;
   const credential = await createUserWithEmailAndPassword(auth, email, password);
   const { uid } = credential.user;
 
@@ -72,6 +79,9 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
   return {
     ...data,
     id: snap.id,
+    // Legacy tenant/admin/superAdmin docs read as canonical roles
+    // until scripts/migrate-roles.mjs renames them in place.
+    role: normalizeUserRole(data.role),
     createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? data.createdAt,
   } as User;
 };

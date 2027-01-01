@@ -17,12 +17,19 @@ import type { MaintenanceRequest } from '../types';
 const COL = 'maintenanceRequests';
 
 import { cleanData } from '../utils/db';
+import { resolvePartyNames } from './partyNames';
 
 export const createMaintenanceRequest = async (
   data: Omit<MaintenanceRequest, 'id' | 'createdAt' | 'resolvedAt' | 'status'>
 ): Promise<string> => {
+  // Legacy shape has no ownerId: resolve it (and both names) from the
+  // parent property + party user docs, best-effort.
+  const names = await resolvePartyNames(data);
   const ref = await addDoc(collection(db, COL), cleanData({
     ...data,
+    ownerId: names.ownerId,
+    tenantName: names.tenantName,
+    ownerName: names.ownerName,
     status: 'open',
     createdAt: serverTimestamp(),
   }));
@@ -35,6 +42,12 @@ export const updateMaintenanceRequest = async (
 ): Promise<void> => {
   const { id: _id, ...rest } = data as any;
   const update: any = { ...rest };
+  if (data.tenantId || data.ownerId || data.propertyId) {
+    const names = await resolvePartyNames(data);
+    if (names.ownerId) update.ownerId = names.ownerId;
+    if (names.tenantName) update.tenantName = names.tenantName;
+    if (names.ownerName) update.ownerName = names.ownerName;
+  }
   if (data.status === 'resolved') {
     update.resolvedAt = serverTimestamp();
   }

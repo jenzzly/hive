@@ -15,14 +15,18 @@ import { db } from './firebase';
 import type { Contract } from '../types';
 
 import { cleanData } from '../utils/db';
+import { resolvePartyNames } from './partyNames';
 
 const COL = 'contracts';
 
 export const createContract = async (
   data: Omit<Contract, 'id' | 'createdAt'>
 ): Promise<string> => {
+  const names = await resolvePartyNames(data);
   const ref = await addDoc(collection(db, COL), cleanData({
     ...data,
+    tenantName: names.tenantName,
+    ownerName: names.ownerName,
     createdAt: serverTimestamp(),
   }));
   return ref.id;
@@ -32,7 +36,15 @@ export const updateContract = async (
   id: string,
   data: Partial<Contract>
 ): Promise<void> => {
-  await updateDoc(doc(db, COL, id), cleanData(data as any));
+  // Backfill names on edit when the party ids are in the payload and
+  // no real name was supplied (legacy contracts created before
+  // denormalization). Parties themselves stay rule-immutable.
+  const names = (data.tenantId || data.ownerId)
+    ? await resolvePartyNames(data)
+    : { tenantName: data.tenantName, ownerName: data.ownerName };
+  await updateDoc(doc(db, COL, id), cleanData({
+    ...data, tenantName: names.tenantName, ownerName: names.ownerName,
+  } as any));
 };
 
 export const deleteContract = async (id: string): Promise<void> => {

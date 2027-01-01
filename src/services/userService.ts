@@ -3,7 +3,7 @@ import {
   query, orderBy, getDoc, where, limit,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { User, UserRole, Language } from '../types';
+import { normalizeUserRole, type User, type UserRole, type Language } from '../types';
 import { resolveFileUrl } from '../utils/contentsUpload';
 
 const COL = 'users';
@@ -12,6 +12,7 @@ function normalizeUser(id: string, data: Record<string, any>): User {
   return {
     ...data,
     id,
+    role: normalizeUserRole(data.role),
     photoURL: data.photoURL ? resolveFileUrl(data.photoURL) : undefined,
     idDocumentUrl: data.idDocumentUrl ? resolveFileUrl(data.idDocumentUrl) : undefined,
     createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? data.createdAt ?? '',
@@ -19,9 +20,9 @@ function normalizeUser(id: string, data: Record<string, any>): User {
 }
 
 /**
- * PRIVILEGED ONLY (admin/systemAdmin). Rules allow a users list only when
+ * PRIVILEGED ONLY (systemAdmin). Rules allow a users list only when
  * every doc is readable: self, privileged, or role == 'owner'. An owner or
- * tenant calling this is denied for the whole query (rules are not
+ * renter calling this is denied for the whole query (rules are not
  * filters) — that was the OwnerDashboard load failure. Owner/tenant code
  * must use getUsersByIds / getOwnerUsers instead. Bounded.
  */
@@ -63,7 +64,7 @@ export const getUsersByIds = async (ids: string[], max = 100): Promise<User[]> =
 };
 
 export const updateUserRole = async (userId: string, role: UserRole): Promise<void> => {
-  await updateDoc(doc(db, COL, userId), { role });
+  await updateDoc(doc(db, COL, userId), { role: normalizeUserRole(role) });
 };
 
 import { cleanData } from '../utils/db';
@@ -77,6 +78,7 @@ export const updateUserProfile = async (
   // rules treat as a change. Strip them; role/email/platformFee stay
   // rule-gated (self-edit denied, system admin allowed).
   const { id: _id, createdAt: _createdAt, ...rest } = data;
+  if (rest.role) rest.role = normalizeUserRole(rest.role);
   await updateDoc(doc(db, COL, userId), cleanData(rest));
 };
 

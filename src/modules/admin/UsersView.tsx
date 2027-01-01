@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '../../services/firebase';
-import type { User } from '../../types';
+import { normalizeUserRole, ROLE_LABELS, type User } from '../../types';
 import { LoadingState, ErrorState, EmptyState } from '../../components/StateViews';
 
 /**
@@ -21,7 +21,7 @@ export const AdminUsersView: React.FC = () => {
     setLoading(true); setError(null);
     try {
       const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc'), limit(200)));
-      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as User)));
+      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data(), role: normalizeUserRole(d.data().role) } as User)));
     } catch (err) {
       console.error(err);
       setError('Users could not be loaded.');
@@ -55,7 +55,7 @@ export const AdminUsersView: React.FC = () => {
                 <React.Fragment key={u.id}>
                   <tr>
                     <td style={{ padding: '12px 8px' }}><strong>{u.name}</strong></td>
-                    <td style={{ padding: '12px 8px', textTransform: 'capitalize' }}>{u.role}</td>
+                    <td style={{ padding: '12px 8px' }}>{ROLE_LABELS[u.role]}</td>
                     <td style={{ padding: '12px 8px' }}>{u.email}</td>
                     <td style={{ padding: '12px 8px' }}>
                       <button type="button" className="btn btn-ghost btn-sm" aria-expanded={openId === u.id}

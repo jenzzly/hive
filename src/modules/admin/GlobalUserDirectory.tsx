@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User } from '../../types';
+import { normalizeUserRole, ROLE_LABELS, type User, type UserRole } from '../../types';
 import { db } from '../../services/firebase';
 import { collection, query, getDocs, doc, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
 import { ErrorState, LoadingState, EmptyState } from '../../components/StateViews';
@@ -26,7 +26,7 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
     setLoading(true);
     try {
       const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc'), limit(200)));
-      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
+      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data(), role: normalizeUserRole(d.data().role) } as User)));
     } catch (err) {
       console.error(err);
       setError('Users could not be loaded.');
@@ -49,8 +49,9 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
     ? users 
     : users.filter(u => u.role === filterRole);
 
-  const handleRoleChange = async (userId: string, newRole: string) => {
-    if (!window.confirm(`Change this user's role to ${newRole}? This changes what they can access.`)) {
+  const handleRoleChange = async (userId: string, rawRole: string) => {
+    const newRole: UserRole = normalizeUserRole(rawRole);
+    if (!window.confirm(`Change this user's role to ${ROLE_LABELS[newRole]}? This changes what they can access.`)) {
       loadUsers();
       return;
     }
@@ -73,9 +74,9 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
       <div className="gu-header">
         <div className="gu-filters">
           <button className={`filter-btn ${filterRole === 'all' ? 'active' : ''}`} onClick={() => setFilterRole('all')}>All Users</button>
-          <button className={`filter-btn ${filterRole === 'admin' ? 'active' : ''}`} onClick={() => setFilterRole('admin')}>Admins</button>
+          <button className={`filter-btn ${filterRole === 'systemAdmin' ? 'active' : ''}`} onClick={() => setFilterRole('systemAdmin')}>System admins</button>
           <button className={`filter-btn ${filterRole === 'owner' ? 'active' : ''}`} onClick={() => setFilterRole('owner')}>Owners</button>
-          <button className={`filter-btn ${filterRole === 'tenant' ? 'active' : ''}`} onClick={() => setFilterRole('tenant')}>Tenants</button>
+          <button className={`filter-btn ${filterRole === 'renter' ? 'active' : ''}`} onClick={() => setFilterRole('renter')}>Renters</button>
         </div>
       </div>
 
@@ -109,10 +110,9 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
                     value={u.role}
                     onChange={(e) => handleRoleChange(u.id, e.target.value)}
                   >
-                    <option value="tenant">Tenant</option>
+                    <option value="renter">Renter</option>
                     <option value="owner">Owner</option>
-                    <option value="admin">Admin</option>
-                    <option value="superAdmin">SuperAdmin</option>
+                    <option value="systemAdmin">System admin</option>
                   </select>
                 </td>
                 <td>{u.email}</td>
@@ -149,9 +149,8 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
         
         .role-select { padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; border: 1px solid transparent; }
         .role-select.owner { background: #dcfce7; color: #166534; }
-        .role-select.tenant { background: #f0f9ff; color: #075985; }
-        .role-select.admin { background: #fee2e2; color: #991b1b; }
-        .role-select.superAdmin { background: #faf5ff; color: #6b21a8; }
+        .role-select.renter { background: #f0f9ff; color: #075985; }
+        .role-select.systemAdmin { background: #faf5ff; color: #6b21a8; }
         
         .td-actions { display: flex; gap: 8px; }
         .btn-icon { background: none; border: none; cursor: pointer; color: #64748b; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }

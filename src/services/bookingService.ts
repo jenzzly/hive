@@ -15,14 +15,18 @@ import { db } from './firebase';
 import type { BookingRequest, BookingStatus } from '../types';
 
 import { cleanData } from '../utils/db';
+import { resolvePartyNames } from './partyNames';
 
 const COL = 'bookingRequests';
 
 export const createBookingRequest = async (
   data: Omit<BookingRequest, 'id' | 'createdAt' | 'status'>
 ): Promise<string> => {
+  const names = await resolvePartyNames(data);
   const ref = await addDoc(collection(db, COL), cleanData({
     ...data,
+    tenantName: names.tenantName,
+    ownerName: names.ownerName,
     status: 'pending',
     createdAt: serverTimestamp(),
   }));

@@ -10,6 +10,14 @@ const CONVS = 'conversations';
 const MSGS = 'messages';
 
 import { cleanData } from '../utils/db';
+import { resolvePartyNames, realName } from './partyNames';
+import type { PartyNames } from '../types';
+
+/** Canonical party role; legacy 'tenant' input still accepted. */
+export type PartyRole = 'owner' | 'renter';
+function partyRole(role: PartyRole | 'tenant'): PartyRole {
+  return role === 'owner' ? 'owner' : 'renter';
+}
 
 // ─── Get or create a conversation ───────────────────────────────────────
 export const getOrCreateConversation = async (
@@ -17,16 +25,20 @@ export const getOrCreateConversation = async (
   propertyTitle: string,
   ownerId: string,
   tenantId: string,
+  names: PartyNames = {},
 ): Promise<string> => {
   const convId = `${propertyId}_${tenantId}`;
   const ref = doc(db, CONVS, convId);
   const snap = await getDoc(ref);
+  const resolved = await resolvePartyNames({ tenantId, ownerId, ...names });
   if (!snap.exists()) {
     await setDoc(ref, cleanData({
       propertyId,
       propertyTitle,
       ownerId,
       tenantId,
+      tenantName: resolved.tenantName,
+      ownerName: resolved.ownerName,
       lastMessage: '',
       lastMessageAt: null as any,
       unreadOwner: 0,
@@ -35,6 +47,16 @@ export const getOrCreateConversation = async (
       archivedByTenant: false,
       createdAt: serverTimestamp(),
     }));
+  } else {
+    // Backfill names on legacy conversations when this caller knows /
+    // may read them. Best-effort: never block opening the thread.
+    const existing = snap.data();
+    const patch: Record<string, string> = {}; // Record, not PartyNames: updateDoc needs an index signature (tsc)
+    if (!realName(existing.tenantName) && resolved.tenantName) patch.tenantName = resolved.tenantName;
+    if (!realName(existing.ownerName) && resolved.ownerName) patch.ownerName = resolved.ownerName;
+    if (Object.keys(patch).length) {
+      try { await updateDoc(ref, cleanData(patch)); } catch { /* display fallback covers it */ }
+    }
   }
   return convId;
 };
@@ -45,19 +67,19 @@ export const sendMessage = async (
   senderId: string,
   senderName: string,
   text: string,
-  recipientRole: 'owner' | 'tenant',
+  recipientRole: PartyRole | 'tenant',
 ): Promise<void> => {
   await addDoc(collection(db, MSGS), cleanData({
     conversationId,
     senderId,
     senderName,
-    recipientRole,
+    recipientRole: partyRole(recipientRole),
     text,
     deleted: false,
     createdAt: serverTimestamp(),
   }));
 
-  const unreadField = recipientRole === 'owner' ? 'unreadOwner' : 'unreadTenant';
+  const unreadField = partyRole(recipientRole) === 'owner' ? 'unreadOwner' : 'unreadTenant';
   // Sending a message un-archives the conversation for both sides
   await updateDoc(doc(db, CONVS, conversationId), cleanData({
     lastMessage: text.length > 80 ? text.slice(0, 80) + '…' : text,
@@ -90,26 +112,26 @@ export const deleteConversation = async (convId: string): Promise<void> => {
 // ─── Archive / unarchive a conversation for one party ───────────────────
 export const archiveConversation = async (
   conversationId: string,
-  role: 'owner' | 'tenant',
+  role: PartyRole | 'tenant',
 ): Promise<void> => {
-  const field = role === 'owner' ? 'archivedByOwner' : 'archivedByTenant';
+  const field = partyRole(role) === 'owner' ? 'archivedByOwner' : 'archivedByTenant';
   await updateDoc(doc(db, CONVS, conversationId), { [field]: true });
 };
 
 export const unarchiveConversation = async (
   conversationId: string,
-  role: 'owner' | 'tenant',
+  role: PartyRole | 'tenant',
 ): Promise<void> => {
-  const field = role === 'owner' ? 'archivedByOwner' : 'archivedByTenant';
+  const field = partyRole(role) === 'owner' ? 'archivedByOwner' : 'archivedByTenant';
   await updateDoc(doc(db, CONVS, conversationId), { [field]: false });
 };
 
 // ─── Mark conversation read ──────────────────────────────────────────────
 export const markConversationRead = async (
   conversationId: string,
-  role: 'owner' | 'tenant',
+  role: PartyRole | 'tenant',
 ): Promise<void> => {
-  const field = role === 'owner' ? 'unreadOwner' : 'unreadTenant';
+  const field = partyRole(role) === 'owner' ? 'unreadOwner' : 'unreadTenant';
   await updateDoc(doc(db, CONVS, conversationId), { [field]: 0 });
 };
 
@@ -119,17 +141,17 @@ export const markConversationRead = async (
  *  showArchived = true to show the archived inbox. */
 export const subscribeToConversations = (
   userId: string,
-  role: 'owner' | 'tenant',
+  role: PartyRole | 'tenant',
   callback: (convs: Conversation[]) => void,
   showArchived = false,
   onError?: (err: Error) => void,
 ): (() => void) => {
-  const field = role === 'owner' ? 'ownerId' : 'tenantId';
+  const field = partyRole(role) === 'owner' ? 'ownerId' : 'tenantId';
   // Bounded: newest conversations first in UI sort; cap read cost.
   const q = query(collection(db, CONVS), where(field, '==', userId), limit(100));
 
   return onSnapshot(q, snap => {
-    const archivedField = role === 'owner' ? 'archivedByOwner' : 'archivedByTenant';
+    const archivedField = partyRole(role) === 'owner' ? 'archivedByOwner' : 'archivedByTenant';
 
     const convs = snap.docs
       .map(d => {

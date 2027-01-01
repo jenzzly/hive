@@ -56,7 +56,7 @@ export default function ContractViewer({ contract, propertyTitle, tenantName }: 
 
             {/* Details grid */}
             <div style={S.grid}>
-                <Detail label="Tenant" value={tenantName || contract.tenantId} />
+                <Detail label="Renter" value={tenantName || contract.tenantName || contract.tenantId} />
                 <Detail label="Monthly Rent" value={formatMoney(contract.rentAmount, currency)} highlight />
                 <Detail label="Security Deposit" value={formatMoney((contract as any).depositAmount ?? 0, currency)} />
                 <Detail label="Start Date" value={start} />

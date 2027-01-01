@@ -8,44 +8,56 @@ import {
 } from './Icons';
 import { useAuth } from '../contexts/AuthContext';
 import { logoutUser } from '../services/authService';
+import { normalizeUserRole, ROLE_LABELS, type UserRole } from '../types';
 
 /**
- * Single source of truth for signed-in navigation (31 Dec 2026 journey
- * redesign). Every destination appears exactly once, in journey order.
- * Public chrome (Navbar/Footer) never renders inside these routes, and
- * the profile menu carries only Profile + Sign out.
+ * Single source of truth for ALL navigation — public and signed-in
+ * (31 Dec 2026 journey redesign + 1 Jan 2027 one-menu merge).
+ * Browsing the marketplace and viewing the public site were the same
+ * destination (/) under two labels; they are now one menu item,
+ * BROWSE_HOMES, shared by the public header, footer and every role
+ * shell. No duplicate public-site entry exists anywhere. Every other
+ * destination also appears exactly once, in journey order. Public
+ * chrome (Navbar/Footer) never renders inside app routes, and the
+ * profile menu carries only Profile + Sign out.
  *
- * Transitional role aliases: renter == tenant, systemAdmin == superAdmin
- * (data migration pending, see Phase 2). Labels already use the target
- * vocabulary: Renter / Owner / System admin.
+ * Canonical roles: renter / owner / systemAdmin. Legacy tenant /
+ * admin / superAdmin docs normalize here (and at the user-read
+ * boundary) until scripts/migrate-roles.mjs renames them.
  */
-export type JourneyRole = 'renter' | 'owner' | 'admin' | 'systemAdmin';
+export type JourneyRole = UserRole;
 
 export function normalizeJourneyRole(role: string | undefined): JourneyRole | null {
-  if (role === 'tenant' || role === 'renter') return 'renter';
-  if (role === 'owner') return 'owner';
-  if (role === 'admin') return 'admin';
-  if (role === 'superAdmin' || role === 'systemAdmin') return 'systemAdmin';
-  return null;
+  if (!role) return null;
+  return normalizeUserRole(role);
 }
 
-export const ROLE_LABEL: Record<JourneyRole, string> = {
-  renter: 'Renter', owner: 'Owner', admin: 'Admin', systemAdmin: 'System admin',
-};
+export const ROLE_LABEL: Record<JourneyRole, string> = ROLE_LABELS;
 
-/** Where "Open app" / brand / post-login landing goes, per role. */
+/** Where "Open app" / brand / post-login landing goes, per role.
+ *  /admin and /super-admin remain as route aliases for bookmarks. */
 export const ROLE_HOME: Record<JourneyRole, string> = {
   renter: '/my-rent',
   owner: '/dashboard',
-  admin: '/admin',
-  systemAdmin: '/super-admin',
+  systemAdmin: '/system-admin',
 };
+
+/** The one marketplace entry, identical in public and app menus. */
+export const BROWSE_HOMES = { id: 'browse', label: 'Browse homes', to: '/' } as const;
+
+/** Public header/footer menu, in order. Navbar adds icons by id. */
+export const PUBLIC_NAV = [
+  BROWSE_HOMES,
+  { id: 'how', label: 'How it works', to: '/work' },
+  { id: 'owners', label: 'For owners', to: '/partnership' },
+] as const;
 
 /** Routes that live inside the app shell — no marketplace top bar/footer. */
 export const APP_ROUTE_PREFIXES = [
   '/dashboard', '/my-rent', '/my-property', '/admin', '/super-admin',
-  '/messages', '/maintenance', '/analytics', '/tenant-analytics',
-  '/settings', '/reports', '/owner',
+  '/system-admin', '/messages', '/maintenance', '/analytics',
+  '/tenant-analytics', '/renter-analytics', '/settings', '/reports',
+  '/owner',
 ] as const;
 
 export function isAppRoute(pathname: string): boolean {
@@ -72,6 +84,7 @@ export function journeyNav(role: JourneyRole): ShellNavItem[] {
         { id: 'maintenance', label: 'Maintenance', icon: icon(ToolsIcon) },
         { id: 'messages', label: 'Messages', icon: icon(MessagesIcon) },
         { id: 'analytics', label: 'Analytics', icon: icon(AnalyticsIcon) },
+        { id: BROWSE_HOMES.id, label: BROWSE_HOMES.label, icon: icon(HomeIcon) },
         { id: 'settings', label: 'Settings', icon: icon(SettingsIcon) },
       ];
     case 'renter':
@@ -81,28 +94,22 @@ export function journeyNav(role: JourneyRole): ShellNavItem[] {
         { id: 'maintenance', label: 'Repair', icon: icon(ToolsIcon) },
         { id: 'messages', label: 'Messages', icon: icon(MessagesIcon) },
         { id: 'lease', label: 'Lease', icon: icon(FileTextIcon) },
-        { id: 'browse', label: 'Browse homes', icon: icon(HomeIcon) },
-        { id: 'settings', label: 'Settings', icon: icon(SettingsIcon) },
-      ];
-    case 'admin':
-      return [
-        { id: 'overview', label: 'Overview', icon: icon(TrendingUpIcon) },
-        { id: 'moderation', label: 'Moderation', icon: icon(ShieldCheckIcon) },
-        { id: 'payments', label: 'Payment reviews', icon: icon(AlertCircleIcon) },
-        { id: 'users', label: 'Users', icon: icon(UsersIcon) },
-        { id: 'compliance', label: 'Compliance', icon: icon(CheckCircleIcon) },
-        { id: 'reports', label: 'Reports', icon: icon(AnalyticsIcon) },
+        { id: BROWSE_HOMES.id, label: BROWSE_HOMES.label, icon: icon(HomeIcon) },
         { id: 'settings', label: 'Settings', icon: icon(SettingsIcon) },
       ];
     case 'systemAdmin':
+      // One system-admin journey: queues first (Moderation, Payment
+      // reviews), then Properties, Users, Compliance, Health.
       return [
         { id: 'overview', label: 'Overview', icon: icon(TrendingUpIcon) },
         { id: 'moderation', label: 'Moderation', icon: icon(ShieldCheckIcon) },
         { id: 'payments', label: 'Payment reviews', icon: icon(AlertCircleIcon) },
         { id: 'properties', label: 'Properties', icon: icon(HomeIcon) },
         { id: 'users', label: 'Users', icon: icon(UsersIcon) },
+        { id: 'compliance', label: 'Compliance', icon: icon(CheckCircleIcon) },
         { id: 'system', label: 'Health', icon: icon(AlertCircleIcon) },
         { id: 'reports', label: 'Reports', icon: icon(AnalyticsIcon) },
+        { id: BROWSE_HOMES.id, label: BROWSE_HOMES.label, icon: icon(HomeIcon) },
         { id: 'settings', label: 'Settings', icon: icon(SettingsIcon) },
       ];
   }
@@ -114,14 +121,13 @@ const ROUTE_IDS: Record<string, string> = {
   analytics: '/analytics',
   settings: '/settings',
   reports: '/reports',
-  browse: '/',
+  [BROWSE_HOMES.id]: BROWSE_HOMES.to,
 };
 
 /**
  * Resolve a nav id to navigation. In-shell views keep ?view= deep links
  * (back button works); standalone pages keep their existing routes so no
- * bookmark breaks. System-admin moderation/payment queues live in the
- * admin shell views — link straight to the queue, not an "Admin center".
+ * bookmark breaks.
  */
 export function navigateJourney(
   navigate: ReturnType<typeof useNavigate>,
@@ -129,15 +135,11 @@ export function navigateJourney(
   id: string,
   setView?: (view: string) => void,
 ): void {
-  if (role === 'systemAdmin' && (id === 'moderation' || id === 'payments')) {
-    navigate(`/admin?view=${id}`);
-    return;
-  }
   if (id === 'settings' && role === 'systemAdmin') {
     // Platform settings is the system-admin Settings view; personal
     // profile stays reachable from the profile menu.
     if (setView) { setView('settings'); return; }
-    navigate('/super-admin?view=settings');
+    navigate('/system-admin?view=settings');
     return;
   }
   const route = ROUTE_IDS[id];
