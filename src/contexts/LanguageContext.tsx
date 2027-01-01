@@ -443,6 +443,82 @@ export type TranslationKey =
   | "residential"
   | "detachedHouse"
   | "moreCount"
+  | "opListings"
+  | "opAreasServed"
+  | "opMemberSince"
+  | "opVerified"
+  | "opServices"
+  | "opAreas"
+  | "opFeaturedListings"
+  | "opNoListings"
+  | "opGridView"
+  | "opListView"
+  | "opCall"
+  | "opEmailOwner"
+  | "opSharePage"
+  | "opLinkCopied"
+  | "opScanQr"
+  | "opReviews"
+  | "opResponse"
+  | "opPoweredBy"
+  | "opPagePrivate"
+  | "opPagePrivateHint"
+  | "opPageNotFound"
+  | "opPageNotFoundHint"
+  | "opBackHome"
+  | "opContactOwner"
+  | "opCustomize"
+  | "opCustomizeHint"
+  | "opHeadline"
+  | "opHeadlinePh"
+  | "opBio"
+  | "opBioPh"
+  | "opTheme"
+  | "opLayout"
+  | "opAccent"
+  | "opAccentHint"
+  | "opUseThemeColor"
+  | "opFont"
+  | "opButtonStyle"
+  | "opCoverImage"
+  | "opLogoImage"
+  | "opImageUrlPh"
+  | "opUploadImage"
+  | "opCommaHint"
+  | "opServicesPh"
+  | "opAreasPh"
+  | "opContactPrivacy"
+  | "opContactPrivacyHint"
+  | "opPhone"
+  | "opWhatsAppNumber"
+  | "opDisplayEmail"
+  | "opDisplayEmailHint"
+  | "opShowPhone"
+  | "opShowWhatsApp"
+  | "opShowEmail"
+  | "opShowStats"
+  | "opShowListings"
+  | "opSocialLinks"
+  | "opPreview"
+  | "opViewPage"
+  | "opSlugTaken"
+  | "opSlugRequired"
+  | "opThemeViolet"
+  | "opThemeEmerald"
+  | "opThemeNavy"
+  | "opThemeSunset"
+  | "opThemeMono"
+  | "opThemeSand"
+  | "opLayoutClassic"
+  | "opLayoutGallery"
+  | "opLayoutMinimal"
+  | "opLayoutBold"
+  | "opFontInter"
+  | "opFontSerif"
+  | "opFontRounded"
+  | "opBtnPill"
+  | "opBtnRounded"
+  | "opBtnSquare"
   | "loadingYourHome"
   | "welcomeHome"
   | "there"
@@ -1017,6 +1093,82 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     residential: "Residential",
     detachedHouse: "Detached House",
     moreCount: "+{count} more",
+    opListings: "Listings",
+    opAreasServed: "Areas served",
+    opMemberSince: "Member since {year}",
+    opVerified: "Verified owner",
+    opServices: "Services",
+    opAreas: "Areas",
+    opFeaturedListings: "Listings",
+    opNoListings: "No public listings at the moment.",
+    opGridView: "Grid view",
+    opListView: "List view",
+    opCall: "Call",
+    opEmailOwner: "Email",
+    opSharePage: "Share this page",
+    opLinkCopied: "Link copied!",
+    opScanQr: "Scan to open this page",
+    opReviews: "Reviews",
+    opResponse: "Response",
+    opPoweredBy: "Powered by TerraViser",
+    opPagePrivate: "This page is private",
+    opPagePrivateHint: "The owner has not published this page yet.",
+    opPageNotFound: "Page not found",
+    opPageNotFoundHint: "This owner page does not exist or is not published yet.",
+    opBackHome: "Back to home",
+    opContactOwner: "Contact",
+    opCustomize: "Customize your page",
+    opCustomizeHint: "Design it your way — the preview updates as you type. Nothing is public until you save with the page switched on.",
+    opHeadline: "Headline",
+    opHeadlinePh: "e.g. Quality homes in Kigali, managed with care",
+    opBio: "About you",
+    opBioPh: "Tell renters who you are and how you work…",
+    opTheme: "Theme",
+    opLayout: "Layout",
+    opAccent: "Accent color",
+    opAccentHint: "Overrides the theme color on buttons and highlights.",
+    opUseThemeColor: "Use theme color",
+    opFont: "Font style",
+    opButtonStyle: "Button corners",
+    opCoverImage: "Cover image",
+    opLogoImage: "Logo / photo",
+    opImageUrlPh: "Paste an image link (https://…)",
+    opUploadImage: "Upload",
+    opCommaHint: "Separate with commas.",
+    opServicesPh: "Property management, Maintenance, Rent collection",
+    opAreasPh: "Kacyiru, Kimironko, Gisozi",
+    opContactPrivacy: "Contact & privacy",
+    opContactPrivacyHint: "Your number and email stay private unless you switch them on. Only switched-on details appear on the public page.",
+    opPhone: "Phone number",
+    opWhatsAppNumber: "WhatsApp number",
+    opDisplayEmail: "Public email (optional)",
+    opDisplayEmailHint: "Leave empty to show your account email when switched on.",
+    opShowPhone: "Show phone (call button)",
+    opShowWhatsApp: "Show WhatsApp button",
+    opShowEmail: "Show email button",
+    opShowStats: "Show stats",
+    opShowListings: "Show listings",
+    opSocialLinks: "Social links",
+    opPreview: "Live preview",
+    opViewPage: "View page",
+    opSlugTaken: "That page address is taken. Try another.",
+    opSlugRequired: "Choose a page address first.",
+    opThemeViolet: "Violet",
+    opThemeEmerald: "Emerald",
+    opThemeNavy: "Navy",
+    opThemeSunset: "Sunset",
+    opThemeMono: "Mono",
+    opThemeSand: "Sand",
+    opLayoutClassic: "Classic",
+    opLayoutGallery: "Gallery",
+    opLayoutMinimal: "Minimal",
+    opLayoutBold: "Bold",
+    opFontInter: "Inter",
+    opFontSerif: "Serif display",
+    opFontRounded: "Rounded",
+    opBtnPill: "Pill",
+    opBtnRounded: "Rounded",
+    opBtnSquare: "Square",
     loadingYourHome: "Loading your home…",
     welcomeHome: "Welcome home, {name}",
     there: "there",
@@ -1585,6 +1737,82 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     residential: "Résidentiel",
     detachedHouse: "Maison individuelle",
     moreCount: "+{count} de plus",
+    opListings: "Logements",
+    opAreasServed: "Zones desservies",
+    opMemberSince: "Membre depuis {year}",
+    opVerified: "Propriétaire vérifié",
+    opServices: "Services",
+    opAreas: "Zones",
+    opFeaturedListings: "Logements",
+    opNoListings: "Aucun logement public pour le moment.",
+    opGridView: "Vue grille",
+    opListView: "Vue liste",
+    opCall: "Appeler",
+    opEmailOwner: "E-mail",
+    opSharePage: "Partager cette page",
+    opLinkCopied: "Lien copié !",
+    opScanQr: "Scannez pour ouvrir cette page",
+    opReviews: "Avis",
+    opResponse: "Réponse",
+    opPoweredBy: "Propulsé par TerraViser",
+    opPagePrivate: "Cette page est privée",
+    opPagePrivateHint: "Le propriétaire n'a pas encore publié cette page.",
+    opPageNotFound: "Page introuvable",
+    opPageNotFoundHint: "Cette page de propriétaire n'existe pas ou n'est pas encore publiée.",
+    opBackHome: "Retour à l'accueil",
+    opContactOwner: "Contacter",
+    opCustomize: "Personnalisez votre page",
+    opCustomizeHint: "Concevez-la à votre goût — l'aperçu se met à jour en direct. Rien n'est public avant l'enregistrement avec la page activée.",
+    opHeadline: "Accroche",
+    opHeadlinePh: "ex. Des logements de qualité à Kigali, gérés avec soin",
+    opBio: "À propos de vous",
+    opBioPh: "Dites aux locataires qui vous êtes et comment vous travaillez…",
+    opTheme: "Thème",
+    opLayout: "Mise en page",
+    opAccent: "Couleur d'accent",
+    opAccentHint: "Remplace la couleur du thème sur les boutons et accents.",
+    opUseThemeColor: "Utiliser la couleur du thème",
+    opFont: "Style de police",
+    opButtonStyle: "Coins des boutons",
+    opCoverImage: "Image de couverture",
+    opLogoImage: "Logo / photo",
+    opImageUrlPh: "Collez un lien d'image (https://…)",
+    opUploadImage: "Téléverser",
+    opCommaHint: "Séparez par des virgules.",
+    opServicesPh: "Gestion immobilière, Maintenance, Collecte des loyers",
+    opAreasPh: "Kacyiru, Kimironko, Gisozi",
+    opContactPrivacy: "Contact et confidentialité",
+    opContactPrivacyHint: "Votre numéro et e-mail restent privés sauf si vous les activez. Seuls les détails activés apparaissent sur la page publique.",
+    opPhone: "Numéro de téléphone",
+    opWhatsAppNumber: "Numéro WhatsApp",
+    opDisplayEmail: "E-mail public (optionnel)",
+    opDisplayEmailHint: "Laissez vide pour afficher l'e-mail de votre compte une fois activé.",
+    opShowPhone: "Afficher le téléphone (bouton d'appel)",
+    opShowWhatsApp: "Afficher le bouton WhatsApp",
+    opShowEmail: "Afficher le bouton e-mail",
+    opShowStats: "Afficher les statistiques",
+    opShowListings: "Afficher les logements",
+    opSocialLinks: "Liens sociaux",
+    opPreview: "Aperçu en direct",
+    opViewPage: "Voir la page",
+    opSlugTaken: "Cette adresse de page est déjà prise. Essayez-en une autre.",
+    opSlugRequired: "Choisissez d'abord une adresse de page.",
+    opThemeViolet: "Violet",
+    opThemeEmerald: "Émeraude",
+    opThemeNavy: "Bleu marine",
+    opThemeSunset: "Coucher de soleil",
+    opThemeMono: "Mono",
+    opThemeSand: "Sable",
+    opLayoutClassic: "Classique",
+    opLayoutGallery: "Galerie",
+    opLayoutMinimal: "Minimal",
+    opLayoutBold: "Audacieux",
+    opFontInter: "Inter",
+    opFontSerif: "Serif élégant",
+    opFontRounded: "Arrondi",
+    opBtnPill: "Pilule",
+    opBtnRounded: "Arrondi",
+    opBtnSquare: "Carré",
     loadingYourHome: "Chargement de votre logement…",
     welcomeHome: "Bon retour, {name}",
     there: "à vous",
@@ -2153,6 +2381,82 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     residential: "Aho gutura",
     detachedHouse: "Inzu yihariye",
     moreCount: "+{count} ibindi",
+    opListings: "Inzu ziriho",
+    opAreasServed: "Ahantu akorera",
+    opMemberSince: "Umwe mu banyamuryango kuva {year}",
+    opVerified: "Nyir'inzu wemejwe",
+    opServices: "Serivisi",
+    opAreas: "Ahantu",
+    opFeaturedListings: "Inzu",
+    opNoListings: "Nta nzu zigaragara ubu.",
+    opGridView: "Kureba mu byiciro",
+    opListView: "Kureba urutonde",
+    opCall: "Hamagara",
+    opEmailOwner: "Imeyili",
+    opSharePage: "Sangiza uru rupapuro",
+    opLinkCopied: "Umurongo wakuweho!",
+    opScanQr: "Sikana ufungure uru rupapuro",
+    opReviews: "Ibitekerezo",
+    opResponse: "Igisubizo",
+    opPoweredBy: "Bikoresha TerraViser",
+    opPagePrivate: "Uru rupapuro rurihishe",
+    opPagePrivateHint: "Nyir'inzu ntarasohora uru rupapuro.",
+    opPageNotFound: "Urupapuro ntirubonetse",
+    opPageNotFoundHint: "Uru rupapuro rwa nyir'inzu ntirubaho cyangwa ntirurasohoka.",
+    opBackHome: "Subira ahabanza",
+    opContactOwner: "Vugana na we",
+    opCustomize: "Hindura urupapuro rwawe",
+    opCustomizeHint: "Rukore uko ubishaka — urugero ruhinduka uko wandika. Nta kigaragara kugeza ubitse urupapuro rufunguye.",
+    opHeadline: "Umutwe mugufi",
+    opHeadlinePh: "urugero: Inzu nziza i Kigali, zicunzwe neza",
+    opBio: "Ibyawe",
+    opBioPh: "Bwira abakodesha uwo uri we n'uko ukora…",
+    opTheme: "Insanganyamatsiko",
+    opLayout: "Imiterere",
+    opAccent: "Ibara ry'ingenzi",
+    opAccentHint: "Risimbuza ibara ry'insanganyamatsiko ku buto n'ahagaragara.",
+    opUseThemeColor: "Koresha ibara ry'insanganyamatsiko",
+    opFont: "Imyandikire",
+    opButtonStyle: "Inguni z'ubuto",
+    opCoverImage: "Ifoto y'inyuma",
+    opLogoImage: "Ikirango / ifoto",
+    opImageUrlPh: "Shyira umurongo w'ifoto (https://…)",
+    opUploadImage: "Ohereza",
+    opCommaHint: "Tandukanya n'utubuto.",
+    opServicesPh: "Gucunga inzu, Gusana, Kwakira ubukode",
+    opAreasPh: "Kacyiru, Kimironko, Gisozi",
+    opContactPrivacy: "Kuvugana n'ibanga",
+    opContactPrivacyHint: "Nomero yawe n'imeyili bikomeza kuba ibanga keretse ubifunguye. Ibifunguwe gusa ni byo bigaragara ku rupapuro rusange.",
+    opPhone: "Nomero ya telefoni",
+    opWhatsAppNumber: "Nomero ya WhatsApp",
+    opDisplayEmail: "Imeyili igaragara (si ngombwa)",
+    opDisplayEmailHint: "Siga ubusa kugira ngo imeyili ya konti yawe igaragare iyo ifunguwe.",
+    opShowPhone: "Erekana telefoni (ubuto bwo guhamagara)",
+    opShowWhatsApp: "Erekana ubuto bwa WhatsApp",
+    opShowEmail: "Erekana ubuto bw'imeyili",
+    opShowStats: "Erekana imibare",
+    opShowListings: "Erekana inzu",
+    opSocialLinks: "Imirongo y'imbuga",
+    opPreview: "Urugero ruzima",
+    opViewPage: "Reba urupapuro",
+    opSlugTaken: "Aderesi y'urupapuro yafashwe. Gerageza indi.",
+    opSlugRequired: "Hitamo aderesi y'urupapuro mbere.",
+    opThemeViolet: "Ikiyeye",
+    opThemeEmerald: "Icyatsi",
+    opThemeNavy: "Ubururu bwimbitse",
+    opThemeSunset: "Izuba rirenga",
+    opThemeMono: "Umukara n'umweru",
+    opThemeSand: "Umucanga",
+    opLayoutClassic: "Ubusanzwe",
+    opLayoutGallery: "Amashusho",
+    opLayoutMinimal: "Byoroheje",
+    opLayoutBold: "Bikomeye",
+    opFontInter: "Inter",
+    opFontSerif: "Serif",
+    opFontRounded: "Bihindutse",
+    opBtnPill: "Izungurutse",
+    opBtnRounded: "Bihindutse",
+    opBtnSquare: "Kare",
     loadingYourHome: "Inzu yawe irimo kuzanwa…",
     welcomeHome: "Murakaza neza mu rugo, {name}",
     there: "mugenzi",

@@ -53,6 +53,80 @@ export interface OwnerPublicSettings {
   };
   fontFamily?: string;
   primaryColor?: string;
+  /** Customizable public page (2 Jan 2027). Canonical owner copy;
+   * a sanitized mirror is published to publicProfiles/{slug} so
+   * signed-out visitors never read the users doc. Contact VALUES
+   * (phone/WhatsApp/email) live in users/{uid}/private/contact,
+   * never here — only the show/hide toggles below. */
+  publicPage?: OwnerPublicPageSettings;
+}
+
+export type PublicPageTheme = 'violet' | 'emerald' | 'navy' | 'sunset' | 'mono' | 'sand';
+export type PublicPageLayout = 'classic' | 'gallery' | 'minimal' | 'bold';
+export type PublicPageFont = 'inter' | 'serif' | 'rounded';
+export type PublicPageButtonRadius = 'pill' | 'rounded' | 'square';
+
+export interface OwnerPublicPageSettings {
+  theme: PublicPageTheme;
+  layout: PublicPageLayout;
+  /** Hex accent overriding the theme preset, e.g. "#6d28d9". */
+  accentColor?: string;
+  font: PublicPageFont;
+  buttonRadius: PublicPageButtonRadius;
+  headline?: string;
+  location?: string;
+  coverImage?: string;
+  logoImage?: string;
+  services?: string[];
+  areas?: string[];
+  socialLinks?: {
+    facebook?: string;
+    instagram?: string;
+    twitter?: string;
+    website?: string;
+  };
+  showPhone: boolean;
+  showWhatsApp: boolean;
+  showEmail: boolean;
+  showStats: boolean;
+  showListings: boolean;
+}
+
+/** Sanitized public mirror doc: publicProfiles/{slug}.
+ * Public-readable only while enabled. Contains contact values ONLY
+ * when the owner toggled them on (enforced again in firestore.rules).
+ * verified / reviews / responseLabel are platform-set (systemAdmin);
+ * owner writes cannot create or change them (rules). */
+export interface PublicProfile {
+  slug: string;
+  ownerId: string;
+  enabled: boolean;
+  displayName: string;
+  headline?: string;
+  bio?: string;
+  location?: string;
+  coverImage?: string;
+  logoImage?: string;
+  memberSince?: string;
+  services?: string[];
+  areas?: string[];
+  socialLinks?: OwnerPublicPageSettings['socialLinks'];
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  publicPage: OwnerPublicPageSettings;
+  verified?: boolean;
+  responseLabel?: string;
+  reviews?: { author: string; rating: number; text: string; createdAt?: string }[];
+  updatedAt?: string;
+}
+
+/** Owner-only contact values: users/{uid}/private/contact. */
+export interface OwnerPrivateContact {
+  phone?: string;
+  whatsapp?: string;
+  /** Display email override; empty = account email when shown. */
+  email?: string;
 }
 
 export interface User {
