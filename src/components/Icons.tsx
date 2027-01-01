@@ -1,14 +1,5 @@
-// ── Shared Brand Logo — used in Navbar, Footer, etc. ───────────────────────
-// Navy house icon matching the favicon
-export function BrandLogo({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="32" height="32" rx="5" fill="#003580" />
-      <path d="M6 16L16 7l10 9v9a1 1 0 01-1 1H7a1 1 0 01-1-1z" fill="white" />
-      <rect x="12" y="18" width="8" height="7" rx="1" fill="#003580" />
-    </svg>
-  );
-}
+// Brand logo lives in ./Logo.tsx (Pin + Plot, 2 Jan 2027).
+// The old navy-house BrandLogo was removed so the mark cannot drift.
 
 // ── SVG icon set ─────────────────────────────────────────────────────────────
 type IconProps = { size?: number; color?: string; strokeWidth?: number };

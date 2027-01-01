@@ -6,6 +6,7 @@ import { SettingsProvider } from './contexts/SettingsContext';
 import Navbar from './components/Navbar';
 import { RoleAppShell, isAppRoute } from './components/JourneyNav';
 import Footer from './components/Footer';
+import { LogoMark } from './components/Logo';
 import Home from './pages/Home';
 import PropertyDetail from './pages/PropertyDetail';
 import Login from './pages/Login';
@@ -49,6 +50,7 @@ function NotFound() {
   return (
     <div className="container page">
       <div className="empty-state">
+        <LogoMark size={44} className="tv-notfound__logo" />
         <h1>{t('pageNotFound')}</h1>
         <p>{t('pageNotFoundSub')}</p>
         <p style={{ marginTop: 16 }}><a className="btn btn-primary" href="/">{t('browseHomes')}</a></p>

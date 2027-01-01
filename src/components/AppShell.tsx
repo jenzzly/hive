@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BrandLogo, SignOutIcon, UserIcon } from './Icons';
+import { SignOutIcon, UserIcon } from './Icons';
+import { Logo } from './Logo';
 import LanguageSelect from './LanguageSelect';
 import { useLang } from '../contexts/LanguageContext';
 
@@ -82,8 +83,7 @@ export const AppShell: React.FC<{
     <div className="tv-shell">
       <aside className="tv-shell__sidebar">
         <Link to={homePath} className="tv-shell__brand" aria-label={t('roleHome', { role: roleLabel })}>
-          <BrandLogo size={30} />
-          <span>TerraViser</span>
+          <Logo size={30} />
         </Link>
         <p className="tv-shell__role">{roleLabel}</p>
         <nav className="tv-shell__nav" aria-label={t('navigationFor', { role: roleLabel })}>

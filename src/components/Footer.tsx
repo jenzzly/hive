@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { BrandLogo, MailIcon, PhoneIcon, BugIcon } from './Icons';
+import { MailIcon, PhoneIcon, BugIcon } from './Icons';
+import { Logo } from './Logo';
 import { BROWSE_HOMES } from './JourneyNav';
 import { useLang } from '../contexts/LanguageContext';
 
@@ -16,8 +17,7 @@ export default function Footer() {
       <div className="tv-footer__inner">
         <div>
           <div className="footer-brand tv-footer__brand">
-            <BrandLogo size={28} />
-            <span>TerraViser</span>
+            <Logo size={28} />
           </div>
           <p className="tv-footer__tagline">{t('footerTagline')}</p>
         </div>

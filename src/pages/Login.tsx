@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { loginUser } from '../services/authService';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LanguageContext';
+import { Logo } from '../components/Logo';
 
 /**
  * Sign in (1 Jan 2027 redesign): centred gradient hero panel, white
@@ -63,6 +64,9 @@ export default function Login() {
   return (
     <div className="tv-auth">
       <section className="tv-auth__panel" aria-labelledby="login-heading">
+        <Link to="/" className="tv-auth__logo" aria-label={t('terraviserHome')}>
+          <Logo size={34} variant="white" />
+        </Link>
         <h1 id="login-heading">{t('welcomeBack')}</h1>
         <p className="tv-auth__sub">{t('loginSub')}</p>
 

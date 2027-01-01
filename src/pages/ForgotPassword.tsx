@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { resetPassword } from '../services/authService';
 import { useLang } from '../contexts/LanguageContext';
+import { Logo } from '../components/Logo';
 
 /**
  * Password reset (1 Jan 2027 redesign): same gradient panel + white
@@ -34,6 +35,9 @@ export default function ForgotPassword() {
   return (
     <div className="tv-auth">
       <section className="tv-auth__panel" aria-labelledby="forgot-heading">
+        <Link to="/" className="tv-auth__logo" aria-label={t('terraviserHome')}>
+          <Logo size={34} variant="white" />
+        </Link>
         <h1 id="forgot-heading">{t('resetPassword')}</h1>
         <p className="tv-auth__sub">{t('forgotSub')}</p>
 

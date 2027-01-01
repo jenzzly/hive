@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { registerUser } from '../services/authService';
 import { useLang } from '../contexts/LanguageContext';
+import { Logo } from '../components/Logo';
 import type { UserRole } from '../types';
 
 /**
@@ -92,6 +93,9 @@ export default function Register() {
   return (
     <div className="tv-auth">
       <section className="tv-auth__panel" aria-labelledby="register-heading">
+        <Link to="/" className="tv-auth__logo" aria-label={t('terraviserHome')}>
+          <Logo size={34} variant="white" />
+        </Link>
         <h1 id="register-heading">{t('registerTitle')}</h1>
         <p className="tv-auth__sub">{t('registerSub')}</p>
 

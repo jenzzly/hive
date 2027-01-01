@@ -2247,3 +2247,31 @@ p { line-height: 1.55; }
 .tv-msg__bubble { font-size: var(--text-base); padding: 8px 12px; line-height: 1.45; }
 .tv-msg__composer textarea { font-size: var(--text-base); }
 @media (max-width: 768px) { .tv-msg__composer textarea { font-size: 16px !important; } }
+
+/* ── Logo: Pin + Plot (2 Jan 2027) ──────────────────────────────────
+   Lockup rendered by src/components/Logo.tsx. Wordmark inherits the
+   SaaS Inter scale from the component's size prop; only the gradient
+   V and layout live here. Colour variant on light surfaces, --white
+   on the auth gradient panel / dark surfaces. */
+.tv-logo {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 800; letter-spacing: -0.02em; line-height: 1;
+  color: var(--ink); white-space: nowrap;
+}
+.tv-logo__v {
+  background: linear-gradient(120deg, var(--violet-600), var(--magenta-700));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.tv-logo--white { color: var(--white); }
+.tv-logo--white .tv-logo__v {
+  background: none; -webkit-text-fill-color: currentColor; color: inherit;
+}
+/* Auth panel: white lockup centred above the heading */
+.tv-auth__logo {
+  display: inline-flex; align-items: center; min-height: 44px;
+  margin-bottom: 16px; border-radius: var(--radius);
+}
+.tv-auth__logo:hover { text-decoration: none; }
+/* 404 */
+.tv-notfound__logo { margin: 0 auto 16px; }

@@ -6,7 +6,8 @@ import { useLang } from '../contexts/LanguageContext';
 import { logoutUser } from '../services/authService';
 import { subscribeToConversations } from '../services/messageService';
 import type { Conversation } from '../types';
-import { BrandLogo, ClipboardIcon, HomeIcon, SignOutIcon, UserIcon, WalletIcon } from './Icons';
+import { ClipboardIcon, HomeIcon, SignOutIcon, UserIcon, WalletIcon } from './Icons';
+import { Logo } from './Logo';
 import LanguageSelect from './LanguageSelect';
 import { PUBLIC_NAV, ROLE_HOME, isAppRoute, normalizeJourneyRole } from './JourneyNav';
 
@@ -86,8 +87,7 @@ export default function Navbar() {
     <header className="tv-public-nav">
       <nav className="tv-public-nav__inner" aria-label={t('primaryNav')}>
         <Link to="/" className="tv-public-nav__brand" aria-label={t('terraviserHome')}>
-          <BrandLogo size={28} />
-          <span>TerraViser</span>
+          <Logo size={28} />
         </Link>
 
         <div className="tv-public-nav__links">
