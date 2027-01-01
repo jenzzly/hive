@@ -32,6 +32,21 @@ import { normalizeUserRole, type Currency, type Language } from '../types';
  * (no self-delete service exists).
  */
 
+/** Member-since date in the active UI locale (en-RW / fr-RW / rw-RW).
+ * Accepts ISO strings, epoch numbers and Firestore Timestamp-like
+ * values ({ toDate() } / { seconds }); anything unparseable shows '—'
+ * instead of a raw English/ISO string. */
+function memberSinceLabel(value: unknown, locale: string): string {
+  const v = value as { toDate?: () => Date; seconds?: number } | string | number | Date | null | undefined;
+  const d = v instanceof Date ? v
+    : typeof v === 'string' || typeof v === 'number' ? new Date(v)
+    : typeof v?.toDate === 'function' ? v.toDate()
+    : typeof v?.seconds === 'number' ? new Date(v.seconds * 1000)
+    : null;
+  if (!d || Number.isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(d);
+}
+
 type SectionId = 'profile' | 'notifications' | 'language' | 'security' | 'payments' | 'danger';
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -44,7 +59,7 @@ interface NotificationPrefs {
 
 export default function SettingsPage() {
   const { userProfile, refreshProfile } = useAuth();
-  const { language, setLanguage, t, formatDate } = useLang();
+  const { language, locale, setLanguage, t } = useLang();
   const { show, ToastContainer } = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -333,7 +348,7 @@ export default function SettingsPage() {
               <div className="tv-settings__group" style={{ marginTop: 8 }}>
                 <div className="tv-settings__row">
                   <div className="tv-settings__row-text"><strong>{t('memberSince')}</strong></div>
-                  <span>{formatDate(userProfile.createdAt, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                  <span>{memberSinceLabel(userProfile.createdAt, locale)}</span>
                 </div>
                 <div className="tv-settings__row">
                   <div className="tv-settings__row-text"><strong>{t('accountId')}</strong></div>

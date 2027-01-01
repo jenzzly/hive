@@ -1,9 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useLang } from '../contexts/LanguageContext';
+import { useLang, type TranslationKey } from '../contexts/LanguageContext';
 import { formatCurrency } from '../utils/format';
 import { WhatsAppIcon, FacebookIcon, CopyIcon, PinIcon } from './Icons';
 import type { Property, Currency } from '../types';
+
+/* Stored taxonomy values are English; map known ones to i18n keys so
+ * listing badges follow the UI language. Unknown values (owner-entered)
+ * render as stored. */
+const TAXONOMY_KEYS: Record<string, TranslationKey> = {
+  'detached house': 'detachedHouse',
+  house: 'house', apartment: 'apartment', villa: 'villa', studio: 'studio',
+  room: 'room', unit: 'unit', garage: 'garage',
+  residential: 'residential', commercial: 'commercial',
+};
+const taxonomyLabel = (value: string, t: (k: TranslationKey) => string) => {
+  const key = TAXONOMY_KEYS[value.trim().toLowerCase()];
+  return key ? t(key) : value;
+};
 
 interface Props {
   property: Property;
@@ -108,7 +122,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
           className={`status-pill ${isAvailable ? 'status-pill--available' : 'status-pill--occupied'}`}
           style={{ position: 'absolute', top: 12, left: 12 }}
         >
-          {isAvailable ? 'Available' : 'Occupied'}
+          {isAvailable ? t('available') : t('occupied')}
         </span>
       </Link>
 
@@ -126,7 +140,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
                 fontSize: '0.75rem', fontWeight: 700, padding: '4px 12px', borderRadius: 999,
                 background: 'var(--blue-50)', color: 'var(--blue-700)',
               }}>
-                {displayType}
+                {taxonomyLabel(displayType, t)}
               </span>
             )}
             {displayCategory && displayCategory !== displayType && (
@@ -135,7 +149,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
                 background: 'var(--white)', color: 'var(--text-secondary)',
                 border: '1px solid var(--border)',
               }}>
-                {displayCategory}
+                {taxonomyLabel(displayCategory, t)}
               </span>
             )}
           </div>
@@ -215,7 +229,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
             ))}
             {property.amenities.length > 4 && (
               <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', padding: '4px 0' }}>
-                +{property.amenities.length - 4} more
+                {t('moreCount', { count: property.amenities.length - 4 })}
               </span>
             )}
           </div>

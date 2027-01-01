@@ -441,6 +441,8 @@ export type TranslationKey =
   | "garage"
   | "commercial"
   | "residential"
+  | "detachedHouse"
+  | "moreCount"
   | "loadingYourHome"
   | "welcomeHome"
   | "there"
@@ -1013,6 +1015,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     garage: "Garage",
     commercial: "Commercial",
     residential: "Residential",
+    detachedHouse: "Detached House",
+    moreCount: "+{count} more",
     loadingYourHome: "Loading your home…",
     welcomeHome: "Welcome home, {name}",
     there: "there",
@@ -1579,6 +1583,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     garage: "Garage",
     commercial: "Commercial",
     residential: "Résidentiel",
+    detachedHouse: "Maison individuelle",
+    moreCount: "+{count} de plus",
     loadingYourHome: "Chargement de votre logement…",
     welcomeHome: "Bon retour, {name}",
     there: "à vous",
@@ -2145,6 +2151,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     garage: "Garaje",
     commercial: "Ubucuruzi",
     residential: "Aho gutura",
+    detachedHouse: "Inzu yihariye",
+    moreCount: "+{count} ibindi",
     loadingYourHome: "Inzu yawe irimo kuzanwa…",
     welcomeHome: "Murakaza neza mu rugo, {name}",
     there: "mugenzi",
