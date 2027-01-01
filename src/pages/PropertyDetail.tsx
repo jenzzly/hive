@@ -15,9 +15,11 @@ import type { Property, User, Unit } from '../types';
 import { getPropertyUnits } from '../services/unitService';
 import { ErrorState, EmptyState } from '../components/StateViews';
 
-const TYPE_LABEL_KEYS: Record<string, 'apartment' | 'house' | 'studio' | 'unit' | 'garage' | 'room' | 'commercial'> = {
-  apartment: 'apartment', house: 'house', studio: 'studio',
-  unit: 'unit', garage: 'garage', room: 'room', commercial: 'commercial',
+const TYPE_LABEL_KEYS: Record<string, 'apartment' | 'house' | 'villa' | 'detachedHouse' | 'studio' | 'unit' | 'garage' | 'room' | 'commercial' | 'residential'> = {
+  apartment: 'apartment', house: 'house', villa: 'villa',
+  'detached house': 'detachedHouse', studio: 'studio',
+  unit: 'unit', garage: 'garage', room: 'room',
+  commercial: 'commercial', residential: 'residential',
 };
 
 type PanelMode = 'contact' | 'book';
@@ -174,7 +176,8 @@ export default function PropertyDetail() {
   const rawType = (property as any).subcategory || (property as any).type || (property as any).propertyType || '';
   const typeKey = TYPE_LABEL_KEYS[String(rawType).toLowerCase()];
   const displayType = typeKey ? t(typeKey) : rawType;
-  const displayCategory = String((property as any).category || '').toLowerCase() === 'residential' ? t('residential') : ((property as any).category || '');
+  const categoryKey = TYPE_LABEL_KEYS[String((property as any).category || '').trim().toLowerCase()];
+  const displayCategory = categoryKey ? t(categoryKey) : ((property as any).category || '');
 
   // The action card content
   const ActionCard = (
