@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useLang } from '../../contexts/LanguageContext';
 import { getTenantContracts } from '../../services/contractService';
 import { getTenantPayments } from '../../services/paymentService';
 import { getTenantRequests } from '../../services/maintenanceService';
@@ -16,6 +17,7 @@ import type { Contract, RentPayment } from '../../types';
  */
 export const TenantOverview: React.FC = () => {
   const { userProfile } = useAuth();
+  const { t, language, formatDate } = useLang();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,60 +41,58 @@ export const TenantOverview: React.FC = () => {
       setOpenRepairs(requests.filter(r => r.status === 'open' || r.status === 'in_progress').length);
     } catch (err) {
       console.error(err);
-      setError('Your home summary could not be loaded.');
+      setError(t('homeSummaryLoadError'));
     } finally { setLoading(false); }
-  }, [userProfile?.id]);
+  }, [userProfile?.id, t]);
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <LoadingState label="Loading your home…" />;
+  if (loading) return <LoadingState label={t('loadingYourHome')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
   const hasLease = !!contract;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div>
-        <h2>Welcome home, {userProfile?.name?.split(' ')[0] || 'there'}</h2>
+        <h2>{t('welcomeHome', { name: userProfile?.name?.split(' ')[0] || t('there') })}</h2>
         <p style={{ color: 'var(--text-secondary)' }}>
-          {hasLease ? 'Your lease, payments and repairs at a glance.'
-            : latestPayment ? 'We found payment history, but no active lease is linked to your account yet — ask your owner to link your lease so rent actions unlock.'
-            : 'You do not have an active lease yet.'}
+          {hasLease ? t('leaseGlance')
+            : latestPayment ? t('paymentHistoryNoLease')
+            : t('noActiveLeaseYet')}
         </p>
       </div>
 
       {!hasLease && (
         <EmptyState
-          title="No active lease"
-          message={latestPayment
-            ? 'Your verified payment history below is kept. Once your owner links an active lease, submitting rent and viewing the lease will be enabled here.'
-            : 'When an owner assigns you a home, your lease and rent will appear here.'}
-          actionLabel="Browse properties"
+          title={t('noActiveLease')}
+          message={latestPayment ? t('noLeaseHistoryKept') : t('noLeaseAssign')}
+          actionLabel={t('browseProperties')}
           onAction={() => navigate('/')}
         />
       )}
 
       <div className="tv-stat-grid">
         <StatCard
-          label="Monthly rent"
-          value={contract ? formatCurrency(contract.rentAmount, contract.currency) : '—'}
-          hint={contract ? `Lease ends ${contract.endDate}` : 'No active lease'}
+          label={t('monthlyRent')}
+          value={contract ? formatCurrency(contract.rentAmount, contract.currency, language) : '—'}
+          hint={contract ? t('leaseEnds', { date: formatDate(contract.endDate) }) : t('noActiveLease')}
         />
         <StatCard
-          label="Latest payment"
-          value={latestPayment ? formatCurrency(latestPayment.amount, latestPayment.currency) : '—'}
-          hint={latestPayment ? `${latestPayment.month} · ${latestPayment.status}` : 'No payments submitted yet'}
+          label={t('latestPayment')}
+          value={latestPayment ? formatCurrency(latestPayment.amount, latestPayment.currency, language) : '—'}
+          hint={latestPayment ? `${latestPayment.month} · ${latestPayment.status}` : t('noPaymentsYet')}
         />
-        <StatCard label="Awaiting verification" value={String(pendingCount)} hint="Payments your owner has not verified yet" />
-        <StatCard label="Open repairs" value={String(openRepairs)} hint="Maintenance requests in progress" />
+        <StatCard label={t('awaitingVerification')} value={String(pendingCount)} hint={t('awaitingVerificationHint')} />
+        <StatCard label={t('openRepairs')} value={String(openRepairs)} hint={t('openRepairsHint')} />
       </div>
 
       <div className="tv-actions">
-        <button type="button" className="btn btn-primary" disabled={!hasLease} aria-describedby={!hasLease ? 'tv-no-lease-helper' : undefined} onClick={() => navigate('/my-rent?view=payments')}>Submit rent payment</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/maintenance')}>Request a repair</button>
-        <button type="button" className="btn btn-ghost" disabled={!hasLease} aria-describedby={!hasLease ? 'tv-no-lease-helper' : undefined} onClick={() => navigate('/my-rent?view=lease')}>View my lease</button>
-        {!hasLease && <p id="tv-no-lease-helper" style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', flexBasis: '100%' }}>Submit rent and View my lease unlock once an active lease is linked{latestPayment ? '; your existing payment history stays visible above' : ''}.</p>}
+        <button type="button" className="btn btn-primary" disabled={!hasLease} aria-describedby={!hasLease ? 'tv-no-lease-helper' : undefined} onClick={() => navigate('/my-rent?view=payments')}>{t('submitRentPayment')}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/maintenance')}>{t('requestRepair')}</button>
+        <button type="button" className="btn btn-ghost" disabled={!hasLease} aria-describedby={!hasLease ? 'tv-no-lease-helper' : undefined} onClick={() => navigate('/my-rent?view=lease')}>{t('viewMyLease')}</button>
+        {!hasLease && <p id="tv-no-lease-helper" style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem', flexBasis: '100%' }}>{latestPayment ? t('noLeaseHelperHistory') : t('noLeaseHelper')}</p>}
         {latestPayment?.ebmUrl && (
-          <a className="btn btn-ghost" href={latestPayment.ebmUrl} target="_blank" rel="noreferrer">Latest EBM receipt</a>
+          <a className="btn btn-ghost" href={latestPayment.ebmUrl} target="_blank" rel="noreferrer">{t('latestEbmReceipt')}</a>
         )}
       </div>
     </div>

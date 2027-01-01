@@ -6,8 +6,10 @@ import { ErrorState } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
 import { HomeIcon, TrashIcon, ShieldCheckIcon } from '../../components/Icons';
 import { formatCurrency } from '../../utils/format';
+import { useLang } from '../../contexts/LanguageContext';
 
 export const GlobalPropertyGrid: React.FC = () => {
+  const { t } = useLang();
   const { show, ToastContainer } = useToast();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,7 +70,7 @@ export const GlobalPropertyGrid: React.FC = () => {
         <div className="gp-search">
           <input 
             type="text" 
-            placeholder="Search properties by name or location..." 
+            placeholder={t('searchPropertiesPlaceholder')} 
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -117,7 +119,7 @@ export const GlobalPropertyGrid: React.FC = () => {
                     >
                       <ShieldCheckIcon size={16} />
                     </button>
-                    <button type="button" className="btn-action danger" title="Delete"
+                    <button type="button" className="btn-action danger" title={t('delete')}
                       aria-label={`Delete ${prop.title}`}
                       onClick={() => handleDelete(prop.id, prop.title)}>
                       <TrashIcon size={16} />
@@ -133,14 +135,14 @@ export const GlobalPropertyGrid: React.FC = () => {
       <style>{`
         .gp-header { display: flex; justify-content: space-between; margin-bottom: 24px; gap: 16px; }
         .gp-search { flex: 1; }
-        .gp-search input { width: 100%; padding: 12px 16px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 0.95rem; }
+        .gp-search input { width: 100%; padding: 12px 16px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 0.875rem; }
         
         .gp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
         
         .prop-card { background: white; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; position: relative; transition: transform 0.2s; }
         .prop-card:hover { transform: translateY(-4px); box-shadow: 0 12px 20px -5px rgba(0,0,0,0.1); }
         
-        .prop-badge { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; background: white; color: #1e293b; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .prop-badge { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; background: white; color: #1e293b; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         .prop-badge[data-status='available'] { color: #166534; background: #dcfce7; }
         .prop-badge[data-status='occupied'] { color: #075985; background: #f0f9ff; }
         .prop-badge[data-status='archived'] { color: #991b1b; background: #fee2e2; }
@@ -150,12 +152,12 @@ export const GlobalPropertyGrid: React.FC = () => {
         .prop-placeholder { height: 100%; display: flex; align-items: center; justify-content: center; color: #cbd5e1; }
         
         .prop-content { padding: 20px; }
-        .prop-content h3 { font-size: 1.1rem; font-weight: 700; margin: 0 0 4px 0; color: #1e293b; }
-        .prop-content .location { font-size: 0.85rem; color: #64748b; margin: 0 0 16px 0; }
+        .prop-content h3 { font-size: 0.9375rem; font-weight: 700; margin: 0 0 4px 0; color: #1e293b; }
+        .prop-content .location { font-size: 0.8125rem; color: #64748b; margin: 0 0 16px 0; }
         
         .prop-stats { display: flex; gap: 20px; padding: 12px 0; border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; margin-bottom: 16px; }
-        .stat span { display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; }
-        .stat strong { font-size: 0.9rem; color: #334155; }
+        .stat span { display: block; font-size: 0.75rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; }
+        .stat strong { font-size: 0.875rem; color: #334155; }
         
         .prop-footer { display: flex; justify-content: space-between; align-items: center; }
         .owner-id { font-size: 0.75rem; color: #94a3b8; font-family: monospace; }

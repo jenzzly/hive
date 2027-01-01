@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo, SignOutIcon, UserIcon } from './Icons';
 import LanguageSelect from './LanguageSelect';
+import { useLang } from '../contexts/LanguageContext';
 
 export interface ShellNavItem {
   id: string;
@@ -40,6 +41,7 @@ export const AppShell: React.FC<{
   children: React.ReactNode;
 }> = ({ title, roleLabel, userName, homePath = '/', nav, active, onNavigate, onLogout, primaryAction, children }) => {
   const navigate = useNavigate();
+  const { t } = useLang();
   const [profileOpen, setProfileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -72,30 +74,30 @@ export const AppShell: React.FC<{
     >
       <span aria-hidden="true">{item.icon}</span>
       <span>{item.label}</span>
-      {!!item.badge && <span className="tv-shell__badge" aria-label={`${item.badge} unread`}>{item.badge}</span>}
+      {!!item.badge && <span className="tv-shell__badge" aria-label={t('unreadCount', { count: item.badge })}>{item.badge}</span>}
     </button>
   );
 
   return (
     <div className="tv-shell">
       <aside className="tv-shell__sidebar">
-        <Link to={homePath} className="tv-shell__brand" aria-label={`TerraViser ${roleLabel} home`}>
+        <Link to={homePath} className="tv-shell__brand" aria-label={t('roleHome', { role: roleLabel })}>
           <BrandLogo size={30} />
           <span>TerraViser</span>
         </Link>
         <p className="tv-shell__role">{roleLabel}</p>
-        <nav className="tv-shell__nav" aria-label={`${roleLabel} navigation`}>
+        <nav className="tv-shell__nav" aria-label={t('navigationFor', { role: roleLabel })}>
           {nav.map(navButton)}
         </nav>
         <button type="button" className="tv-shell__nav-item tv-shell__logout" onClick={onLogout}>
-          <SignOutIcon size={18} /> <span>Sign out</span>
+          <SignOutIcon size={18} /> <span>{t('signOut')}</span>
         </button>
       </aside>
 
       <div className="tv-shell__main">
         <header className="tv-shell__header">
           <div className="tv-shell__context">
-            <nav aria-label="Breadcrumb" className="tv-shell__breadcrumb">
+            <nav aria-label={t('breadcrumb')} className="tv-shell__breadcrumb">
               <Link to={homePath}>{roleLabel}</Link>
               <span aria-hidden="true"> / </span>
               <span aria-current="page">{title}</span>
@@ -115,14 +117,14 @@ export const AppShell: React.FC<{
                 className="tv-shell__profile-btn"
                 aria-haspopup="menu"
                 aria-expanded={profileOpen}
-                aria-label={`Account menu for ${userName || 'user'}`}
+                aria-label={t('accountMenuFor', { name: userName || t('user') })}
                 onClick={() => setProfileOpen(o => !o)}
               >
                 <span className="tv-shell__avatar" aria-hidden="true">
                   {(userName || 'U').charAt(0).toUpperCase()}
                 </span>
                 <span className="tv-shell__user-text">
-                  <strong>{userName || 'User'}</strong>
+                  <strong>{userName || t('user')}</strong>
                   <small>{roleLabel}</small>
                 </span>
               </button>
@@ -130,11 +132,11 @@ export const AppShell: React.FC<{
                 <div className="tv-shell__menu" role="menu">
                   <button type="button" role="menuitem" className="tv-shell__menu-item"
                     onClick={() => { setProfileOpen(false); navigate('/settings'); }}>
-                    <UserIcon size={16} /> Profile
+                    <UserIcon size={16} /> {t('profile')}
                   </button>
                   <button type="button" role="menuitem" className="tv-shell__menu-item tv-shell__menu-item--danger"
                     onClick={() => { setProfileOpen(false); onLogout(); }}>
-                    <SignOutIcon size={16} /> Sign out
+                    <SignOutIcon size={16} /> {t('signOut')}
                   </button>
                 </div>
               )}
@@ -144,7 +146,7 @@ export const AppShell: React.FC<{
         <section className="tv-shell__content">{children}</section>
       </div>
 
-      <nav className="tv-shell__bottom-nav" aria-label={`${roleLabel} navigation`}>
+      <nav className="tv-shell__bottom-nav" aria-label={t('navigationFor', { role: roleLabel })}>
         {bottomItems.map(item => (
           <button
             key={item.id}
@@ -155,7 +157,7 @@ export const AppShell: React.FC<{
           >
             <span aria-hidden="true">{item.icon}</span>
             <span>{item.label}</span>
-            {!!item.badge && <span className="tv-shell__badge" aria-label={`${item.badge} unread`}>{item.badge}</span>}
+            {!!item.badge && <span className="tv-shell__badge" aria-label={t('unreadCount', { count: item.badge })}>{item.badge}</span>}
           </button>
         ))}
         {moreItems.length > 0 && (
@@ -167,8 +169,8 @@ export const AppShell: React.FC<{
             onClick={() => setMoreOpen(o => !o)}
           >
             <span aria-hidden="true" className="tv-shell__more-dots">•••</span>
-            <span>More</span>
-            {moreBadge > 0 && <span className="tv-shell__badge" aria-label={`${moreBadge} unread`}>{moreBadge}</span>}
+            <span>{t('more')}</span>
+            {moreBadge > 0 && <span className="tv-shell__badge" aria-label={t('unreadCount', { count: moreBadge })}>{moreBadge}</span>}
           </button>
         )}
       </nav>
@@ -176,18 +178,18 @@ export const AppShell: React.FC<{
       {moreOpen && (
         <>
           <div className="tv-shell__sheet-overlay" onClick={() => setMoreOpen(false)} aria-hidden="true" />
-          <div className="tv-shell__sheet" role="dialog" aria-modal="true" aria-label="More navigation">
+          <div className="tv-shell__sheet" role="dialog" aria-modal="true" aria-label={t('moreNavigation')}>
             <p className="tv-shell__role">{roleLabel}</p>
-            <nav aria-label="More" className="tv-shell__sheet-nav">
+            <nav aria-label={t('more')} className="tv-shell__sheet-nav">
               {moreItems.map(navButton)}
               <button type="button" className="tv-shell__nav-item"
                 onClick={() => { setMoreOpen(false); navigate('/settings'); }}>
                 <span aria-hidden="true"><UserIcon size={18} /></span>
-                <span>Profile</span>
+                <span>{t('profile')}</span>
               </button>
               <button type="button" className="tv-shell__nav-item tv-shell__logout"
                 onClick={() => { setMoreOpen(false); onLogout(); }}>
-                <SignOutIcon size={18} /> <span>Sign out</span>
+                <SignOutIcon size={18} /> <span>{t('signOut')}</span>
               </button>
             </nav>
           </div>

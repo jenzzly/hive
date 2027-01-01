@@ -90,12 +90,12 @@ export default function SuperAdminAnalytics() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem' }}>Portfolio Analytics</h2>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Aggregate performance and owner-specific metrics.</p>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1rem' }}>Portfolio Analytics</h2>
+          <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Aggregate performance and owner-specific metrics.</p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Metric For:</label>
+          <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Metric For:</label>
           <select 
             className="form-input" 
             style={{ minWidth: 200, height: 38 }}
@@ -119,7 +119,7 @@ export default function SuperAdminAnalytics() {
 
       <div className="grid-2" style={{ gap: 20 }}>
         <div className="card" style={{ padding: 24 }}>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', marginBottom: 20 }}>Income Projection (6 Months)</h3>
+          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.875rem', marginBottom: 20 }}>Income Projection (6 Months)</h3>
           <div style={{ height: 200, display: 'flex', alignItems: 'flex-end', gap: 4 }}>
             {projection.map((m, i) => (
               <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
@@ -127,7 +127,7 @@ export default function SuperAdminAnalytics() {
                    <div style={{ width: '100%', height: `${(m.gross / maxVal) * 100}%`, background: 'var(--teal)', opacity: 0.15, borderRadius: '4px 4px 0 0' }} />
                    <div style={{ position: 'absolute', width: '100%', height: `${(m.net / maxVal) * 100}%`, background: 'var(--teal-dark)', borderRadius: '4px 4px 0 0' }} />
                 </div>
-                <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: 8 }}>{m.label.split(' ')[0]}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: 8 }}>{m.label.split(' ')[0]}</div>
               </div>
             ))}
           </div>
@@ -138,9 +138,9 @@ export default function SuperAdminAnalytics() {
         </div>
 
         <div className="card" style={{ padding: 24 }}>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', marginBottom: 16 }}>Owner Distribution</h3>
+          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.875rem', marginBottom: 16 }}>Owner Distribution</h3>
           <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
               <thead style={{ background: 'var(--surface2)' }}>
                 <tr>
                   <th style={TH}>Client</th>
@@ -174,9 +174,9 @@ export default function SuperAdminAnalytics() {
 function KpiCard({ label, value, sub, color }: { label: string; value: string; sub: string; color: string }) {
   return (
     <div className="card" style={{ padding: 20 }}>
-      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
-      <div style={{ fontSize: '1.5rem', fontWeight: 700, color, marginTop: 4 }}>{value}</div>
-      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 4 }}>{sub}</div>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
+      <div style={{ fontSize: '1.125rem', fontWeight: 700, color, marginTop: 4 }}>{value}</div>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>{sub}</div>
     </div>
   );
 }
@@ -185,10 +185,10 @@ function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <div style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
-      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{label}</span>
+      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{label}</span>
     </div>
   );
 }
 
-const TH: React.CSSProperties = { padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
+const TH: React.CSSProperties = { padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
 const TD: React.CSSProperties = { padding: '10px 12px' };

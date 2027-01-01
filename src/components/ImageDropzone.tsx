@@ -39,7 +39,7 @@ export default function ImageDropzone({
   return (
     <div>
       <label style={{
-        display: 'block', fontSize: '0.85rem', fontWeight: 600,
+        display: 'block', fontSize: '0.8125rem', fontWeight: 600,
         color: '#595959', marginBottom: 8,
       }}>{label}</label>
 
@@ -73,7 +73,7 @@ export default function ImageDropzone({
           {uploading ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
               <span className="spinner" style={{ width: 20, height: 20, borderColor: '#d4d4d4', borderTopColor: '#6d28d9' }} />
-              <span style={{ fontSize: '0.88rem', color: '#737373' }}>Uploading photos…</span>
+              <span style={{ fontSize: '0.8125rem', color: '#737373' }}>Uploading photos…</span>
             </div>
           ) : (
             <>
@@ -89,10 +89,10 @@ export default function ImageDropzone({
                   <polyline points="21 15 16 10 5 21" />
                 </svg>
               </div>
-              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: dragging ? '#6d28d9' : '#1a1a1a', marginBottom: 4 }}>
+              <p style={{ fontSize: '0.875rem', fontWeight: 600, color: dragging ? '#6d28d9' : '#1a1a1a', marginBottom: 4 }}>
                 {dragging ? 'Drop photos here' : 'Drop photos here, or click to choose'}
               </p>
-              <p style={{ fontSize: '0.78rem', color: '#a0a0a0' }}>
+              <p style={{ fontSize: '0.75rem', color: '#a0a0a0' }}>
                 PNG, JPG, WEBP · Max {maxImages} photos · {images.length}/{maxImages} added
               </p>
             </>
@@ -118,7 +118,7 @@ export default function ImageDropzone({
                 <span style={{
                   position: 'absolute', top: 4, left: 4,
                   background: '#5b21b6', color: '#fff',
-                  fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: 3,
+                  fontSize: '0.75rem', fontWeight: 700, padding: '2px 6px', borderRadius: 3,
                 }}>MAIN</span>
               )}
               <button

@@ -4,6 +4,7 @@ import type { Contract } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState } from '../../components/StateViews';
+import { useLang } from '../../contexts/LanguageContext';
 
 interface Row {
   id: string; source: 'Contract' | 'Lease'; status: string;
@@ -17,6 +18,7 @@ interface Row {
  * (31 Dec 2026 rules fix) instead of opening a second collection.
  */
 export const LeasesView: React.FC = () => {
+  const { t } = useLang();
   const { userProfile } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,13 +45,13 @@ export const LeasesView: React.FC = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <LoadingState label="Loading leases…" />;
+  if (loading) return <LoadingState label={t('loadingLeases')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
   const filtered = filter === 'all' ? rows : rows.filter(r => r.status === filter);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="tv-actions" role="group" aria-label="Filter by status">
+      <div className="tv-actions" role="group" aria-label={t('filterByStatus')}>
         {['all', 'active', 'on_notice', 'expired', 'draft'].map(s => (
           <button key={s} type="button" className={`btn ${filter === s ? 'btn-primary' : 'btn-ghost'} btn-sm`}
             aria-pressed={filter === s} onClick={() => setFilter(s)}>
@@ -58,7 +60,7 @@ export const LeasesView: React.FC = () => {
         ))}
       </div>
       {filtered.length === 0 ? (
-        <EmptyState title="No leases in this category" message="Contracts and leases for your properties will appear here." />
+        <EmptyState title={t('noLeasesCategory')} message="Contracts and leases for your properties will appear here." />
       ) : (
         <div className="tv-card" style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>

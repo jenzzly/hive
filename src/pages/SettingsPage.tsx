@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LanguageContext';
@@ -12,7 +12,7 @@ import { LANGUAGES } from '../components/LanguageSelect';
 import {
   AlertTriangleIcon, BellIcon, ShieldCheckIcon, UserIcon, WalletIcon,
 } from '../components/Icons';
-import { ROLE_LABELS, normalizeUserRole, type Currency, type Language } from '../types';
+import { normalizeUserRole, type Currency, type Language } from '../types';
 
 /**
  * Settings for every role (1 Jan 2027 redesign).
@@ -44,7 +44,7 @@ interface NotificationPrefs {
 
 export default function SettingsPage() {
   const { userProfile, refreshProfile } = useAuth();
-  const { language, setLanguage, t } = useLang();
+  const { language, setLanguage, t, formatDate } = useLang();
   const { show, ToastContainer } = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -58,19 +58,19 @@ export default function SettingsPage() {
   const isSystemAdmin = role === 'systemAdmin';
 
   const sections: { id: SectionId; label: string; hint: string; icon: React.ReactNode; danger?: boolean }[] = [
-    { id: 'profile', label: 'Profile', hint: 'Name, photo, location', icon: <UserIcon size={18} /> },
-    { id: 'notifications', label: 'Notifications', hint: 'What we tell you about', icon: <BellIcon size={18} /> },
-    { id: 'language', label: 'Language & currency', hint: 'English · Français · Kinyarwanda', icon: <span aria-hidden="true" style={{ fontWeight: 800, fontSize: '.85rem' }}>Aa</span> },
-    { id: 'security', label: 'Security', hint: 'Password and sign-in', icon: <ShieldCheckIcon size={18} /> },
+    { id: 'profile', label: t('profile'), hint: t('profileHint'), icon: <UserIcon size={18} /> },
+    { id: 'notifications', label: t('notifications'), hint: t('notificationsHint'), icon: <BellIcon size={18} /> },
+    { id: 'language', label: t('languageCurrency'), hint: 'English · Français · Kinyarwanda', icon: <span aria-hidden="true" style={{ fontWeight: 800, fontSize: '0.8125rem' }}>Aa</span> },
+    { id: 'security', label: t('security'), hint: t('securityHint'), icon: <ShieldCheckIcon size={18} /> },
     {
       id: 'payments',
-      label: isSystemAdmin ? 'Platform' : isOwner ? 'Owner page & payments' : 'Payments',
-      hint: isSystemAdmin ? 'Fees and platform defaults'
-        : isOwner ? 'Public page, fees, rent roll'
-        : 'Pay rent and receipts',
+      label: isSystemAdmin ? t('platform') : isOwner ? t('ownerPagePayments') : t('payments'),
+      hint: isSystemAdmin ? t('platformHint')
+        : isOwner ? t('ownerPaymentsHint')
+        : t('payRentReceiptsHint'),
       icon: <WalletIcon size={18} />,
     },
-    { id: 'danger', label: 'Danger zone', hint: 'Sign out, delete account', icon: <AlertTriangleIcon size={18} />, danger: true },
+    { id: 'danger', label: t('dangerZone'), hint: t('dangerHint'), icon: <AlertTriangleIcon size={18} />, danger: true },
   ];
 
   const paramSection = params.get('section') as SectionId | null;
@@ -93,6 +93,7 @@ export default function SettingsPage() {
   const [name, setName] = useState(userProfile?.name || '');
   const [locationVal, setLocationVal] = useState(userProfile?.location || '');
   const [selectedLang, setSelectedLang] = useState<Language>(language);
+  useEffect(() => { setSelectedLang(language); }, [language]);
   const [selectedCurrency, setSelectedCurrency] = useState<Currency>(userProfile?.currency || 'USD');
   const [profileState, setProfileState] = useState<SaveState>('idle');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -140,7 +141,7 @@ export default function SettingsPage() {
       show(t('profileUpdated'));
     } catch (err: any) {
       setProfileState('error');
-      show(err.message || 'Failed', 'error');
+      show(t('failed'), 'error');
     }
   };
 
@@ -150,10 +151,10 @@ export default function SettingsPage() {
       await updateUserProfile(userProfile.id, { notificationPrefs: prefs } as any);
       await refreshProfile();
       setPrefsState('saved');
-      show('Notification preferences saved.');
+      show(t('notificationPrefsSaved'));
     } catch (err: any) {
       setPrefsState('error');
-      show(err.message || 'Failed', 'error');
+      show(t('failed'), 'error');
     }
   };
 
@@ -171,22 +172,22 @@ export default function SettingsPage() {
       });
       await refreshProfile();
       setOwnerState('saved');
-      show('Owner page settings saved.');
+      show(t('ownerPageSaved'));
     } catch (err: any) {
       setOwnerState('error');
-      show(err.message || 'Failed', 'error');
+      show(t('failed'), 'error');
     }
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwdError('');
-    if (newPwd.length < 6) { setPwdError('Password must be at least 6 characters.'); return; }
-    if (newPwd !== confirmPwd) { setPwdError('Passwords do not match.'); return; }
+    if (newPwd.length < 6) { setPwdError(t('passwordMin6')); return; }
+    if (newPwd !== confirmPwd) { setPwdError(t('passwordsDoNotMatch')); return; }
     setPwdState('saving');
     try {
       const user = auth.currentUser;
-      if (!user || !user.email) throw new Error('Not authenticated');
+      if (!user || !user.email) throw new Error(t('notAuthenticated'));
       const cred = EmailAuthProvider.credential(user.email, currentPwd);
       await reauthenticateWithCredential(user, cred);
       await updatePassword(user, newPwd);
@@ -196,8 +197,8 @@ export default function SettingsPage() {
     } catch (err: any) {
       setPwdState('error');
       const msg = err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential'
-        ? 'Current password is incorrect.'
-        : err.message || 'Failed to update password.';
+        ? t('currentPasswordIncorrect')
+        : t('failedUpdatePassword');
       setPwdError(msg);
     }
   };
@@ -209,10 +210,10 @@ export default function SettingsPage() {
 
   const saveStateLabel = (state: SaveState) => {
     switch (state) {
-      case 'dirty': return <span className="tv-save-state is-dirty" role="status">Unsaved changes</span>;
-      case 'saving': return <span className="tv-save-state" role="status"><span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} aria-hidden="true" /> Saving…</span>;
-      case 'saved': return <span className="tv-save-state is-saved" role="status">✓ Saved</span>;
-      case 'error': return <span className="tv-save-state" role="alert" style={{ color: 'var(--red)' }}>Could not save — try again</span>;
+      case 'dirty': return <span className="tv-save-state is-dirty" role="status">{t('unsavedChanges')}</span>;
+      case 'saving': return <span className="tv-save-state" role="status"><span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} aria-hidden="true" /> {t('saving')}</span>;
+      case 'saved': return <span className="tv-save-state is-saved" role="status">{t('saved')}</span>;
+      case 'error': return <span className="tv-save-state" role="alert" style={{ color: 'var(--red)' }}>{t('couldNotSave')}</span>;
       default: return null;
     }
   };
@@ -242,11 +243,11 @@ export default function SettingsPage() {
       <ToastContainer />
       <div className="tv-settings__head">
         <h2>{t('userSettings')}</h2>
-        <p>Manage your profile, preferences and security — {ROLE_LABELS[role]} account.</p>
+        <p>{t('settingsSub', { role: t(role === 'systemAdmin' ? 'systemAdmin' : role) })}</p>
       </div>
 
       <div className="tv-settings__layout">
-        <nav className="tv-settings__list" aria-label="Settings sections">
+        <nav className="tv-settings__list" aria-label={t('settingsSections')}>
           {sections.map(s => (
             <button
               key={s.id} type="button"
@@ -263,33 +264,33 @@ export default function SettingsPage() {
 
         <section className="tv-settings__detail" aria-labelledby="settings-detail-title">
           <button type="button" className="tv-settings__back" onClick={backToList}>
-            ‹ Settings
+            ‹ {t('settings')}
           </button>
           <h3 id="settings-detail-title">{active.label}</h3>
 
           {section === 'profile' && (
             <>
-              <p className="tv-settings__detail-sub">How you appear on TerraViser.</p>
+              <p className="tv-settings__detail-sub">{t('howYouAppear')}</p>
               <div className="tv-settings__row" style={{ alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
                   {userProfile.photoURL ? (
                     <img src={userProfile.photoURL} alt="" width={64} height={64} style={{ borderRadius: '50%', objectFit: 'cover' }} />
                   ) : (
-                    <span className="tv-shell__avatar" aria-hidden="true" style={{ width: 64, height: 64, fontSize: '1.5rem' }}>
+                    <span className="tv-shell__avatar" aria-hidden="true" style={{ width: 64, height: 64, fontSize: '1.125rem' }}>
                       {userProfile.name.charAt(0).toUpperCase()}
                     </span>
                   )}
                   <div className="tv-settings__row-text">
                     <strong>{userProfile.name}</strong>
                     <span>{userProfile.email}</span>
-                    <span><span className="badge badge-blue">{ROLE_LABELS[role]}</span></span>
+                    <span><span className="badge badge-blue">{t(role === 'systemAdmin' ? 'systemAdmin' : role)}</span></span>
                   </div>
                 </div>
                 <label className="btn btn-secondary" style={{ cursor: 'pointer', flexShrink: 0 }}>
-                  {uploadingPhoto ? 'Uploading…' : 'Change photo'}
+                  {uploadingPhoto ? t('uploading') : t('changePhoto')}
                   <input
                     type="file" accept="image/*" hidden disabled={uploadingPhoto}
-                    aria-label="Change profile photo"
+                    aria-label={t('changeProfilePhoto')}
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
                       if (!f) return;
@@ -300,7 +301,7 @@ export default function SettingsPage() {
                         await refreshProfile();
                         show(t('profileUpdated'));
                       } catch (err: any) {
-                        show(err.message || 'Failed', 'error');
+                        show(t('failed'), 'error');
                       } finally {
                         setUploadingPhoto(false);
                       }
@@ -319,11 +320,11 @@ export default function SettingsPage() {
                   <label className="form-label" htmlFor="set-location">{t('location')}</label>
                   <input id="set-location" className="form-input" value={locationVal}
                     onChange={e => { setLocationVal(e.target.value); dirtyProfile(); }}
-                    placeholder="e.g. Kigali, Rwanda" autoComplete="address-level2" />
+                    placeholder={t('locationPlaceholder')} autoComplete="address-level2" />
                 </div>
                 <div className="tv-settings__actions">
                   <button type="submit" className="btn btn-primary" disabled={profileState === 'saving'}>
-                    {profileState === 'saving' ? 'Saving…' : t('saveChanges')}
+                    {profileState === 'saving' ? t('saving') : t('saveChanges')}
                   </button>
                   {saveStateLabel(profileState)}
                 </div>
@@ -331,12 +332,12 @@ export default function SettingsPage() {
 
               <div className="tv-settings__group" style={{ marginTop: 8 }}>
                 <div className="tv-settings__row">
-                  <div className="tv-settings__row-text"><strong>Member since</strong></div>
-                  <span>{new Date(userProfile.createdAt).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                  <div className="tv-settings__row-text"><strong>{t('memberSince')}</strong></div>
+                  <span>{formatDate(userProfile.createdAt, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                 </div>
                 <div className="tv-settings__row">
-                  <div className="tv-settings__row-text"><strong>Account ID</strong></div>
-                  <span style={{ fontFamily: 'monospace', fontSize: '.85rem', wordBreak: 'break-all', textAlign: 'right' }}>{userProfile.id}</span>
+                  <div className="tv-settings__row-text"><strong>{t('accountId')}</strong></div>
+                  <span style={{ fontFamily: 'monospace', fontSize: '0.8125rem', wordBreak: 'break-all', textAlign: 'right' }}>{userProfile.id}</span>
                 </div>
               </div>
             </>
@@ -344,20 +345,18 @@ export default function SettingsPage() {
 
           {section === 'notifications' && (
             <>
-              <p className="tv-settings__detail-sub">
-                Choose what TerraViser tells you about. Preferences are saved on your account.
-              </p>
-              {switchRow('messages', 'Messages', 'New messages about a property.')}
-              {switchRow('payments', isOwner ? 'Rent payments' : 'Payment updates',
-                isOwner ? 'Payment proof submitted or rent due.' : 'Your payment proof verified or rejected.')}
-              {switchRow('maintenance', isRenter ? 'Repair updates' : 'Maintenance',
-                isRenter ? 'Status changes on your repair requests.' : 'New or updated maintenance requests.')}
+              <p className="tv-settings__detail-sub">{t('notificationsSub')}</p>
+              {switchRow('messages', t('messages'), t('newMessagesHint'))}
+              {switchRow('payments', isOwner ? t('rentPayments') : t('paymentUpdates'),
+                isOwner ? t('ownerPaymentHint') : t('renterPaymentHint'))}
+              {switchRow('maintenance', isRenter ? t('repairUpdates') : t('maintenance'),
+                isRenter ? t('repairHint') : t('maintenanceHint'))}
               {(isOwner || isSystemAdmin) && switchRow('requests',
-                isOwner ? 'Booking requests' : 'Moderation queue',
-                isOwner ? 'A renter asks to reserve your property.' : 'Listings or payments waiting for review.')}
+                isOwner ? t('bookingRequests') : t('moderationQueue'),
+                isOwner ? t('bookingRequestsHint') : t('moderationHint'))}
               <div className="tv-settings__actions">
                 <button type="button" className="btn btn-primary" onClick={handleSavePrefs} disabled={prefsState === 'saving'}>
-                  {prefsState === 'saving' ? 'Saving…' : t('saveChanges')}
+                  {prefsState === 'saving' ? t('saving') : t('saveChanges')}
                 </button>
                 {saveStateLabel(prefsState)}
               </div>
@@ -366,7 +365,7 @@ export default function SettingsPage() {
 
           {section === 'language' && (
             <>
-              <p className="tv-settings__detail-sub">Language applies immediately; saving keeps it on your account for every device.</p>
+              <p className="tv-settings__detail-sub">{t('languageSub')}</p>
               <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
                 <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
                   <legend className="form-label" style={{ marginBottom: 8 }}>{t('language')}</legend>
@@ -381,21 +380,21 @@ export default function SettingsPage() {
                   </div>
                 </fieldset>
                 <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
-                  <legend className="form-label" style={{ marginBottom: 8 }}>Default currency</legend>
+                  <legend className="form-label" style={{ marginBottom: 8 }}>{t('defaultCurrency')}</legend>
                   <div className="tv-choice-row">
                     {(['USD', 'RWF'] as Currency[]).map(c => (
                       <button key={c} type="button" className="tv-choice"
                         aria-pressed={selectedCurrency === c}
                         onClick={() => { setSelectedCurrency(c); dirtyProfile(); }}>
-                        {c}<small>{c === 'USD' ? 'US Dollar' : 'Rwandan Franc'}</small>
+                        {c}<small>{c === 'USD' ? t('usDollar') : t('rwandanFranc')}</small>
                       </button>
                     ))}
                   </div>
-                  <p className="tv-field-help">Prices are shown in this currency where conversion applies.</p>
+                  <p className="tv-field-help">{t('currencyHelp')}</p>
                 </fieldset>
                 <div className="tv-settings__actions" style={{ marginTop: 0 }}>
                   <button type="submit" className="btn btn-primary" disabled={profileState === 'saving'}>
-                    {profileState === 'saving' ? 'Saving…' : t('saveChanges')}
+                    {profileState === 'saving' ? t('saving') : t('saveChanges')}
                   </button>
                   {saveStateLabel(profileState)}
                 </div>
@@ -405,11 +404,11 @@ export default function SettingsPage() {
 
           {section === 'security' && (
             <>
-              <p className="tv-settings__detail-sub">Change your password. You will stay signed in on this device.</p>
+              <p className="tv-settings__detail-sub">{t('securitySub')}</p>
               <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {pwdError && <div className="tv-auth__error" role="alert"><span>{pwdError}</span></div>}
                 <div className="form-group">
-                  <label className="form-label" htmlFor="set-current-pwd">Current password</label>
+                  <label className="form-label" htmlFor="set-current-pwd">{t('currentPassword')}</label>
                   <input id="set-current-pwd" className="form-input" type="password" value={currentPwd}
                     onChange={e => setCurrentPwd(e.target.value)} required placeholder="••••••••"
                     autoComplete="current-password" />
@@ -417,19 +416,19 @@ export default function SettingsPage() {
                 <div className="form-group">
                   <label className="form-label" htmlFor="set-new-pwd">{t('newPassword')}</label>
                   <input id="set-new-pwd" className="form-input" type="password" value={newPwd}
-                    onChange={e => setNewPwd(e.target.value)} required placeholder="Min. 6 characters"
+                    onChange={e => setNewPwd(e.target.value)} required placeholder={t('min6Placeholder')}
                     autoComplete="new-password" aria-describedby="set-pwd-help" />
-                  <p className="tv-field-help" id="set-pwd-help">At least 6 characters.</p>
+                  <p className="tv-field-help" id="set-pwd-help">{t('atLeast6')}</p>
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="set-confirm-pwd">{t('confirmPassword')}</label>
                   <input id="set-confirm-pwd" className="form-input" type="password" value={confirmPwd}
-                    onChange={e => setConfirmPwd(e.target.value)} required placeholder="Repeat password"
+                    onChange={e => setConfirmPwd(e.target.value)} required placeholder={t('repeatPassword')}
                     autoComplete="new-password" />
                 </div>
                 <div className="tv-settings__actions">
                   <button type="submit" className="btn btn-primary" disabled={pwdState === 'saving'}>
-                    {pwdState === 'saving' ? 'Updating…' : t('changePassword')}
+                    {pwdState === 'saving' ? t('updating') : t('changePassword')}
                   </button>
                   {saveStateLabel(pwdState)}
                 </div>
@@ -437,7 +436,7 @@ export default function SettingsPage() {
               <div className="tv-settings__group" style={{ marginTop: 8 }}>
                 <div className="tv-settings__row">
                   <div className="tv-settings__row-text">
-                    <strong>Signed in as</strong>
+                    <strong>{t('signedInAs')}</strong>
                     <span>{userProfile.email}</span>
                   </div>
                   <button type="button" className="btn btn-ghost" onClick={handleSignOut}>{t('signOut')}</button>
@@ -448,20 +447,20 @@ export default function SettingsPage() {
 
           {section === 'payments' && isRenter && (
             <>
-              <p className="tv-settings__detail-sub">Rent, payment proof and receipts for your home.</p>
+              <p className="tv-settings__detail-sub">{t('renterPaymentsSub')}</p>
               <div className="tv-settings__row">
                 <div className="tv-settings__row-text">
-                  <strong>Pay rent</strong>
-                  <span>See what is due, submit payment proof and keep your EBM receipt.</span>
+                  <strong>{t('payRent')}</strong>
+                  <span>{t('payRentHint')}</span>
                 </div>
-                <Link className="btn btn-primary" to="/my-rent?view=payments">Pay rent</Link>
+                <Link className="btn btn-primary" to="/my-rent?view=payments">{t('payRent')}</Link>
               </div>
               <div className="tv-settings__row">
                 <div className="tv-settings__row-text">
-                  <strong>Default currency</strong>
-                  <span>{selectedCurrency} — change it under Language &amp; currency.</span>
+                  <strong>{t('defaultCurrency')}</strong>
+                  <span>{t('currencyChangeHint', { currency: selectedCurrency })}</span>
                 </div>
-                <button type="button" className="btn btn-secondary" onClick={() => openSection('language')}>Change</button>
+                <button type="button" className="btn btn-secondary" onClick={() => openSection('language')}>{t('change')}</button>
               </div>
             </>
           )}
@@ -469,42 +468,42 @@ export default function SettingsPage() {
           {section === 'payments' && isOwner && (
             <>
               <p className="tv-settings__detail-sub">
-                Your public owner page and how rent money is tracked.
+                {t('ownerPaymentsSub')}
                 {typeof userProfile.platformFee === 'number'
-                  ? ` Your platform fee is ${userProfile.platformFee}%.`
+                  ? ` ${t('platformFeeNote', { fee: userProfile.platformFee })}`
                   : ''}
               </p>
               <form onSubmit={handleSaveOwner} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div className="tv-settings__row" style={{ paddingTop: 0 }}>
                   <div className="tv-settings__row-text">
-                    <strong>Public owner page</strong>
-                    <span>Renters can open your page and see your listed homes.</span>
+                    <strong>{t('publicOwnerPage')}</strong>
+                    <span>{t('publicOwnerPageHint')}</span>
                   </div>
                   <button type="button" role="switch" aria-checked={ownerEnabled}
-                    aria-label="Public owner page" className="tv-switch"
+                    aria-label={t('publicOwnerPage')} className="tv-switch"
                     onClick={() => { setOwnerEnabled(v => !v); setOwnerState('dirty'); }}>
                     <span className="tv-switch__track" aria-hidden="true" />
                   </button>
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="set-owner-name">Page name</label>
+                  <label className="form-label" htmlFor="set-owner-name">{t('pageName')}</label>
                   <input id="set-owner-name" className="form-input" value={ownerDisplayName}
                     onChange={e => { setOwnerDisplayName(e.target.value); setOwnerState('dirty'); }}
                     placeholder={userProfile.name} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="set-owner-slug">Page address</label>
+                  <label className="form-label" htmlFor="set-owner-slug">{t('pageAddress')}</label>
                   <input id="set-owner-slug" className="form-input" value={ownerSlug}
                     onChange={e => { setOwnerSlug(e.target.value); setOwnerState('dirty'); }}
-                    placeholder="your-name" autoComplete="off"
+                    placeholder={t('yourNameSlug')} autoComplete="off"
                     aria-describedby="set-owner-slug-help" />
                   <p className="tv-field-help" id="set-owner-slug-help">
-                    terraviser.com/p/{ownerSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') || 'your-name'}
+                    terraviser.com/p/{ownerSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') || t('yourNameSlug')}
                   </p>
                 </div>
                 <div className="tv-settings__actions">
                   <button type="submit" className="btn btn-primary" disabled={ownerState === 'saving'}>
-                    {ownerState === 'saving' ? 'Saving…' : t('saveChanges')}
+                    {ownerState === 'saving' ? t('saving') : t('saveChanges')}
                   </button>
                   {saveStateLabel(ownerState)}
                 </div>
@@ -512,10 +511,10 @@ export default function SettingsPage() {
               <div className="tv-settings__group" style={{ marginTop: 8 }}>
                 <div className="tv-settings__row">
                   <div className="tv-settings__row-text">
-                    <strong>Money · Rent roll</strong>
-                    <span>Verify payment proof, record payments, share EBM receipts.</span>
+                    <strong>{t('moneyRentRoll')}</strong>
+                    <span>{t('moneyRentRollHint')}</span>
                   </div>
-                  <Link className="btn btn-secondary" to="/dashboard?view=finance">Open</Link>
+                  <Link className="btn btn-secondary" to="/dashboard?view=finance">{t('open')}</Link>
                 </div>
               </div>
             </>
@@ -523,50 +522,45 @@ export default function SettingsPage() {
 
           {section === 'payments' && isSystemAdmin && (
             <>
-              <p className="tv-settings__detail-sub">
-                Platform-wide fees and defaults. These apply to every renter and owner.
-              </p>
+              <p className="tv-settings__detail-sub">{t('platformSub')}</p>
               <div className="tv-settings__row">
                 <div className="tv-settings__row-text">
-                  <strong>Platform settings</strong>
-                  <span>Service fee, default currency and default language.</span>
+                  <strong>{t('platformSettings')}</strong>
+                  <span>{t('platformSettingsHint')}</span>
                 </div>
-                <Link className="btn btn-primary" to="/system-admin?view=settings">Open</Link>
+                <Link className="btn btn-primary" to="/system-admin?view=settings">{t('open')}</Link>
               </div>
               <div className="tv-settings__row">
                 <div className="tv-settings__row-text">
-                  <strong>Payment reviews</strong>
-                  <span>Check rent payment proof waiting for review.</span>
+                  <strong>{t('paymentReviews')}</strong>
+                  <span>{t('paymentReviewsHint')}</span>
                 </div>
-                <Link className="btn btn-secondary" to="/system-admin?view=payments">Review</Link>
+                <Link className="btn btn-secondary" to="/system-admin?view=payments">{t('review')}</Link>
               </div>
             </>
           )}
 
           {section === 'danger' && (
             <>
-              <p className="tv-settings__detail-sub">Actions that end your session or your account.</p>
+              <p className="tv-settings__detail-sub">{t('dangerSub')}</p>
               <div className="tv-danger-zone">
                 <div className="tv-settings__row" style={{ paddingTop: 0 }}>
                   <div className="tv-settings__row-text">
-                    <strong>Sign out</strong>
-                    <span>Sign out of TerraViser on this device.</span>
+                    <strong>{t('signOut')}</strong>
+                    <span>{t('signOutDeviceHint')}</span>
                   </div>
                   <button type="button" className="btn btn-secondary" onClick={handleSignOut}>{t('signOut')}</button>
                 </div>
                 <div className="tv-settings__row" style={{ paddingBottom: 0 }}>
                   <div className="tv-settings__row-text">
-                    <strong>Delete account</strong>
-                    <span>
-                      Account deletion is handled by the TerraViser team so leases and
-                      payment records are closed correctly. Email us from {userProfile.email}.
-                    </span>
+                    <strong>{t('deleteAccount')}</strong>
+                    <span>{t('deleteAccountHint', { email: userProfile.email })}</span>
                   </div>
                   <a
                     className="btn btn-danger"
-                    href={`mailto:info@terraviser.com?subject=${encodeURIComponent('Delete my TerraViser account')}`}
+                    href={`mailto:info@terraviser.com?subject=${encodeURIComponent(t('deleteAccountSubject'))}`}
                   >
-                    Request deletion
+                    {t('requestDeletion')}
                   </a>
                 </div>
               </div>

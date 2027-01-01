@@ -1,20 +1,27 @@
 import React from 'react';
+import { useLang } from '../contexts/LanguageContext';
 
 /** Consistent loading / error / empty states (Phase 1 design system). */
-export const LoadingState: React.FC<{ label?: string }> = ({ label = 'Loading…' }) => (
+export const LoadingState: React.FC<{ label?: string }> = ({ label }) => {
+  const { t } = useLang();
+  return (
   <div className="tv-state" role="status" aria-live="polite">
     <div className="spinner" aria-hidden="true" />
-    <p>{label}</p>
+    <p>{label ?? t('loading')}</p>
   </div>
-);
+  );
+};
 
-export const ErrorState: React.FC<{ message: string; onRetry?: () => void }> = ({ message, onRetry }) => (
+export const ErrorState: React.FC<{ message: string; onRetry?: () => void }> = ({ message, onRetry }) => {
+  const { t } = useLang();
+  return (
   <div className="tv-state tv-state--error" role="alert">
-    <h3>Something went wrong</h3>
+    <h3>{t('somethingWentWrong')}</h3>
     <p>{message}</p>
-    {onRetry && <button type="button" className="btn btn-primary" onClick={onRetry}>Try again</button>}
+    {onRetry && <button type="button" className="btn btn-primary" onClick={onRetry}>{t('tryAgain')}</button>}
   </div>
-);
+  );
+};
 
 export const EmptyState: React.FC<{
   title: string; message?: string; actionLabel?: string; onAction?: () => void;

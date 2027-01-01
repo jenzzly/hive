@@ -25,7 +25,7 @@ export default function ForgotPassword() {
       await resetPassword(email);
       setMessage(t('resetEmailSent'));
     } catch (err: any) {
-      setError(err.message || 'Failed to send reset email.');
+      setError(t('resetEmailFailed'));
     } finally {
       setLoading(false);
     }
@@ -35,13 +35,11 @@ export default function ForgotPassword() {
     <div className="tv-auth">
       <section className="tv-auth__panel" aria-labelledby="forgot-heading">
         <h1 id="forgot-heading">{t('resetPassword')}</h1>
-        <p className="tv-auth__sub">
-          Enter the email for your TerraViser account and we will send you a reset link.
-        </p>
+        <p className="tv-auth__sub">{t('forgotSub')}</p>
 
         <div className="tv-auth__card">
           <h2>{t('forgotPassword')}</h2>
-          <p className="tv-auth__card-sub">We will email you a link to set a new password.</p>
+          <p className="tv-auth__card-sub">{t('forgotCardSub')}</p>
 
           {error && <div className="tv-auth__error" role="alert"><span>{error}</span></div>}
           {message && <div className="tv-auth__success" role="status"><span>{message}</span></div>}
@@ -63,7 +61,7 @@ export default function ForgotPassword() {
             </div>
             <button type="submit" className="btn btn-primary tv-auth__submit" disabled={loading}>
               {loading
-                ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: '#fff' }} aria-hidden="true" /> Sending…</>
+                ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: '#fff' }} aria-hidden="true" /> {t('sending')}</>
                 : t('sendResetLink')}
             </button>
           </form>

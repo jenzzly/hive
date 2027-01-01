@@ -307,7 +307,7 @@ export default function SuperAdminReportsPage() {
             </button>
           </div>
           {selectedOwnerId === 'all' && (
-            <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 4 }}>Select an owner to enable scheduling.</p>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>Select an owner to enable scheduling.</p>
           )}
         </div>
       </div>
@@ -323,10 +323,10 @@ export default function SuperAdminReportsPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 24 }}>
         {/* Projection Chart */}
         <div className="card" style={{ padding: 24 }}>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', marginBottom: 24 }}>Income Projection (6 Months)</h3>
+          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem', marginBottom: 24 }}>Income Projection (6 Months)</h3>
           
           {Math.max(...projection.map(p => p.gross)) === 0 ? (
-            <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface2)', borderRadius: 12, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface2)', borderRadius: 12, color: 'var(--text-muted)', fontSize: '0.875rem' }}>
               No active contracts found for this period.
             </div>
           ) : (
@@ -339,7 +339,7 @@ export default function SuperAdminReportsPage() {
                       <div style={{ width: '100%', height: `${(m.gross / maxGross) * 100}%`, background: 'var(--teal)', opacity: 0.15, borderRadius: '4px 4px 0 0' }} />
                       <div style={{ position: 'absolute', width: '100%', height: `${(m.net / maxGross) * 100}%`, background: 'var(--teal-dark)', borderRadius: '4px 4px 0 0' }} />
                     </div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textAlign: 'center' }}>{m.label.split(' ')[0]}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center' }}>{m.label.split(' ')[0]}</div>
                   </div>
                 );
               })}
@@ -360,9 +360,9 @@ export default function SuperAdminReportsPage() {
 
         {/* Property Breakdown */}
         <div className="card" style={{ padding: 24 }}>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', marginBottom: 20 }}>Property Breakdown</h3>
+          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem', marginBottom: 20 }}>Property Breakdown</h3>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
               <thead>
                 <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border)' }}>
                   <th style={{ padding: '10px 0' }}>Property</th>
@@ -380,16 +380,16 @@ export default function SuperAdminReportsPage() {
                     <tr key={p.id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '12px 0' }}>
                         <div style={{ fontWeight: 500 }}>{p.title}</div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{p.location}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{p.location}</div>
                       </td>
                       <td>
-                        <span className={`badge ${p.status === 'occupied' ? 'badge-blue' : 'badge-green'}`} style={{ fontSize: '0.65rem' }}>
+                        <span className={`badge ${p.status === 'occupied' ? 'badge-blue' : 'badge-green'}`} style={{ fontSize: '0.75rem' }}>
                           {p.status}
                         </span>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: 600 }}>
                         <div title="Total Verified Paid">{formatCurrency(totalPaid, p.currency || defaultCurrency)}</div>
-                        {lastPayment && <div style={{ fontSize: '0.65rem', color: 'var(--teal)', fontWeight: 400 }}>Last: {lastPayment.month}</div>}
+                        {lastPayment && <div style={{ fontSize: '0.75rem', color: 'var(--teal)', fontWeight: 400 }}>Last: {lastPayment.month}</div>}
                       </td>
                     </tr>
                   );
@@ -407,10 +407,10 @@ function KpiCard({ label, value, sub, color, icon }: any) {
   return (
     <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>{label}</span>
+        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>{label}</span>
         {icon}
       </div>
-      <div style={{ fontSize: '1.6rem', fontWeight: 700, color }}>{value}</div>
+      <div style={{ fontSize: '1.125rem', fontWeight: 700, color }}>{value}</div>
       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sub}</div>
     </div>
   );
@@ -420,7 +420,7 @@ function LegendDot({ color, label }: any) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <div style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
-      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{label}</span>
+      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{label}</span>
     </div>
   );
 }

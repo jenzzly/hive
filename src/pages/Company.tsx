@@ -10,7 +10,7 @@ const S: Record<string, React.CSSProperties> = {
     overflow: 'hidden',
   },
   heroTitle: {
-    fontSize: '3.5rem',
+    fontSize: '2.25rem',
     fontWeight: 800,
     marginBottom: 16,
     letterSpacing: '-1.5px',
@@ -18,7 +18,7 @@ const S: Record<string, React.CSSProperties> = {
     margin: '0 auto 16px',
   },
   heroSub: {
-    fontSize: '1.25rem',
+    fontSize: '1rem',
     opacity: 0.9,
     maxWidth: 700,
     margin: '0 auto',
@@ -51,11 +51,11 @@ const S: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '1.5rem',
+    fontSize: '1.125rem',
     marginBottom: 20,
   },
   tag: {
-    fontSize: '0.8rem',
+    fontSize: '0.8125rem',
     fontWeight: 700,
     textTransform: 'uppercase',
     letterSpacing: '1px',
@@ -87,11 +87,11 @@ export default function Company() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 60, alignItems: 'center' }}>
           <div>
             <span style={S.tag}>About Us</span>
-            <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: 24, letterSpacing: '-0.5px' }}>Redefining the rental experience.</h2>
-            <p style={{ fontSize: '1.1rem', color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: 20 }}>
+            <h2 style={{ fontSize: '1.625rem', fontWeight: 800, marginBottom: 24, letterSpacing: '-0.5px' }}>Redefining the rental experience.</h2>
+            <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: 20 }}>
               Founded in Kigali, TerraViser was born from a simple observation: the rental market in Rwanda needed more transparency, digitalization, and trust.
             </p>
-            <p style={{ fontSize: '1.1rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+            <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
               We bridge the gap between properties and people by providing a managed ecosystem where contracts are digital, payments are verified, and communication is seamless. Our goal is to make renting a property as professional and stress-free as it should be.
             </p>
           </div>
@@ -110,7 +110,7 @@ export default function Company() {
         <div style={{ maxWidth: 1100, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 60 }}>
             <span style={S.tag}>How We Work</span>
-            <h2 style={{ fontSize: '2.5rem', fontWeight: 800, letterSpacing: '-0.5px' }}>A Managed Ecosystem</h2>
+            <h2 style={{ fontSize: '1.625rem', fontWeight: 800, letterSpacing: '-0.5px' }}>A Managed Ecosystem</h2>
           </div>
           <div style={S.grid}>
             <div style={S.card}>
@@ -137,7 +137,7 @@ export default function Company() {
         <div style={S.grid}>
           <div style={{ padding: 40, borderRadius: 20, background: 'var(--blue-900)', color: '#fff' }}>
             <span style={{ ...S.tag, color: 'var(--blue-300)' }}>Careers</span>
-            <h3 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: 16 }}>Join the Mission</h3>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: 16 }}>Join the Mission</h3>
             <p style={{ opacity: 0.8, marginBottom: 24, lineHeight: 1.6 }}>
               We are looking for passionate individuals in technology, real estate, and customer success to help us build the future of living in Rwanda.
             </p>
@@ -145,7 +145,7 @@ export default function Company() {
           </div>
           <div style={{ padding: 40, borderRadius: 20, background: '#fff', border: '1px solid var(--border)' }}>
             <span style={S.tag}>Partnership</span>
-            <h3 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: 16 }}>Partner with Us</h3>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: 16 }}>Partner with Us</h3>
             <p style={{ color: 'var(--text-secondary)', marginBottom: 24, lineHeight: 1.6 }}>
               Are you a developer, legal firm, or hardware provider? We collaborate with industry leaders to expand our ecosystem and value.
             </p>

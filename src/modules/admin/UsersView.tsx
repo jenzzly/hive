@@ -3,6 +3,7 @@ import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { normalizeUserRole, ROLE_LABELS, type User } from '../../types';
 import { LoadingState, ErrorState, EmptyState } from '../../components/StateViews';
+import { useLang } from '../../contexts/LanguageContext';
 
 /**
  * Admin user list (bounded, searchable). "Manage" expands real account
@@ -11,6 +12,7 @@ import { LoadingState, ErrorState, EmptyState } from '../../components/StateView
  * version downloaded every user and its Manage button did nothing.
  */
 export const AdminUsersView: React.FC = () => {
+  const { t } = useLang();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export const AdminUsersView: React.FC = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <LoadingState label="Loading users…" />;
+  if (loading) return <LoadingState label={t('loadingUsers')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
   const q = search.toLowerCase();

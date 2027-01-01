@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
+import { useLang } from '../../contexts/LanguageContext';
 import { currentMonthKey } from '../../services/rentRollService';
 
 /**
@@ -17,6 +18,7 @@ import { currentMonthKey } from '../../services/rentRollService';
  */
 export const PaymentsView: React.FC = () => {
   const { userProfile } = useAuth();
+  const { t, language, formatDate, formatNumber } = useLang();
   const { show, ToastContainer } = useToast();
   const [payments, setPayments] = useState<RentPayment[]>([]);
   const [contract, setContract] = useState<Contract | null>(null);
@@ -47,23 +49,23 @@ export const PaymentsView: React.FC = () => {
       if (active) { setAmount(String(active.rentAmount)); setCurrency(active.currency); }
     } catch (err) {
       console.error(err);
-      setError('Your payments could not be loaded.');
+      setError(t('paymentsLoadError'));
     } finally { setLoading(false); }
-  }, [userProfile?.id]);
+  }, [userProfile?.id, t]);
 
   useEffect(() => { load(); }, [load]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userProfile || submitting) return;
-    if (!amount || Number(amount) <= 0) { show('Enter the amount you paid.', 'error'); return; }
+    if (!amount || Number(amount) <= 0) { show(t('enterAmountPaid'), 'error'); return; }
     const propertyId = contract?.propertyId || property?.id || '';
     const ownerId = contract?.ownerId || property?.ownerId || '';
     if (!propertyId || !ownerId) {
-      show('No active lease found, so there is no owner to pay yet.', 'error');
+      show(t('noLeaseToPay'), 'error');
       return;
     }
-    if (!proofFile) { show('Attach proof of payment (screenshot, receipt or bank slip).', 'error'); return; }
+    if (!proofFile) { show(t('attachProof'), 'error'); return; }
     setSubmitting(true);
     try {
       const proofUrl = await uploadContent(proofFile, 'payments');
@@ -81,15 +83,15 @@ export const PaymentsView: React.FC = () => {
         notes,
         status: 'pending',
       });
-      show('Payment submitted. Your owner will verify it.');
+      show(t('paymentSubmitted'));
       setShowForm(false); setProofFile(null); setNotes('');
       await load();
     } catch (err) {
-      show(err instanceof Error && err.message ? err.message : 'Failed to submit payment.', 'error');
+      show(t('failedSubmitPayment'), 'error');
     } finally { setSubmitting(false); }
   };
 
-  if (loading) return <LoadingState label="Loading payments…" />;
+  if (loading) return <LoadingState label={t('loadingPayments')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
   const pending = payments.filter(p => p.status === 'pending').length;
@@ -107,80 +109,82 @@ export const PaymentsView: React.FC = () => {
       <ToastContainer />
       <div className="tv-stat-grid">
         <StatCard
-          label="Monthly rent"
-          value={contract ? formatCurrency(contract.rentAmount, contract.currency) : '—'}
-          hint={contract ? `Lease ends ${contract.endDate}` : 'No active contract on file'}
+          label={t('monthlyRent')}
+          value={contract ? formatCurrency(contract.rentAmount, contract.currency, language) : '—'}
+          hint={contract ? t('leaseEnds', { date: formatDate(contract.endDate) }) : t('noActiveContract')}
         />
         <StatCard
-          label="Latest payment"
-          value={latest ? formatCurrency(latest.amount, latest.currency) : '—'}
-          hint={latest ? `${latest.month} · ${latest.status}` : 'Nothing submitted yet'}
+          label={t('latestPayment')}
+          value={latest ? formatCurrency(latest.amount, latest.currency, language) : '—'}
+          hint={latest ? `${latest.month} · ${latest.status}` : t('nothingSubmittedYet')}
         />
-        <StatCard label="Balance this month"
-          value={contract ? formatCurrency(balance, contract.currency) : '—'}
+        <StatCard label={t('balanceThisMonth')}
+          value={contract ? formatCurrency(balance, contract.currency, language) : '—'}
           hint={contract
-            ? `Due by ${dueLabel}${pendingThisMonth > 0 ? ` · ${formatCurrency(pendingThisMonth, contract.currency)} proof pending` : ''}`
-            : 'No active contract on file'} />
-        <StatCard label="Awaiting verification" value={String(pending)} />
+            ? (pendingThisMonth > 0
+              ? t('dueByPending', { date: dueLabel, amount: formatCurrency(pendingThisMonth, contract.currency, language) })
+              : t('dueBy', { date: dueLabel }))
+            : t('noActiveContract')} />
+        <StatCard label={t('awaitingVerification')} value={formatNumber(pending)} />
       </div>
 
       <div className="tv-actions">
         <button type="button" className="btn btn-primary" onClick={() => setShowForm(s => !s)}>
-          {showForm ? 'Cancel' : 'Submit rent payment'}
+          {showForm ? t('cancel') : t('submitRentPayment')}
         </button>
       </div>
 
       {showForm && (
         <form className="tv-card" onSubmit={submit} style={{ display: 'grid', gap: 16, maxWidth: 640 }}>
-          <h2>Submit proof of payment</h2>
-          <label>Month paying for *
+          <h2>{t('submitProofOfPayment')}</h2>
+          <label>{t('monthPayingFor')}
             <input className="form-input" type="month" required value={month} onChange={e => setMonth(e.target.value)} />
           </label>
-          <label>Amount paid *
+          <label>{t('amountPaid')}
             <input className="form-input" type="number" inputMode="decimal" min="1" step="any" required value={amount} onChange={e => setAmount(e.target.value)} />
           </label>
-          <label>Currency
+          <label>{t('currency')}
             <select className="form-input" value={currency} onChange={e => setCurrency(e.target.value as Currency)}>
               <option value="RWF">RWF</option>
               <option value="USD">USD</option>
             </select>
           </label>
-          <label>Notes (optional)
-            <input className="form-input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Transfer ref, bank, etc." />
+          <label>{t('notesOptional')}
+            <input className="form-input" value={notes} onChange={e => setNotes(e.target.value)} placeholder={t('notesPlaceholder')} />
           </label>
-          <label>Proof of payment *
+          <label>{t('proofOfPaymentRequired')}
             <input className="tv-file-input" type="file" accept="image/*,.pdf" required aria-describedby="proof-help" onChange={e => setProofFile(e.target.files?.[0] ?? null)} />
           </label>
-          <p id="proof-help" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Photo or PDF of your MoMo, bank or cash receipt. On your phone you can take a photo or choose from gallery/files.{proofFile ? ` Selected: ${proofFile.name}` : ''}</p>
+          <p id="proof-help" style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{t('proofHelp')}{proofFile ? t('selectedFile', { name: proofFile.name }) : ''}</p>
           <button type="submit" className="btn btn-primary" disabled={submitting} style={{ minHeight: 44 }}>
-            {submitting ? 'Uploading…' : 'Submit payment'}
+            {submitting ? t('uploading') : t('submitPayment')}
           </button>
         </form>
       )}
 
       {payments.length === 0 ? (
-        <EmptyState title="No payments yet" message="Submit your first rent payment proof above." />
+        <EmptyState title={t('noPaymentsYetTitle')} message={t('submitFirstProof')} />
       ) : (
         <div className="tv-card tv-payments-history">
-          <h2 style={{ marginBottom: 12 }}>Payment history</h2>
+          <h2 style={{ marginBottom: 12 }}>{t('paymentHistory')}</h2>
           <table className="tv-payments-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead><tr><th>Month</th><th>Amount</th><th>Status</th><th>Receipts</th></tr></thead>
+            <thead><tr><th>{t('month')}</th><th>{t('amount')}</th><th>{t('status')}</th><th>{t('receipts')}</th></tr></thead>
             <tbody>
               {payments.map(pay => (
                 <tr key={pay.id}>
                   <td style={{ padding: '12px 8px' }}><strong>{pay.month}</strong></td>
-                  <td style={{ padding: '12px 8px' }}>{formatCurrency(pay.amount, pay.currency)}</td>
+                  <td style={{ padding: '12px 8px' }}>{formatCurrency(pay.amount, pay.currency, language)}</td>
                   <td style={{ padding: '12px 8px' }}>
                     <span className={`rr-pill rr-pill--${pay.status === 'verified' ? 'paid' : pay.status === 'pending' ? 'pending-proof' : 'overdue'}`}>
-                      {pay.status === 'pending' ? 'Proof pending' : pay.status}
+                      {pay.status === 'pending' ? t('proofPending') : pay.status === 'verified' ? t('verified') : pay.status === 'rejected' ? t('rejected') : pay.status}
                     </span>
                     {pay.status === 'rejected' && pay.rejectReason && (
-                      <div className="rr-note">Reason: {pay.rejectReason}</div>
+                      <div className="rr-note">{t('reasonLabel', { reason: pay.rejectReason })}</div>
                     )}
                   </td>
                   <td style={{ padding: '12px 8px' }}>
-                    {pay.proofUrl && <a href={pay.proofUrl} target="_blank" rel="noreferrer" style={{ marginRight: 12 }}>Proof</a>}
-                    {pay.ebmUrl && <a href={pay.ebmUrl} target="_blank" rel="noreferrer">EBM receipt</a>}
+                    {pay.proofUrl && <a href={pay.proofUrl} target="_blank" rel="noreferrer" style={{ marginRight: 12 }}>{t('proof')}</a>}
+                    {pay.ebmUrl && <a href={pay.ebmUrl} target="_blank" rel="noreferrer">{t('ebmReceipt')}</a>}
                     {!pay.proofUrl && !pay.ebmUrl && '—'}
                   </td>
                 </tr>

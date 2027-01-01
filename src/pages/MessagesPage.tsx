@@ -12,6 +12,7 @@ import { useToast } from '../hooks/useToast';
 import { ArchiveIcon, ChevronLeftIcon, MessagesIcon, SendIcon, TrashIcon } from '../components/Icons';
 import type { Conversation, Message } from '../types';
 import { ErrorState } from '../components/StateViews';
+import { useLang, type Translate } from '../contexts/LanguageContext';
 
 type Inbox = 'active' | 'archived';
 type Msg = Message & { deleted?: boolean };
@@ -26,34 +27,35 @@ type Msg = Message & { deleted?: boolean };
  * Deep link: /messages?c=<conversationId> opens that thread.
  */
 
-function dayLabel(iso: string): string {
+function dayLabel(iso: string, t: Translate, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const today = new Date(); const yesterday = new Date(Date.now() - 86400000);
-  if (d.toDateString() === today.toDateString()) return 'Today';
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  if (d.toDateString() === today.toDateString()) return t('today');
+  if (d.toDateString() === yesterday.toDateString()) return t('yesterday');
+  return d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-function listTime(iso: string): string {
+function listTime(iso: string, t: Translate, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const today = new Date();
   if (d.toDateString() === today.toDateString())
-    return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    return d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
   const yesterday = new Date(Date.now() - 86400000);
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (d.toDateString() === yesterday.toDateString()) return t('yesterday');
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
 
-function clockTime(iso: string): string {
+function clockTime(iso: string, locale: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? ''
-    : d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    : d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
 }
 
 export default function MessagesPage() {
   const { userProfile } = useAuth();
+  const { t, locale } = useLang();
   const { show, ToastContainer } = useToast();
   const [params, setParams] = useSearchParams();
 
@@ -88,7 +90,7 @@ export default function MessagesPage() {
     // as an error state with retry instead of a spinner that never ends.
     const onErr = () => {
       setLoading(false);
-      setLoadError('Your conversations could not be loaded. Check your connection and try again.');
+      setLoadError(t('conversationsLoadError'));
     };
     const u1 = subscribeToConversations(userProfile.id, role, c => { setConversations(c); setLoading(false); }, false, onErr);
     const u2 = subscribeToConversations(userProfile.id, role, setArchivedConvs, true, onErr);
@@ -106,10 +108,10 @@ export default function MessagesPage() {
     unsubMsgsRef.current = subscribeToMessages(
       conv.id,
       msgs => { setMessages(msgs); setMessagesLoading(false); },
-      () => { setMessagesLoading(false); show('This conversation could not be loaded.', 'error'); },
+      () => { setMessagesLoading(false); show(t('conversationLoadError'), 'error'); },
     );
     markConversationRead(conv.id, role);
-  }, [role, setParams]);
+  }, [role, setParams, show, t]);
 
   // Deep link / back-button: ?c= selects the thread once lists load.
   const deepLinkId = params.get('c');
@@ -172,7 +174,7 @@ export default function MessagesPage() {
       if (textareaRef.current) textareaRef.current.style.height = 'auto';
       textareaRef.current?.focus();
     } catch (err) {
-      show(err instanceof Error ? err.message : 'Failed to send', 'error');
+      show(t('failedToSend'), 'error');
     } finally {
       setSending(false);
     }
@@ -181,23 +183,23 @@ export default function MessagesPage() {
   const handleArchive = async (conv: Conversation) => {
     await archiveConversation(conv.id, role);
     if (activeConv?.id === conv.id) closeThread();
-    show('Conversation archived.');
+    show(t('conversationArchivedToast'));
   };
   const handleUnarchive = async (conv: Conversation) => {
     await unarchiveConversation(conv.id, role);
-    show('Conversation restored to inbox.');
+    show(t('conversationRestored'));
   };
   const handleDeleteConversation = async (conv: Conversation) => {
-    if (!confirm('Permanently delete this entire conversation for both parties?')) return;
+    if (!confirm(t('deleteConversationConfirm'))) return;
     try {
       await deleteConversation(conv.id);
       if (activeConv?.id === conv.id) closeThread();
-      show('Conversation deleted.');
-    } catch { show('Failed to delete.', 'error'); }
+      show(t('conversationDeleted'));
+    } catch { show(t('failedToDelete'), 'error'); }
   };
   const handleDeleteMessage = async (msgId: string) => {
-    if (!confirm('Delete this message? This cannot be undone.')) return;
-    try { await deleteMessage(msgId); } catch { show('Failed to delete message.', 'error'); }
+    if (!confirm(t('deleteMessageConfirm'))) return;
+    try { await deleteMessage(msgId); } catch { show(t('failedDeleteMessage'), 'error'); }
   };
 
   const displayConvs = useMemo(() => {
@@ -215,38 +217,38 @@ export default function MessagesPage() {
 
   const otherLabel = otherUser.name
     || (role === 'owner' ? activeConv?.tenantName : activeConv?.ownerName)
-    || (role === 'owner' ? 'Renter' : 'Owner');
+    || (role === 'owner' ? t('renter') : t('owner'));
 
   return (
     <div className={`tv-msg${activeConv ? ' has-thread' : ''}`}>
       <ToastContainer />
 
       {/* ── Conversation list ─────────────────────────────────────── */}
-      <section className="tv-msg__list" aria-label="Conversations">
+      <section className="tv-msg__list" aria-label={t('conversations')}>
         <div className="tv-msg__list-head">
           <h2>
-            Messages
-            {totalUnread > 0 && <span className="tv-shell__badge" aria-label={`${totalUnread} unread`}>{totalUnread}</span>}
+            {t('messages')}
+            {totalUnread > 0 && <span className="tv-shell__badge" aria-label={t('unreadCount', { count: totalUnread })}>{totalUnread}</span>}
           </h2>
-          <div className="tv-msg__segmented" role="tablist" aria-label="Inbox">
+          <div className="tv-msg__segmented" role="tablist" aria-label={t('inbox')}>
             {(['active', 'archived'] as Inbox[]).map(tab => (
               <button key={tab} type="button" role="tab" aria-selected={inbox === tab}
                 className={inbox === tab ? 'is-active' : ''}
                 onClick={() => setInbox(tab)}>
-                {tab === 'active' ? 'Inbox' : `Archived${archivedConvs.length ? ` (${archivedConvs.length})` : ''}`}
+                {tab === 'active' ? t('inbox') : `${t('archived')}${archivedConvs.length ? ` (${archivedConvs.length})` : ''}`}
               </button>
             ))}
           </div>
           <label className="tv-msg__search">
-            <span className="tv-visually-hidden">Search conversations</span>
+            <span className="tv-visually-hidden">{t('searchConversations')}</span>
             <input type="search" value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search property or message" autoComplete="off" />
+              placeholder={t('searchPropertyOrMessage')} autoComplete="off" />
           </label>
         </div>
 
         <div className="tv-msg__rows" role="list">
           {loading ? (
-            <div className="loading-center" role="status" aria-label="Loading conversations">
+            <div className="loading-center" role="status" aria-label={t('loadingConversations')}>
               <div className="spinner" aria-hidden="true" />
             </div>
           ) : loadError ? (
@@ -254,20 +256,20 @@ export default function MessagesPage() {
           ) : displayConvs.length === 0 ? (
             <div className="tv-msg__empty">
               <MessagesIcon size={36} />
-              <h3>{query ? 'No matches' : inbox === 'active' ? 'No conversations yet' : 'Nothing archived'}</h3>
+              <h3>{query ? t('noMatches') : inbox === 'active' ? t('noConversationsYet') : t('nothingArchived')}</h3>
               <p>
                 {query
-                  ? 'Try a different property name.'
+                  ? t('tryDifferentProperty')
                   : inbox === 'active'
                     ? role === 'owner'
-                      ? 'When a renter asks about your property, the conversation appears here.'
-                      : 'Find a home you like and message the owner to start.'
-                    : 'Archived conversations will appear here.'}
+                      ? t('ownerNoConv')
+                      : t('renterNoConv')
+                    : t('archivedHere')}
               </p>
               {!query && inbox === 'active' && (
                 role === 'owner'
-                  ? <Link className="btn btn-primary" to="/dashboard?view=inventory">View my properties</Link>
-                  : <Link className="btn btn-primary" to="/">Browse homes</Link>
+                  ? <Link className="btn btn-primary" to="/dashboard?view=inventory">{t('viewMyProperties')}</Link>
+                  : <Link className="btn btn-primary" to="/">{t('browseHomes')}</Link>
               )}
             </div>
           ) : displayConvs.map(conv => {
@@ -288,7 +290,7 @@ export default function MessagesPage() {
                 <button type="button"
                   className={`tv-msg__row${isActive ? ' is-active' : ''}${unread > 0 ? ' is-unread' : ''}`}
                   aria-current={isActive ? 'true' : undefined}
-                  aria-label={`${conv.propertyTitle}${unread > 0 ? `, ${unread} unread` : ''}. ${conv.lastMessage || 'No preview yet'}`}
+                  aria-label={`${conv.propertyTitle}${unread > 0 ? `, ${t('unreadCount', { count: unread })}` : ''}. ${conv.lastMessage || t('noPreviewYet')}`}
                   onClick={() => openConversation(conv)}>
                   <span className="tv-msg__avatar" aria-hidden="true">
                     {conv.propertyTitle?.[0]?.toUpperCase() || '?'}
@@ -297,28 +299,28 @@ export default function MessagesPage() {
                     <span className="tv-msg__row-top">
                       <strong>{conv.propertyTitle}</strong>
                       <time dateTime={conv.lastMessageAt || conv.createdAt}>
-                        {listTime(conv.lastMessageAt || conv.createdAt)}
+                        {listTime(conv.lastMessageAt || conv.createdAt, t, locale)}
                       </time>
                     </span>
                     <span className="tv-msg__row-preview">
                       {unread > 0 && <span className="tv-msg__dot" aria-hidden="true" />}
                       <span>{(role === 'owner' ? conv.tenantName : conv.ownerName)
                         ? `${role === 'owner' ? conv.tenantName : conv.ownerName} · `
-                        : ''}{conv.lastMessage || 'No preview yet'}</span>
+                        : ''}{conv.lastMessage || t('noPreviewYet')}</span>
                       {unread > 0 && <span className="tv-shell__badge">{unread}</span>}
                     </span>
                   </span>
                 </button>
                 <span className="tv-msg__row-actions">
                   {inbox === 'active' ? (
-                    <button type="button" aria-label={`Archive conversation about ${conv.propertyTitle}`}
+                    <button type="button" aria-label={t('archiveConvAbout', { title: conv.propertyTitle })}
                       onClick={() => handleArchive(conv)}><ArchiveIcon size={16} /></button>
                   ) : (
-                    <button type="button" aria-label={`Restore conversation about ${conv.propertyTitle}`}
+                    <button type="button" aria-label={t('restoreConvAbout', { title: conv.propertyTitle })}
                       onClick={() => handleUnarchive(conv)}><ArchiveIcon size={16} /></button>
                   )}
                   <button type="button" className="is-danger"
-                    aria-label={`Delete conversation about ${conv.propertyTitle}`}
+                    aria-label={t('deleteConvAbout', { title: conv.propertyTitle })}
                     onClick={() => handleDeleteConversation(conv)}><TrashIcon size={16} /></button>
                 </span>
               </div>
@@ -328,76 +330,76 @@ export default function MessagesPage() {
       </section>
 
       {/* ── Thread ────────────────────────────────────────────────── */}
-      <section className="tv-msg__thread" aria-label={activeConv ? `Conversation about ${activeConv.propertyTitle}` : 'Conversation'}>
+      <section className="tv-msg__thread" aria-label={activeConv ? t('conversationAbout', { title: activeConv.propertyTitle }) : t('conversation')}>
         {!activeConv ? (
           <div className="tv-msg__empty tv-msg__empty--thread">
             <MessagesIcon size={40} />
-            <h3>Select a conversation</h3>
-            <p>Choose a property on the left to read and reply.</p>
+            <h3>{t('selectConversation')}</h3>
+            <p>{t('selectConversationSub')}</p>
           </div>
         ) : (
           <>
             <header className="tv-msg__thread-head">
               <button type="button" className="tv-msg__back" onClick={closeThread}
-                aria-label="Back to conversations">
-                <ChevronLeftIcon size={22} /><span>Messages</span>
+                aria-label={t('backToConversations')}>
+                <ChevronLeftIcon size={22} /><span>{t('messages')}</span>
               </button>
               <span className="tv-msg__avatar" aria-hidden="true">
                 {activeConv.propertyTitle?.[0]?.toUpperCase() || '?'}
               </span>
               <span className="tv-msg__thread-title">
                 <Link to={`/property/${activeConv.propertyId}`}>{activeConv.propertyTitle}</Link>
-                <small>{otherLabel} · about this property</small>
+                <small>{t('aboutThisProperty', { name: otherLabel })}</small>
               </span>
               {inbox === 'active' ? (
                 <button type="button" className="tv-msg__head-action"
-                  aria-label="Archive conversation" onClick={() => handleArchive(activeConv)}>
-                  <ArchiveIcon size={16} /><span>Archive</span>
+                  aria-label={t('archiveConversation')} onClick={() => handleArchive(activeConv)}>
+                  <ArchiveIcon size={16} /><span>{t('archive')}</span>
                 </button>
               ) : (
                 <button type="button" className="tv-msg__head-action"
-                  aria-label="Restore conversation" onClick={() => handleUnarchive(activeConv)}>
-                  <ArchiveIcon size={16} /><span>Restore</span>
+                  aria-label={t('restoreConversation')} onClick={() => handleUnarchive(activeConv)}>
+                  <ArchiveIcon size={16} /><span>{t('restore')}</span>
                 </button>
               )}
             </header>
 
             <div className="tv-msg__scroll" ref={scrollRef} role="log"
-              aria-live="polite" aria-label="Message history">
+              aria-live="polite" aria-label={t('messageHistory')}>
               {messagesLoading && messages.length === 0 && (
-                <div className="tv-msg__empty" role="status"><h3>Loading messages…</h3></div>
+                <div className="tv-msg__empty" role="status"><h3>{t('loadingMessages')}</h3></div>
               )}
               {!messagesLoading && messages.length === 0 && (
                 <div className="tv-msg__empty">
-                  <h3>No messages yet</h3>
-                  <p>Say hello and ask about viewing, rent, or move-in dates.</p>
+                  <h3>{t('noMessagesYet')}</h3>
+                  <p>{t('noMessagesSub')}</p>
                 </div>
               )}
               {messages.map((msg, idx) => {
                 const mine = msg.senderId === userProfile.id;
                 const prev = messages[idx - 1];
                 const next = messages[idx + 1];
-                const newDay = !prev || dayLabel(prev.createdAt) !== dayLabel(msg.createdAt);
+                const newDay = !prev || dayLabel(prev.createdAt, t, locale) !== dayLabel(msg.createdAt, t, locale);
                 const groupStart = newDay || !prev || prev.senderId !== msg.senderId;
                 const groupEnd = !next || next.senderId !== msg.senderId
-                  || dayLabel(next.createdAt) !== dayLabel(msg.createdAt);
+                  || dayLabel(next.createdAt, t, locale) !== dayLabel(msg.createdAt, t, locale);
                 return (
                   <div key={msg.id}>
                     {newDay && (
-                      <p className="tv-msg__day"><time dateTime={msg.createdAt}>{dayLabel(msg.createdAt)}</time></p>
+                      <p className="tv-msg__day"><time dateTime={msg.createdAt}>{dayLabel(msg.createdAt, t, locale)}</time></p>
                     )}
                     <div className={`tv-msg__bubble-row${mine ? ' is-mine' : ''}${groupStart ? ' is-group-start' : ''}`}>
                       <div className="tv-msg__bubble-wrap">
                         <p className="tv-msg__bubble"
-                          aria-label={`${mine ? 'You' : msg.senderName}, ${clockTime(msg.createdAt)}: ${msg.text}`}>
+                          aria-label={`${mine ? t('you') : msg.senderName}, ${clockTime(msg.createdAt, locale)}: ${msg.text}`}>
                           {msg.text}
                         </p>
                         {groupEnd && (
                           <span className="tv-msg__time">
-                            <time dateTime={msg.createdAt}>{clockTime(msg.createdAt)}</time>
+                            <time dateTime={msg.createdAt}>{clockTime(msg.createdAt, locale)}</time>
                             {mine && (
                               <button type="button" className="tv-msg__delete"
-                                aria-label="Delete this message"
+                                aria-label={t('deleteThisMessage')}
                                 onClick={() => handleDeleteMessage(msg.id)}>
                                 <TrashIcon size={13} />
                               </button>
@@ -413,15 +415,15 @@ export default function MessagesPage() {
 
             {inbox === 'archived' ? (
               <div className="tv-msg__archived-bar">
-                <p>This conversation is archived.</p>
+                <p>{t('conversationArchived')}</p>
                 <button type="button" className="btn btn-ghost" onClick={() => handleUnarchive(activeConv)}>
-                  Restore
+                  {t('restore')}
                 </button>
               </div>
             ) : (
               <form className="tv-msg__composer" onSubmit={handleSend}>
                 <label className="tv-visually-hidden" htmlFor="tv-msg-input">
-                  Message about {activeConv.propertyTitle}
+                  {t('messageAbout', { title: activeConv.propertyTitle })}
                 </label>
                 <textarea
                   id="tv-msg-input"
@@ -429,7 +431,7 @@ export default function MessagesPage() {
                   value={text}
                   rows={1}
                   disabled={sending}
-                  placeholder={`Message ${otherLabel}…`} enterKeyHint="send" autoComplete="off"
+                  placeholder={t('messagePerson', { name: otherLabel })} enterKeyHint="send" autoComplete="off"
                   onChange={e => {
                     setText(e.target.value);
                     e.target.style.height = 'auto';
@@ -441,7 +443,7 @@ export default function MessagesPage() {
                 />
                 <button type="submit" className="tv-msg__send"
                   disabled={!text.trim() || sending}
-                  aria-label={sending ? 'Sending message' : 'Send message'}>
+                  aria-label={sending ? t('sendingMessage') : t('sendMessage')}>
                   <SendIcon size={18} />
                 </button>
               </form>

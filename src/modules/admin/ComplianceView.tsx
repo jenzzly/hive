@@ -6,6 +6,7 @@ import type { RentPayment } from '../../types';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
+import { useLang } from '../../contexts/LanguageContext';
 
 /**
  * EBM compliance. Fixes: queried a non-existent 'payments' collection
@@ -14,6 +15,7 @@ import { useToast } from '../../hooks/useToast';
  * prefilled email to the owner. Bounded to 200 verified payments.
  */
 export const ComplianceView: React.FC = () => {
+  const { t } = useLang();
   const { show, ToastContainer } = useToast();
   const [payments, setPayments] = useState<RentPayment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,7 +50,7 @@ export const ComplianceView: React.FC = () => {
     }
   };
 
-  if (loading) return <LoadingState label="Loading compliance…" />;
+  if (loading) return <LoadingState label={t('loadingCompliance')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
   const missing = payments.filter(p => !p.ebmUrl);
@@ -58,15 +60,15 @@ export const ComplianceView: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <ToastContainer />
       <div className="tv-stat-grid">
-        <StatCard label="EBM compliance" value={rate === null ? '—' : `${rate}%`}
+        <StatCard label={t('ebmCompliance')} value={rate === null ? '—' : `${rate}%`}
           hint={payments.length ? `${payments.length - missing.length} of ${payments.length} verified payments` : 'No verified payments yet'} />
-        <StatCard label="Missing EBM receipts" value={String(missing.length)} />
+        <StatCard label={t('missingEbmReceipts')} value={String(missing.length)} />
       </div>
       {missing.length === 0 ? (
-        <EmptyState title="Fully compliant" message="Every verified payment has an EBM receipt." />
+        <EmptyState title={t('fullyCompliant')} message="Every verified payment has an EBM receipt." />
       ) : (
         <div className="tv-card" style={{ overflowX: 'auto' }}>
-          <h2 style={{ marginBottom: 12 }}>Verified payments missing an EBM receipt</h2>
+          <h2 style={{ marginBottom: 12 }}>{t('verifiedMissingEbm')}</h2>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead><tr><th>Month</th><th>Amount</th><th>Owner</th><th>Action</th></tr></thead>
             <tbody>

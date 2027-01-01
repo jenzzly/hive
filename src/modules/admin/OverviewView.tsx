@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { countDocs, countWhere } from '../../services/aggregates';
 import { LoadingState, ErrorState, StatCard } from '../../components/StateViews';
+import { useLang } from '../../contexts/LanguageContext';
 
 /**
  * Real admin insights (server-side counts). Replaces hardcoded mock
  * numbers (RWF 45.2M / 1,240 users / 84 properties / fake queue & alerts).
  */
 export const AdminOverview: React.FC = () => {
+  const { t } = useLang();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export const AdminOverview: React.FC = () => {
       <div className="tv-actions">
         <button type="button" className="btn btn-primary" onClick={() => navigate('/admin?view=moderation')}>Moderate listings</button>
         <button type="button" className="btn btn-ghost" onClick={() => navigate('/admin?view=payments')}>Review payments</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/admin?view=compliance')}>EBM compliance</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/admin?view=compliance')}>{t('ebmCompliance')}</button>
         <button type="button" className="btn btn-ghost" onClick={() => navigate('/admin?view=users')}>Users</button>
       </div>
     </div>

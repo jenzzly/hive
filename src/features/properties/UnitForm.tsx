@@ -194,8 +194,8 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
           padding: 32px; border-bottom: 1px solid #f1f5f9;
           display: flex; justify-content: space-between; align-items: flex-start;
         }
-        .uf-title h2 { margin: 0 0 4px 0; font-size: 1.5rem; font-weight: 800; color: #0f172a; }
-        .uf-title p { margin: 0; color: #64748b; font-size: 0.9rem; }
+        .uf-title h2 { margin: 0 0 4px 0; font-size: 1.125rem; font-weight: 800; color: #0f172a; }
+        .uf-title p { margin: 0; color: #64748b; font-size: 0.875rem; }
         .uf-close { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; color: #64748b; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
         .uf-close:hover { background: #e2e8f0; color: #0f172a; transform: rotate(90deg); }
         
@@ -207,7 +207,7 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
         
         .uf-input {
           width: 100%; padding: 14px 18px; border: 2px solid #f1f5f9; border-radius: 14px;
-          font-size: 0.95rem; font-weight: 500; transition: all 0.2s; background: #f8fafc;
+          font-size: 0.875rem; font-weight: 500; transition: all 0.2s; background: #f8fafc;
         }
         .uf-input:focus { outline: none; border-color: var(--terra-500); background: white; box-shadow: 0 0 0 4px rgba(var(--terra-rgb), 0.1); }
         
@@ -216,7 +216,7 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
         .input-with-label input { padding-left: 60px; }
         
         .uf-counter-group { flex: 1; display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 12px 20px; border-radius: 14px; border: 2px solid #f1f5f9; }
-        .uf-counter-group span { font-size: 0.95rem; font-weight: 600; color: #475569; }
+        .uf-counter-group span { font-size: 0.875rem; font-weight: 600; color: #475569; }
         .uf-counter { display: flex; align-items: center; gap: 16px; }
         .uf-counter button { width: 32px; height: 32px; border-radius: 8px; border: none; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05); color: #0f172a; font-weight: 800; cursor: pointer; transition: all 0.2s; }
         .uf-counter button:hover { background: var(--terra-500); color: white; transform: scale(1.1); }

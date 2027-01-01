@@ -12,6 +12,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
+import { useLang } from '../../contexts/LanguageContext';
 
 const STATUS_LABEL: Record<RentRollStatus, string> = {
   paid: 'Paid', partial: 'Partial', overdue: 'Overdue',
@@ -32,6 +33,7 @@ function errMessage(err: unknown, fallback: string): string {
  * route stays ?view=finance so existing links keep working.
  */
 export const RentRollView: React.FC = () => {
+  const { t } = useLang();
   const { userProfile } = useAuth();
   const { show, ToastContainer } = useToast();
   const [month, setMonth] = useState(currentMonthKey());
@@ -136,7 +138,7 @@ export const RentRollView: React.FC = () => {
     } finally { setBusyId(null); ebmTarget.current = null; }
   };
 
-  if (loading && !data) return <LoadingState label="Loading rent roll…" />;
+  if (loading && !data) return <LoadingState label={t('loadingRentRoll')} />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
 
   const totals = data?.totals ?? [];
@@ -162,7 +164,7 @@ export const RentRollView: React.FC = () => {
 
       <div className="tv-stat-grid">
         {totals.length === 0 ? (
-          <StatCard label="Expected this month" value="—" hint="No active leases for this month" />
+          <StatCard label={t('expectedThisMonth')} value="—" hint="No active leases for this month" />
         ) : totals.map((t) => (
           <React.Fragment key={t.currency}>
             <StatCard label={`Collected (${t.currency})`}
@@ -174,15 +176,15 @@ export const RentRollView: React.FC = () => {
                 ? `${formatCurrency(t.pendingProof, t.currency)} proof pending` : 'Nothing pending'} />
           </React.Fragment>
         ))}
-        <StatCard label="Proofs to verify" value={String(pendingProofs.length)} />
+        <StatCard label={t('proofsToVerify')} value={String(pendingProofs.length)} />
       </div>
       {data?.truncated && (
         <p className="rr-note" role="status">Showing the first 200 records per collection. Totals may be partial for large portfolios.</p>
       )}
 
       {pendingProofs.length > 0 && (
-        <section className="tv-card" aria-label="Proof verification queue">
-          <h2>Verify payment proofs ({pendingProofs.length})</h2>
+        <section className="tv-card" aria-label={t('proofVerificationQueue')}>
+          <h2>{t('verifyPaymentProofs')} ({pendingProofs.length})</h2>
           <div className="rr-proof-list">
             {pendingProofs.map((pay) => {
               const row = expectedFor(pay);
@@ -222,7 +224,7 @@ export const RentRollView: React.FC = () => {
         </section>
       )}
 
-      <div className="tv-actions" role="group" aria-label="Filter by status">
+      <div className="tv-actions" role="group" aria-label={t('filterByStatus')}>
         {FILTERS.map((s) => (
           <button key={s} type="button" aria-pressed={filter === s}
             className={`btn ${filter === s ? 'btn-primary' : 'btn-ghost'} btn-sm`}
@@ -233,7 +235,7 @@ export const RentRollView: React.FC = () => {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="No rent roll rows"
+        <EmptyState title={t('noRentRollRows')}
           message="Active leases and vacant units for this month will appear here. Create a lease to start collecting." />
       ) : (
         <>
@@ -288,7 +290,7 @@ export const RentRollView: React.FC = () => {
 
       {manualRow && (
         <form className="tv-card rr-manual" onSubmit={submitManual}>
-          <h2>Record payment — {manualRow.propertyTitle}</h2>
+          <h2>{t('recordPayment')} — {manualRow.propertyTitle}</h2>
           <p className="rr-note">{manualRow.tenantName} · {month} · balance {formatCurrency(manualRow.balance, manualRow.currency)}</p>
           <label className="rr-field">Amount ({manualRow.currency})
             <input className="form-input" type="number" min="1" required value={manualAmount}
@@ -319,8 +321,8 @@ export const RentRollView: React.FC = () => {
       )}
 
       {verifiedMissingEbm.length > 0 && (
-        <section className="tv-card" aria-label="EBM receipts missing">
-          <h2>EBM receipts missing ({verifiedMissingEbm.length})</h2>
+        <section className="tv-card" aria-label={t('ebmReceiptsMissing')}>
+          <h2>{t('ebmReceiptsMissing')} ({verifiedMissingEbm.length})</h2>
           {verifiedMissingEbm.map((pay) => (
             <div key={pay.id} className="rr-ebm-row">
               <span>{pay.month} · {formatCurrency(pay.amount, pay.currency)}</span>

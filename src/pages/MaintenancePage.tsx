@@ -208,12 +208,12 @@ export default function MaintenancePage() {
                       </div>
 
                       {r.status === 'resolved' && r.resolvedAt && (
-                        <div style={{ fontSize: '0.8rem', color: 'var(--teal-dark)', fontWeight: 500 }}>
+                        <div style={{ fontSize: '0.8125rem', color: 'var(--teal-dark)', fontWeight: 500 }}>
                           ✓ Resolved {new Date(r.resolvedAt).toLocaleDateString()}
                         </div>
                       )}
                       {r.status === 'closed' && (
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                        <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 500 }}>
                           🔒 Ticket Closed
                         </div>
                       )}
@@ -247,15 +247,15 @@ function StatusBadge({ status }: { status: string }) {
 const styles: Record<string, React.CSSProperties> = {
   layout: { display: 'flex', gap: 32, alignItems: 'flex-start' },
   filterRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 },
-  listTitle: { fontFamily: 'var(--font-display)', fontSize: '1.2rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 10 },
-  count: { background: 'var(--teal-light)', color: 'var(--teal-dark)', fontSize: '0.78rem', padding: '2px 8px', borderRadius: 12, fontFamily: 'var(--font-body)', fontWeight: 500 },
+  listTitle: { fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 10 },
+  count: { background: 'var(--teal-light)', color: 'var(--teal-dark)', fontSize: '0.75rem', padding: '2px 8px', borderRadius: 12, fontFamily: 'var(--font-body)', fontWeight: 500 },
   filters: { display: 'flex', gap: 4 },
-  filterBtn: { padding: '6px 14px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '0.82rem', color: 'var(--text-secondary)', fontFamily: 'var(--font-body)', textTransform: 'capitalize' },
+  filterBtn: { padding: '6px 14px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-secondary)', fontFamily: 'var(--font-body)', textTransform: 'capitalize' },
   filterActive: { background: 'var(--teal-light)', color: 'var(--teal-dark)', fontWeight: 500 },
   reqTop: { display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
-  reqTitle: { fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.95rem' },
-  reqProp: { fontSize: '0.8rem', color: 'var(--teal)', marginTop: 2 },
-  reqDate: { fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 },
-  reqDesc: { color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.6 },
-  resolvedNote: { marginTop: 10, fontSize: '0.82rem', color: 'var(--teal-dark)', background: 'var(--teal-light)', padding: '6px 12px', borderRadius: 6 },
+  reqTitle: { fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' },
+  reqProp: { fontSize: '0.8125rem', color: 'var(--teal)', marginTop: 2 },
+  reqDate: { fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 },
+  reqDesc: { color: 'var(--text-secondary)', fontSize: '0.8125rem', lineHeight: 1.6 },
+  resolvedNote: { marginTop: 10, fontSize: '0.8125rem', color: 'var(--teal-dark)', background: 'var(--teal-light)', padding: '6px 12px', borderRadius: 6 },
 };

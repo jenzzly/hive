@@ -47,10 +47,10 @@ export default function Home() {
     : journeyRole === 'owner' ? '/dashboard?view=inventory'
     : journeyRole === 'renter' ? '/my-rent'
     : '/system-admin?view=moderation';
-  const listPropertyLabel = !journeyRole ? 'List your property'
-    : journeyRole === 'owner' ? 'Manage your properties'
-    : journeyRole === 'renter' ? 'Go to my home'
-    : 'Review listings';
+  const listPropertyLabel = !journeyRole ? t('listYourProperty')
+    : journeyRole === 'owner' ? t('manageYourProperties')
+    : journeyRole === 'renter' ? t('goToMyHome')
+    : t('reviewListings');
   const { defaultCurrency } = useSettings();
   const [all, setAll] = useState<Property[]>([]);
   const [filtered, setFiltered] = useState<Property[]>([]);
@@ -72,10 +72,11 @@ export default function Home() {
       })
       .catch((err) => {
         console.error(err);
-        setLoadError('Properties could not be loaded right now. Please refresh the page.');
+        setLoadError(t('propertiesLoadError'));
       })
       .finally(() => setLoading(false));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
 
   useEffect(() => {
     let res = [...all];
@@ -188,7 +189,7 @@ export default function Home() {
             <h1>{t('heroTitle')}</h1>
             <p className="tv-hero-sub">{t('heroSub')}</p>
 
-            <div className="tv-segmented" role="group" aria-label="Property type" style={{ marginBottom: 24 }}>
+            <div className="tv-segmented" role="group" aria-label={t('propertyType')} style={{ marginBottom: 16 }}>
               <button
                 type="button"
                 className={!QUICK_TYPES.some(l => isQuickTypeActive(l)) ? 'is-active' : ''}
@@ -198,7 +199,7 @@ export default function Home() {
                   if (active) toggleQuickType(active);
                 }}
               >
-                All homes
+                {t('allHomes')}
               </button>
               {QUICK_TYPES.map(label => {
                 const active = isQuickTypeActive(label);
@@ -211,7 +212,7 @@ export default function Home() {
                     aria-pressed={active}
                     onClick={() => toggleQuickType(label)}
                   >
-                    {label}{count > 0 ? ` (${count})` : ''}
+                    {t(label === 'House' ? 'house' : label === 'Apartment' ? 'apartment' : 'villa')}{count > 0 ? ` (${count})` : ''}
                   </button>
                 );
               })}
@@ -228,14 +229,14 @@ export default function Home() {
                   </span>
                   <input
                     type="search" enterKeyHint="search" autoComplete="off"
-                    aria-label={t('searchLocation') || 'Search by location'}
-                    placeholder={t('searchLocation') || 'Search by area, e.g. Kacyiru'}
+                    aria-label={t('searchByArea')}
+                    placeholder={t('searchLocation')}
                     value={filters.location}
                     onChange={e => sf({ location: e.target.value })}
                     onKeyDown={e => e.key === 'Enter' && setShowFilters(false)}
                   />
                   {filters.location && (
-                    <button onClick={() => sf({ location: '' })} style={S.clearX} aria-label="Clear location search">✕</button>
+                    <button onClick={() => sf({ location: '' })} style={S.clearX} aria-label={t('clearLocationSearch')}>✕</button>
                   )}
                 </div>
 
@@ -292,14 +293,14 @@ export default function Home() {
                     </div>
                     <div className="form-group">
                       <label className="form-label" htmlFor="tv-filter-max">{t('maxPrice')}</label>
-                      <input id="tv-filter-max" type="number" inputMode="numeric" min="0" className="form-input" style={priceRangeInvalid ? S.inputError : undefined} aria-invalid={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} placeholder="Any"
+                      <input id="tv-filter-max" type="number" inputMode="numeric" min="0" className="form-input" style={priceRangeInvalid ? S.inputError : undefined} aria-invalid={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} placeholder={t('any')}
                         value={filters.maxPrice || ''}
                         onChange={e => sf({ maxPrice: Number(e.target.value) })} />
                     </div>
                   </div>
-                  {priceRangeInvalid && <p id="tv-price-error" role="alert" style={S.fieldError}>Minimum price is higher than maximum price. Lower the minimum or raise the maximum — price filtering is paused until this is fixed.</p>}
+                  {priceRangeInvalid && <p id="tv-price-error" role="alert" style={S.fieldError}>{t('priceRangeInvalid')}</p>}
                   <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
-                    <button className="btn btn-primary" disabled={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} onClick={() => setShowFilters(false)}>{t('done') || 'Done'}</button>
+                    <button className="btn btn-primary" disabled={priceRangeInvalid} aria-describedby={priceRangeInvalid ? 'tv-price-error' : undefined} onClick={() => setShowFilters(false)}>{t('done')}</button>
                     <button className="btn btn-ghost" onClick={resetFilters}>{t('reset')}</button>
                   </div>
                 </div>
@@ -308,25 +309,25 @@ export default function Home() {
 
             <p className="tv-hero-helper">
               {loading
-                ? 'Loading homes…'
+                ? t('loadingHomes')
                 : all.length > 0
-                  ? `${all.length} ${all.length === 1 ? 'home' : 'homes'} listed — search by area, or filter by price and type.`
-                  : 'Search by area, or filter by price and type.'}
+                  ? t(all.length === 1 ? 'homeListed' : 'homesListed', { count: all.length })
+                  : t('searchHint')}
             </p>
           </div>
         </div>
       </section>
 
       {/* ── Listings ────────────────────────────────────────────────── */}
-      <section className="container" aria-labelledby="available-properties-heading" style={{ paddingTop: 32, paddingBottom: 64 }}>
+      <section className="container" aria-labelledby="available-properties-heading" style={{ paddingTop: 24, paddingBottom: 40 }}>
         <div style={S.listingHeader}>
           <div>
             <h2 id="available-properties-heading" style={S.listingTitle}>{t('availableProperties')}</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 4 }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: 4 }}>
               {loading
-                ? 'Loading properties…'
+                ? t('loadingProperties')
                 : loadError
-                  ? 'Properties unavailable'
+                  ? t('propertiesUnavailable')
                   : `${filtered.length} ${filtered.length === 1 ? t('propertyFound') : t('propertiesFound')}`}
             </p>
           </div>
@@ -343,14 +344,14 @@ export default function Home() {
                 Residential + House (+ Villa keyword) stacked — three
                 chips for one choice. */}
             {QUICK_TYPES.filter(l => isQuickTypeActive(l)).map(l => (
-              <Chip key={l} label={l} onRemove={() => toggleQuickType(l)} />
+              <Chip key={l} label={t(l === 'House' ? 'house' : l === 'Apartment' ? 'apartment' : 'villa')} onRemove={() => toggleQuickType(l)} />
             ))}
             {!QUICK_TYPES.some(l => isQuickTypeActive(l)) && filters.category && <Chip label={filters.category} onRemove={() => sf({ category: '', type: '', subcategory: '' })} />}
             {!QUICK_TYPES.some(l => isQuickTypeActive(l)) && filters.type && <Chip label={filters.type} onRemove={() => sf({ type: '', subcategory: '' })} />}
             {!QUICK_TYPES.some(l => isQuickTypeActive(l)) && filters.subcategory && <Chip label={filters.subcategory} onRemove={() => sf({ subcategory: '' })} />}
             {!QUICK_TYPES.some(l => isQuickTypeActive(l)) && filters.location && <Chip label={filters.location} onRemove={() => sf({ location: '' })} />}
-            {filters.minPrice > 0 && <Chip label={`Min ${getCurrencySymbol(defaultCurrency)}${filters.minPrice}`} onRemove={() => sf({ minPrice: 0 })} />}
-            {filters.maxPrice > 0 && <Chip label={`Max ${getCurrencySymbol(defaultCurrency)}${filters.maxPrice}`} onRemove={() => sf({ maxPrice: 0 })} />}
+            {filters.minPrice > 0 && <Chip label={t('minChip', { amount: `${getCurrencySymbol(defaultCurrency)}${filters.minPrice}` })} onRemove={() => sf({ minPrice: 0 })} />}
+            {filters.maxPrice > 0 && <Chip label={t('maxChip', { amount: `${getCurrencySymbol(defaultCurrency)}${filters.maxPrice}` })} onRemove={() => sf({ maxPrice: 0 })} />}
           </div>
         )}
 
@@ -360,13 +361,13 @@ export default function Home() {
           <div className="empty-state">
             <h3>{loadError}</h3>
             <button className="btn btn-primary" style={{ ...S.panelBtn, marginTop: 16 }} onClick={() => window.location.reload()}>
-              Retry
+              {t('retry')}
             </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="empty-state">
             <h3>{t('noProperties')}</h3>
-            <p style={{ marginTop: 8, fontSize: '0.9rem' }}>Try adjusting or clearing your filters</p>
+            <p style={{ marginTop: 8, fontSize: '0.875rem' }}>{t('tryAdjustFilters')}</p>
             {hasFilters && (
               <button className="btn btn-primary" style={{ ...S.panelBtn, marginTop: 16 }} onClick={resetFilters}>
                 {t('clearFilters')}
@@ -380,15 +381,15 @@ export default function Home() {
             </div>
 
             {totalPages > 1 && (
-              <nav style={S.paginationRow} aria-label="Property pages">
+              <nav style={S.paginationRow} aria-label={t('propertyPages')}>
                 <button className="btn btn-ghost btn-sm" style={S.panelBtn} disabled={page === 1}
                   onClick={() => setPage(p => p - 1)}>
-                  ‹ {t('prev') || 'Previous'}
+                  ‹ {t('prev')}
                 </button>
                 <div style={S.pageNumbers}>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map(num => (
                     <button key={num} onClick={() => setPage(num)}
-                      aria-label={`Page ${num}`} aria-current={page === num ? 'page' : undefined}
+                      aria-label={t('pageNumber', { count: num })} aria-current={page === num ? 'page' : undefined}
                       style={{ ...S.pageNum, ...(page === num ? S.pageNumActive : {}) }}>
                       {num}
                     </button>
@@ -396,7 +397,7 @@ export default function Home() {
                 </div>
                 <button className="btn btn-ghost btn-sm" style={S.panelBtn} disabled={page === totalPages}
                   onClick={() => setPage(p => p + 1)}>
-                  {t('next') || 'Next'} ›
+                  {t('next')} ›
                 </button>
               </nav>
             )}
@@ -407,22 +408,22 @@ export default function Home() {
       {/* ── How it works ────────────────────────────────────────────── */}
       <section className="tv-how" style={S.howSection} aria-labelledby="how-it-works-heading">
         <div style={S.inner}>
-          <h2 id="how-it-works-heading" style={S.sectionTitle}>Renting, without the runaround</h2>
+          <h2 id="how-it-works-heading" style={S.sectionTitle}>{t('howTitle')}</h2>
           <div style={S.howGrid}>
             <div style={S.howCard}>
-              <h3 style={S.howCardTitle}>For renters</h3>
+              <h3 style={S.howCardTitle}>{t('forRenters')}</h3>
               <ol style={S.steps}>
-                <Step n={1} title="Search by area" text="Filter houses, apartments and villas by location, type and price." />
-                <Step n={2} title="Reserve your place" text="Open a listing, check the details and send your request to the owner." />
-                <Step n={3} title="Pay and keep proof" text="Upload your payment proof and keep your EBM receipt with your record." />
+                <Step n={1} title={t('stepSearchTitle')} text={t('stepSearchText')} />
+                <Step n={2} title={t('stepReserveTitle')} text={t('stepReserveText')} />
+                <Step n={3} title={t('stepPayTitle')} text={t('stepPayText')} />
               </ol>
             </div>
             <div style={S.howCard}>
-              <h3 style={S.howCardTitle}>For owners</h3>
+              <h3 style={S.howCardTitle}>{t('forOwners')}</h3>
               <ol style={S.steps}>
-                <Step n={1} title="List your property" text="Add photos, price and amenities, then publish it for renters to find." />
-                <Step n={2} title="Manage requests and leases" text="Review booking requests and keep leases and maintenance in one place." />
-                <Step n={3} title="Verify rent, share receipts" text="Check payment proof, confirm rent and attach the EBM receipt." />
+                <Step n={1} title={t('stepListTitle')} text={t('stepListText')} />
+                <Step n={2} title={t('stepManageTitle')} text={t('stepManageText')} />
+                <Step n={3} title={t('stepVerifyTitle')} text={t('stepVerifyText')} />
               </ol>
             </div>
           </div>
@@ -430,11 +431,11 @@ export default function Home() {
       </section>
 
       {/* ── Trust strip ─────────────────────────────────────────────── */}
-      <section className="tv-trust" style={S.trustSection} aria-label="Why TerraViser">
+      <section className="tv-trust" style={S.trustSection} aria-label={t('whyTerraviser')}>
         <div style={{ ...S.inner, ...S.trustGrid }}>
-          <TrustItem title="Verified listings" text="Long-term homes listed by their owners, with clear prices per month." />
-          <TrustItem title="Payment proof" text="Renters upload proof of payment; owners verify it before it counts." />
-          <TrustItem title="EBM receipts" text="Receipts stay attached to the payment record, ready to download." />
+          <TrustItem title={t('verifiedListings')} text={t('verifiedListingsText')} />
+          <TrustItem title={t('paymentProof')} text={t('paymentProofText')} />
+          <TrustItem title={t('ebmReceipts')} text={t('ebmReceiptsText')} />
         </div>
       </section>
 
@@ -442,11 +443,8 @@ export default function Home() {
       <section style={S.ctaSection} aria-labelledby="owner-cta-heading">
         <div style={{ ...S.inner, ...S.ctaCard }}>
           <div>
-            <h2 id="owner-cta-heading" style={S.ctaTitle}>Own a house, apartment or villa?</h2>
-            <p style={S.ctaText}>
-              List it where renters are looking, then manage requests, leases,
-              maintenance and rent from one simple dashboard.
-            </p>
+            <h2 id="owner-cta-heading" style={S.ctaTitle}>{t('ownerCtaTitle')}</h2>
+            <p style={S.ctaText}>{t('ownerCtaText')}</p>
           </div>
           <Link to={listPropertyTo} style={S.ctaBtn}>{listPropertyLabel}</Link>
         </div>
@@ -501,7 +499,7 @@ const S: Record<string, React.CSSProperties> = {
   searchIcon: { display: 'flex', alignItems: 'center', flexShrink: 0 },
   clearX: {
     background: 'none', border: 'none', cursor: 'pointer',
-    color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1,
+    color: 'var(--text-muted)', fontSize: '0.8125rem', lineHeight: 1,
     width: 44, height: 44, flexShrink: 0,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
@@ -511,13 +509,13 @@ const S: Record<string, React.CSSProperties> = {
   },
   filterGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 16 },
   inputError: { borderColor: '#b91c1c', outline: '2px solid rgba(185,28,28,0.25)' },
-  fieldError: { color: '#b91c1c', fontSize: '0.88rem', marginTop: 12 },
+  fieldError: { color: '#b91c1c', fontSize: '0.8125rem', marginTop: 12 },
   panelBtn: { minHeight: 44 },
   resetBtn: {
     background: 'transparent', color: 'var(--text-secondary)',
     border: '1px solid var(--border)', borderRadius: 'var(--radius)',
     padding: '8px 20px', minHeight: 44, cursor: 'pointer',
-    fontSize: '0.95rem', fontFamily: 'var(--font-body)', fontWeight: 600,
+    fontSize: '0.875rem', fontFamily: 'var(--font-body)', fontWeight: 600,
   },
 
   /* ── Listings ─────────────────────────────────────────────────── */
@@ -526,7 +524,7 @@ const S: Record<string, React.CSSProperties> = {
     alignItems: 'flex-end', marginBottom: 16, flexWrap: 'wrap', gap: 8,
   },
   listingTitle: {
-    fontSize: 'clamp(1.35rem, 3vw, 1.75rem)',
+    fontSize: 'clamp(1.0625rem, 3vw, 1.25rem)',
     fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.3px',
   },
   listingGrid: {
@@ -539,7 +537,7 @@ const S: Record<string, React.CSSProperties> = {
     display: 'inline-flex', alignItems: 'center', gap: 4,
     padding: '0 4px 0 16px', borderRadius: 999, minHeight: 44,
     background: 'var(--violet-50)', color: 'var(--violet-700)',
-    fontSize: '0.85rem', fontWeight: 600, border: '1px solid var(--violet-100)',
+    fontSize: '0.8125rem', fontWeight: 600, border: '1px solid var(--violet-100)',
   },
   chipX: {
     background: 'none', border: 'none', cursor: 'pointer',
@@ -555,7 +553,7 @@ const S: Record<string, React.CSSProperties> = {
   pageNum: {
     width: 44, height: 44, borderRadius: 'var(--radius)',
     border: '1px solid var(--border)', background: 'var(--white)',
-    color: 'var(--text-secondary)', fontSize: '0.95rem',
+    color: 'var(--text-secondary)', fontSize: '0.875rem',
     cursor: 'pointer', display: 'flex',
     alignItems: 'center', justifyContent: 'center',
     fontFamily: 'var(--font-body)', fontWeight: 600,
@@ -566,9 +564,9 @@ const S: Record<string, React.CSSProperties> = {
   },
 
   /* ── How it works / trust / CTA ───────────────────────────────── */
-  howSection: { background: 'var(--violet-50)', padding: 'clamp(48px, 8vw, 80px) 0' },
+  howSection: { background: 'var(--violet-50)', padding: 'clamp(28px, 5vw, 48px) 0' },
   sectionTitle: {
-    fontSize: 'clamp(1.5rem, 3.5vw, 2rem)', fontWeight: 800,
+    fontSize: 'clamp(1.125rem, 3.5vw, 1.375rem)', fontWeight: 800,
     color: 'var(--text-primary)', letterSpacing: '-0.3px', marginBottom: 32,
   },
   howGrid: {
@@ -580,19 +578,19 @@ const S: Record<string, React.CSSProperties> = {
     background: 'var(--white)', border: '1px solid var(--border)',
     borderRadius: 'var(--radius-lg)', padding: 24,
   },
-  howCardTitle: { fontSize: '1.125rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 },
+  howCardTitle: { fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 },
   steps: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 16 },
   step: { display: 'flex', gap: 16, alignItems: 'flex-start' },
   stepNum: {
     flexShrink: 0, width: 32, height: 32, borderRadius: '50%',
     background: 'var(--violet-50)', color: 'var(--violet-700)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontWeight: 800, fontSize: '0.9rem',
+    fontWeight: 800, fontSize: '0.875rem',
   },
-  stepTitle: { display: 'block', color: 'var(--text-primary)', fontSize: '1rem', marginBottom: 2 },
-  stepText: { display: 'block', color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.55 },
+  stepTitle: { display: 'block', color: 'var(--text-primary)', fontSize: '0.875rem', marginBottom: 2 },
+  stepText: { display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.55 },
 
-  trustSection: { background: 'var(--white)', padding: 'clamp(40px, 6vw, 64px) 0' },
+  trustSection: { background: 'var(--white)', padding: 'clamp(24px, 4vw, 40px) 0' },
   trustGrid: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
@@ -604,28 +602,28 @@ const S: Record<string, React.CSSProperties> = {
     background: 'var(--violet-50)', color: 'var(--violet-700)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
-  trustTitle: { display: 'block', color: 'var(--text-primary)', fontSize: '1rem', marginBottom: 2 },
-  trustText: { display: 'block', color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.55 },
+  trustTitle: { display: 'block', color: 'var(--text-primary)', fontSize: '0.875rem', marginBottom: 2 },
+  trustText: { display: 'block', color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.55 },
 
-  ctaSection: { background: 'var(--white)', paddingBottom: 'clamp(48px, 8vw, 80px)' },
+  ctaSection: { background: 'var(--white)', paddingBottom: 'clamp(28px, 5vw, 48px)' },
   ctaCard: {
     display: 'flex', flexWrap: 'wrap', gap: 24,
     alignItems: 'center', justifyContent: 'space-between',
     background: 'var(--gradient-hero)', border: 'none',
     borderRadius: 'var(--radius-lg)',
-    padding: 'clamp(24px, 5vw, 40px)',
+    padding: 'clamp(20px, 4vw, 28px)',
   },
   ctaTitle: {
-    fontSize: 'clamp(1.35rem, 3vw, 1.75rem)', fontWeight: 800,
+    fontSize: 'clamp(1.0625rem, 3vw, 1.25rem)', fontWeight: 800,
     color: 'var(--white)', letterSpacing: '-0.3px', marginBottom: 8,
   },
-  ctaText: { color: 'rgba(255,255,255,0.92)', fontSize: '1rem', lineHeight: 1.6, maxWidth: 560 },
+  ctaText: { color: 'rgba(255,255,255,0.92)', fontSize: '0.875rem', lineHeight: 1.6, maxWidth: 560 },
   ctaBtn: {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    minHeight: 52, padding: '12px 32px',
+    minHeight: 48, padding: '10px 24px',
     borderRadius: 'var(--radius)',
     background: 'var(--white)', color: 'var(--violet-700)',
-    fontSize: '1rem', fontWeight: 700, textDecoration: 'none',
+    fontSize: '0.875rem', fontWeight: 700, textDecoration: 'none',
     fontFamily: 'var(--font-body)', flexShrink: 0,
   },
 };

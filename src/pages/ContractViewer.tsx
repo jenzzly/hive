@@ -43,7 +43,7 @@ export default function ContractViewer({ contract, propertyTitle, tenantName }: 
             {/* Currency chip */}
             <div style={{ padding: '0 24px 16px' }}>
                 <span style={{
-                    fontSize: '0.72rem', fontWeight: 600, padding: '3px 12px', borderRadius: 20,
+                    fontSize: '0.75rem', fontWeight: 600, padding: '3px 12px', borderRadius: 20,
                     background: currency === 'RWF' ? 'var(--warn-light)' : 'var(--info-light)',
                     color: currency === 'RWF' ? 'var(--warn)' : 'var(--info)',
                     border: `1px solid ${currency === 'RWF' ? 'var(--warn-border)' : 'var(--info-border)'}`,
@@ -98,7 +98,7 @@ function Detail({ label, value, highlight }: { label: string; value: string; hig
                 ...(highlight ? {
                     color: 'var(--terra-600)',
                     fontFamily: 'var(--font-display)',
-                    fontSize: '1.1rem',
+                    fontSize: '0.9375rem',
                     fontWeight: 600,
                 } : {}),
             }}>
@@ -125,13 +125,13 @@ const S: Record<string, React.CSSProperties> = {
     },
     title: {
         fontFamily: 'var(--font-display)',
-        fontSize: '1.3rem',
+        fontSize: '1rem',
         fontWeight: 600,
         color: 'var(--terra-900)',
         letterSpacing: '-0.3px',
     },
     subtitle: {
-        fontSize: '0.85rem',
+        fontSize: '0.8125rem',
         color: 'var(--text-muted)',
         marginTop: 3,
     },
@@ -158,7 +158,7 @@ const S: Record<string, React.CSSProperties> = {
         borderBottom: '1px solid var(--border)',
     },
     detailLabel: {
-        fontSize: '0.68rem',
+        fontSize: '0.75rem',
         fontWeight: 600,
         color: 'var(--text-muted)',
         textTransform: 'uppercase' as const,
@@ -166,7 +166,7 @@ const S: Record<string, React.CSSProperties> = {
         marginBottom: 4,
     },
     detailValue: {
-        fontSize: '0.92rem',
+        fontSize: '0.875rem',
         fontWeight: 500,
         color: 'var(--text-primary)',
     },
@@ -179,7 +179,7 @@ const S: Record<string, React.CSSProperties> = {
     },
     docLink: {
         color: 'var(--terra-600)',
-        fontSize: '0.88rem',
+        fontSize: '0.8125rem',
         fontWeight: 500,
         textDecoration: 'none',
     },

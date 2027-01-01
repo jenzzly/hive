@@ -49,7 +49,7 @@ function CurrencyToggle({ value, onChange }: { value: Currency; onChange: (c: Cu
             borderRadius: 8, background: value === c ? 'var(--terra-100)' : '#fff',
             color: value === c ? 'var(--terra-700)' : 'var(--text-secondary)',
             fontWeight: value === c ? 600 : 400, cursor: 'pointer',
-            fontSize: '0.9rem', fontFamily: 'var(--font-body)', transition: 'all 0.15s',
+            fontSize: '0.875rem', fontFamily: 'var(--font-body)', transition: 'all 0.15s',
           }}>
           {c === 'USD' ? '$ USD' : 'RWF'}
         </button>
@@ -74,21 +74,21 @@ function ReservationBadge({ status }: { status: string }) {
     pending: ['#f59e0b', 'Pending'], approved: ['var(--terra-600)', 'Approved'], rejected: ['#ef4444', 'Rejected'],
   };
   const [color, label] = m[status] ?? ['#94a3b8', status];
-  return <span style={{ fontSize: '0.72rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
 }
 function PayBadge({ status }: { status: string }) {
   const m: Record<string, [string, string]> = {
     pending: ['#f59e0b', '⏳ Pending'], verified: ['var(--terra-600)', '✓ Verified'], rejected: ['#ef4444', '✗ Rejected'],
   };
   const [color, label] = m[status] ?? ['#94a3b8', status];
-  return <span style={{ fontSize: '0.72rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
 }
 function ReimbBadge({ status }: { status: string }) {
   const m: Record<string, [string, string]> = {
     pending: ['#f59e0b', '⏳ Pending'], approved: ['#3b82f6', '✓ Approved'], paid: ['var(--terra-600)', '💸 Paid'], rejected: ['#ef4444', '✗ Rejected'],
   };
   const [color, label] = m[status] ?? ['#94a3b8', status];
-  return <span style={{ fontSize: '0.72rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -99,7 +99,7 @@ function StatusBadge({ status }: { status: string }) {
     closed: ['#94a3b8', 'Closed']
   };
   const [color, label] = m[status] ?? ['#94a3b8', status];
-  return <span style={{ fontSize: '0.72rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
 }
 
 function PriorityBadge({ priority }: { priority: string }) {
@@ -110,7 +110,7 @@ function PriorityBadge({ priority }: { priority: string }) {
     urgent: ['#ef4444', 'Urgent']
   };
   const [color, label] = m[priority] ?? ['#94a3b8', priority];
-  return <span style={{ fontSize: '0.72rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
 }
 
 // ── Search & Pagination Helpers ──────────────────────────────────────────
@@ -136,7 +136,7 @@ function Pagination({ current, total, pageSize, onChange }: { current: number; t
   return (
     <div style={{ display: 'flex', gap: 6, marginTop: 20, justifyContent: 'center', alignItems: 'center' }}>
       <button className="btn btn-ghost btn-sm" disabled={current === 1} onClick={() => onChange(current - 1)}>Prev</button>
-      <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Page {current} of {pages}</span>
+      <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Page {current} of {pages}</span>
       <button className="btn btn-ghost btn-sm" disabled={current === pages} onClick={() => onChange(current + 1)}>Next</button>
     </div>
   );
@@ -169,12 +169,12 @@ function PropertyFinanceCard({
     <div className="card" style={{ marginBottom: 14 }}>
       <div onClick={() => setOpen(o => !o)} style={{ padding: '16px 20px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--terra-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>🏠</div>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--terra-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9375rem' }}>🏠</div>
           <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1rem', color: 'var(--terra-900)' }}>{property.title}</div>
-            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.875rem', color: 'var(--terra-900)' }}>{property.title}</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
               📍 {property.location}{tenantName ? ` · ${tenantName}` : ''}
-              <span style={{ marginLeft: 6, fontSize: '0.7rem', fontWeight: 600, padding: '1px 7px', borderRadius: 10, background: cur === 'RWF' ? 'var(--warn-light)' : 'var(--info-light)', color: cur === 'RWF' ? 'var(--warn)' : 'var(--info)' }}>{cur}</span>
+              <span style={{ marginLeft: 6, fontSize: '0.75rem', fontWeight: 600, padding: '1px 7px', borderRadius: 10, background: cur === 'RWF' ? 'var(--warn-light)' : 'var(--info-light)', color: cur === 'RWF' ? 'var(--warn)' : 'var(--info)' }}>{cur}</span>
             </div>
           </div>
         </div>
@@ -185,12 +185,12 @@ function PropertyFinanceCard({
             { label: 'Repairs', val: formatCurrency(totalRepairs, cur), color: '#ef4444' },
           ].map(({ label, val, color }) => (
             <div key={label} style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</div>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, color, fontSize: '1rem' }}>{val}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, color, fontSize: '0.875rem' }}>{val}</div>
             </div>
           ))}
-          {pendingCount > 0 && <span style={{ background: '#fef3c7', color: '#d97706', fontSize: '0.7rem', fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>{pendingCount} pending</span>}
-          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{open ? '▲' : '▼'}</span>
+          {pendingCount > 0 && <span style={{ background: '#fef3c7', color: '#d97706', fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>{pendingCount} pending</span>}
+          <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{open ? '▲' : '▼'}</span>
         </div>
       </div>
 
@@ -207,23 +207,23 @@ function PropertyFinanceCard({
                 { l: 'Status', v: contract.status },
               ].map(({ l, v }) => (
                 <div key={l}>
-                  <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 2 }}>{l}</div>
-                  <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>{v}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 2 }}>{l}</div>
+                  <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{v}</div>
                 </div>
               ))}
             </div>
           ) : (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: 16 }}>No active contract.</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', marginBottom: 16 }}>No active contract.</p>
           )}
 
           {/* Payments */}
           <div style={{ marginBottom: 20 }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.95rem', marginBottom: 10 }}>💳 Rent Payments</div>
-            {propPayments.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: '0.83rem' }}>No payments yet.</p>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.875rem', marginBottom: 10 }}>💳 Rent Payments</div>
+            {propPayments.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>No payments yet.</p>
               : propPayments.map(pay => (
                 <div key={pay.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: 'var(--stone-50)', borderRadius: 8, padding: '10px 14px', marginBottom: 6 }}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{pay.month} — {formatCurrency(pay.amount, pay.currency)}</div>
+                    <div style={{ fontWeight: 600, fontSize: '0.8125rem' }}>{pay.month} — {formatCurrency(pay.amount, pay.currency)}</div>
                     {pay.notes && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{pay.notes}</div>}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -237,7 +237,7 @@ function PropertyFinanceCard({
                         <div style={{ position: 'relative' }}>
                           <button 
                             className="btn btn-ghost btn-sm" 
-                            style={{ padding: '3px 8px', fontSize: '0.7rem' }}
+                            style={{ padding: '3px 8px', fontSize: '0.75rem' }}
                             disabled={uploadingEbm === pay.id}
                             onClick={() => document.getElementById(`ebm-input-${pay.id}`)?.click()}
                           >
@@ -274,11 +274,11 @@ function PropertyFinanceCard({
           {/* Repairs */}
           {propRepairs.length > 0 && (
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.95rem', marginBottom: 10 }}>🔧 Repair Costs</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.875rem', marginBottom: 10 }}>🔧 Repair Costs</div>
               {propRepairs.map(r => (
                 <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--stone-50)', borderRadius: 8, padding: '10px 14px', marginBottom: 6 }}>
-                  <span style={{ fontSize: '0.88rem' }}>{r.title}</span>
-                  <span style={{ fontWeight: 600, color: '#ef4444', fontSize: '0.88rem' }}>{formatCurrency(r.repairCost ?? 0, cur)}</span>
+                  <span style={{ fontSize: '0.8125rem' }}>{r.title}</span>
+                  <span style={{ fontWeight: 600, color: '#ef4444', fontSize: '0.8125rem' }}>{formatCurrency(r.repairCost ?? 0, cur)}</span>
                 </div>
               ))}
             </div>
@@ -286,13 +286,13 @@ function PropertyFinanceCard({
 
           {/* Reimbursements */}
           <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.95rem', marginBottom: 10 }}>↩ Reimbursement Requests</div>
-            {propReimbs.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: '0.83rem' }}>No reimbursement requests.</p>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.875rem', marginBottom: 10 }}>↩ Reimbursement Requests</div>
+            {propReimbs.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>No reimbursement requests.</p>
               : propReimbs.map(r => (
                 <div key={r.id} style={{ background: 'var(--stone-50)', borderRadius: 8, padding: '12px 14px', marginBottom: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{r.title} — <span style={{ color: '#3b82f6' }}>{formatCurrency(r.amount, r.currency || 'USD')}</span></div>
+                      <div style={{ fontWeight: 600, fontSize: '0.8125rem' }}>{r.title} — <span style={{ color: '#3b82f6' }}>{formatCurrency(r.amount, r.currency || 'USD')}</span></div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>{r.description}</div>
                     </div>
                     <ReimbBadge status={r.status} />
@@ -772,7 +772,7 @@ export default function OwnerDashboard() {
       <div className="grid-4" style={{ marginBottom: 28, gap: 12 }}>
         <div className="stat-card"><div className="stat-value">{properties.length}</div><div className="stat-label">Properties</div></div>
         <div className="stat-card">
-          <div className="stat-value" style={{ color: 'var(--terra-600)', fontSize: '1.2rem' }}>
+          <div className="stat-value" style={{ color: 'var(--terra-600)', fontSize: '1rem' }}>
             {totalRentUSD > 0 && <div>{formatCurrency(totalRentUSD, 'USD')}</div>}
             {totalRentRWF > 0 && <div>{formatCurrency(totalRentRWF, 'RWF')}</div>}
             {totalRentUSD === 0 && totalRentRWF === 0 && '—'}
@@ -792,11 +792,11 @@ export default function OwnerDashboard() {
       <div style={{ display: 'flex', gap: 4, background: 'var(--surface2)', borderRadius: 12, padding: 4, marginBottom: 20, overflowX: 'auto' }}>
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', borderRadius: 10, border: 'none', background: tab === t.key ? '#fff' : 'transparent', cursor: 'pointer', fontSize: '0.85rem', color: tab === t.key ? 'var(--terra-700)' : 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontWeight: tab === t.key ? 600 : 400, boxShadow: tab === t.key ? 'var(--shadow)' : 'none', whiteSpace: 'nowrap', transition: 'all 0.2s' }}>
+            style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', borderRadius: 10, border: 'none', background: tab === t.key ? '#fff' : 'transparent', cursor: 'pointer', fontSize: '0.8125rem', color: tab === t.key ? 'var(--terra-700)' : 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontWeight: tab === t.key ? 600 : 400, boxShadow: tab === t.key ? 'var(--shadow)' : 'none', whiteSpace: 'nowrap', transition: 'all 0.2s' }}>
             {t.icon}
             {t.label}
             {(t.badge ?? 0) > 0 && (
-              <span style={{ position: 'absolute', top: -4, right: -4, background: '#ef4444', color: '#fff', fontSize: '0.58rem', fontWeight: 700, padding: '1px 4px', borderRadius: 8 }}>{t.badge}</span>
+              <span style={{ position: 'absolute', top: -4, right: -4, background: '#ef4444', color: '#fff', fontSize: '0.75rem', fontWeight: 700, padding: '1px 4px', borderRadius: 8 }}>{t.badge}</span>
             )}
           </button>
         ))}
@@ -804,7 +804,7 @@ export default function OwnerDashboard() {
 
       {showForm && (
         <div className="card" style={{ padding: 24, marginBottom: 28 }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 600, marginBottom: 6, color: 'var(--terra-900)' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.0625rem', fontWeight: 600, marginBottom: 6, color: 'var(--terra-900)' }}>
             {editingId ? 'Edit Property' : 'Add New Property'}
           </h2>
           <form onSubmit={handleSave} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
@@ -815,7 +815,7 @@ export default function OwnerDashboard() {
             <div className="form-group">
               <label className="form-label">Monthly Price ({form.currency}) *</label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontSize: '0.9rem', pointerEvents: 'none', fontWeight: 500 }}>{form.currency === 'USD' ? '$' : 'RWF'}</span>
+                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontSize: '0.875rem', pointerEvents: 'none', fontWeight: 500 }}>{form.currency === 'USD' ? '$' : 'RWF'}</span>
                 <input className="form-input" type="number" style={{ paddingLeft: form.currency === 'USD' ? 26 : 44 }} value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} required />
               </div>
             </div>
@@ -835,7 +835,7 @@ export default function OwnerDashboard() {
               <div style={{ display: 'flex', gap: 8 }}>
                 {[true, false].map(v => (
                   <button key={String(v)} type="button"
-                    style={{ flex: 1, padding: '10px 8px', border: `1.5px solid ${form.isPublic === v ? 'var(--terra-500)' : 'var(--border)'}`, borderRadius: 8, background: form.isPublic === v ? 'var(--terra-100)' : 'transparent', color: form.isPublic === v ? 'var(--terra-700)' : 'var(--text-secondary)', fontWeight: form.isPublic === v ? 600 : 400, cursor: 'pointer', fontSize: '0.85rem', fontFamily: 'var(--font-body)' }}
+                    style={{ flex: 1, padding: '10px 8px', border: `1.5px solid ${form.isPublic === v ? 'var(--terra-500)' : 'var(--border)'}`, borderRadius: 8, background: form.isPublic === v ? 'var(--terra-100)' : 'transparent', color: form.isPublic === v ? 'var(--terra-700)' : 'var(--text-secondary)', fontWeight: form.isPublic === v ? 600 : 400, cursor: 'pointer', fontSize: '0.8125rem', fontFamily: 'var(--font-body)' }}
                     onClick={() => setForm(f => ({ ...f, isPublic: v }))}>
                     {v ? '🌐 Public' : '🔒 Private'}
                   </button>
@@ -853,7 +853,7 @@ export default function OwnerDashboard() {
 
       {showContractForm && (
         <div className="card" style={{ padding: 24, marginBottom: 28 }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 600, marginBottom: 6, color: 'var(--terra-900)' }}>{editingContractId ? 'Edit Contract' : 'New Rental Contract'}</h2>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.0625rem', fontWeight: 600, marginBottom: 6, color: 'var(--terra-900)' }}>{editingContractId ? 'Edit Contract' : 'New Rental Contract'}</h2>
           <form onSubmit={handleSaveContract} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
             <div className="form-group">
               <label className="form-label">Property *</label>
@@ -913,14 +913,14 @@ export default function OwnerDashboard() {
                   {p.images?.[0] && <img src={p.images[0]} alt={p.title} style={{ width: '100%', height: 160, objectFit: 'cover' }} />}
                   <div style={{ padding: 16 }}>
                     <div 
-                      style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1.05rem', marginBottom: 3, cursor: 'pointer', color: 'var(--terra-900)' }}
+                      style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.875rem', marginBottom: 3, cursor: 'pointer', color: 'var(--terra-900)' }}
                       onClick={() => navigate(`/property/${p.id}`)}
                     >
                       {p.title}
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 10 }}>📍 {p.location}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 10 }}>📍 {p.location}</div>
                     {p.tenantId && (
-                      <div style={{ fontSize: '0.78rem', color: 'var(--teal-dark)', marginBottom: 10, fontWeight: 500 }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--teal-dark)', marginBottom: 10, fontWeight: 500 }}>
                         👤 Occupied by: {allTenants.find(u => u.id === p.tenantId)?.name || 'Unknown'}
                       </div>
                     )}
@@ -993,15 +993,15 @@ export default function OwnerDashboard() {
               <div key={b.id} className="card" style={{ padding: 20 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
                   <div>
-                    <div style={{ fontWeight: 600, color: 'var(--terra-900)', fontSize: '1.05rem' }}>{properties.find(p => p.id === b.propertyId)?.title || 'Unknown Property'}</div>
-                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                    <div style={{ fontWeight: 600, color: 'var(--terra-900)', fontSize: '0.875rem' }}>{properties.find(p => p.id === b.propertyId)?.title || 'Unknown Property'}</div>
+                    <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                       From: <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{b.tenantName || allTenants.find(u => u.id === b.tenantId)?.name || 'Unknown'}</span>
                     </div>
-                    {b.message && <p style={{ fontSize: '0.85rem', marginTop: 8, fontStyle: 'italic', background: 'var(--stone-50)', padding: 10, borderRadius: 6 }}>"{b.message}"</p>}
+                    {b.message && <p style={{ fontSize: '0.8125rem', marginTop: 8, fontStyle: 'italic', background: 'var(--stone-50)', padding: 10, borderRadius: 6 }}>"{b.message}"</p>}
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <ReservationBadge status={b.status} />
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>
                       {new Date(b.createdAt).toLocaleDateString()}
                     </div>
                   </div>
@@ -1049,8 +1049,8 @@ export default function OwnerDashboard() {
                 <div key={req.id} className="card" style={{ padding: 20 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
                     <div>
-                      <div style={{ fontWeight: 600, color: 'var(--terra-900)', fontSize: '1.05rem' }}>{req.title}</div>
-                      {prop && <div style={{ fontSize: '0.82rem', color: 'var(--teal)', fontWeight: 500 }}>📍 {prop.title}</div>}
+                      <div style={{ fontWeight: 600, color: 'var(--terra-900)', fontSize: '0.875rem' }}>{req.title}</div>
+                      {prop && <div style={{ fontSize: '0.8125rem', color: 'var(--teal)', fontWeight: 500 }}>📍 {prop.title}</div>}
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>Requested by: {req.tenantName || allTenants.find(u => u.id === req.tenantId)?.name || 'Unknown'}</div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
@@ -1058,11 +1058,11 @@ export default function OwnerDashboard() {
                         <PriorityBadge priority={req.priority} />
                         <StatusBadge status={req.status} />
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{new Date(req.createdAt).toLocaleDateString()}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{new Date(req.createdAt).toLocaleDateString()}</div>
                     </div>
                   </div>
 
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '14px 0' }}>{req.description}</p>
+                  <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '14px 0' }}>{req.description}</p>
 
                   {req.images && req.images.length > 0 && (
                     <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
@@ -1101,7 +1101,7 @@ export default function OwnerDashboard() {
                         <button className="btn btn-ghost btn-sm" onClick={() => { setEditingRepairId(req.id); setRepairCostInput(String(req.repairCost || '')); }}>Set Cost</button>
                       )}
                     </div>
-                    {req.repairCost && <div style={{ fontWeight: 600, color: 'var(--teal-dark)', fontSize: '0.9rem' }}>Cost: {formatCurrency(req.repairCost, defaultCurrency)}</div>}
+                    {req.repairCost && <div style={{ fontWeight: 600, color: 'var(--teal-dark)', fontSize: '0.875rem' }}>Cost: {formatCurrency(req.repairCost, defaultCurrency)}</div>}
                   </div>
                 </div>
               );
@@ -1129,8 +1129,8 @@ export default function OwnerDashboard() {
                   <div key={c.id} className="card" style={{ padding: 20 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)' }}>{prop?.title || 'Unknown Property'}</div>
-                        <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-primary)' }}>{prop?.title || 'Unknown Property'}</div>
+                        <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 2 }}>
                           Renter: {c.tenantName || allTenants.find(u => u.id === c.tenantId)?.name || 'Unknown'}
                         </div>
                       </div>
@@ -1138,12 +1138,12 @@ export default function OwnerDashboard() {
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
                       <div style={{ background: 'var(--surface2)', padding: '10px 12px', borderRadius: 8 }}>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Rent</div>
-                        <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--teal-dark)' }}>{formatCurrency(c.rentAmount, c.currency)}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Rent</div>
+                        <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--teal-dark)' }}>{formatCurrency(c.rentAmount, c.currency)}</div>
                       </div>
                       <div style={{ background: 'var(--surface2)', padding: '10px 12px', borderRadius: 8 }}>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Period</div>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 500 }}>{c.startDate} → {c.endDate}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Period</div>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 500 }}>{c.startDate} → {c.endDate}</div>
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -1179,14 +1179,14 @@ export default function OwnerDashboard() {
       })() : tab === 'public-page' ? (
         <div className="grid-2" style={{ gap: 32 }}>
           <div className="card" style={{ padding: 24 }}>
-            <h2 style={{ fontSize: '1.2rem', marginBottom: 6 }}>Page Settings</h2>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: 24 }}>Choose how your properties look to the world.</p>
+            <h2 style={{ fontSize: '1rem', marginBottom: 6 }}>Page Settings</h2>
+            <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: 24 }}>Choose how your properties look to the world.</p>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div className="form-group">
                 <label className="form-label">Profile Slug (Short URL name)</label>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>/p/</span>
+                  <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>/p/</span>
                   <input className="form-input" placeholder="my-property-brand"
                     value={ownerSettings.slug}
                     onChange={e => setOwnerSettings(s => ({ ...s, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') }))} />
@@ -1237,7 +1237,7 @@ export default function OwnerDashboard() {
               </div>
 
               <div className="divider"></div>
-              <h3 style={{ fontSize: '1rem', marginBottom: 12 }}>Social Media & Links</h3>
+              <h3 style={{ fontSize: '0.875rem', marginBottom: 12 }}>Social Media & Links</h3>
               
               <div className="grid-2">
                 <div className="form-group">
@@ -1255,10 +1255,10 @@ export default function OwnerDashboard() {
               <div style={{ padding: '16px', background: 'var(--surface2)', borderRadius: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Public Page Status</div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{ownerSettings.enabled ? 'Enabled' : 'Disabled'}</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.875rem' }}>Public Page Status</div>
+                    <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{ownerSettings.enabled ? 'Enabled' : 'Disabled'}</div>
                   </div>
-                  <button className={`btn ${ownerSettings.enabled ? 'btn-danger' : 'btn-primary'}`} style={{ fontSize: '0.8rem' }}
+                  <button className={`btn ${ownerSettings.enabled ? 'btn-danger' : 'btn-primary'}`} style={{ fontSize: '0.8125rem' }}
                     onClick={() => setOwnerSettings(s => ({ ...s, enabled: !s.enabled }))}>
                     {ownerSettings.enabled ? 'Disable' : 'Enable'}
                   </button>
@@ -1289,13 +1289,13 @@ export default function OwnerDashboard() {
                 <h3 style={{ color: '#fff', marginBottom: 10 }}>Public Link</h3>
                 {ownerSettings.enabled ? (
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                    <code style={{ background: 'rgba(255,255,255,0.1)', padding: '8px 12px', borderRadius: 6, flex: 1, fontSize: '0.85rem' }}>
+                    <code style={{ background: 'rgba(255,255,255,0.1)', padding: '8px 12px', borderRadius: 6, flex: 1, fontSize: '0.8125rem' }}>
                       /p/{ownerSettings.slug}
                     </code>
                     <button className="btn btn-primary btn-sm" onClick={() => window.open(`/p/${ownerSettings.slug}`, '_blank')}>Visit</button>
                   </div>
                 ) : (
-                  <p style={{ fontSize: '0.85rem', opacity: 0.8 }}>Enable page to generate live link.</p>
+                  <p style={{ fontSize: '0.8125rem', opacity: 0.8 }}>Enable page to generate live link.</p>
                 )}
              </div>
 
@@ -1313,14 +1313,14 @@ export default function OwnerDashboard() {
                   onMouseEnter={e => { if(ownerSettings.enabled) e.currentTarget.style.borderColor = ownerSettings.primaryColor }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = '#cbd5e1' }}
                 >
-                   <div style={{ width: 80, height: 80, borderRadius: ownerSettings.template === 'commercial' ? 4 : 50, background: ownerSettings.primaryColor, margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '2rem', fontWeight: 800 }}>
+                   <div style={{ width: 80, height: 80, borderRadius: ownerSettings.template === 'commercial' ? 4 : 50, background: ownerSettings.primaryColor, margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.375rem', fontWeight: 800 }}>
                      {ownerSettings.displayName.charAt(0)}
                    </div>
-                   <h4 style={{ color: ownerSettings.template === 'commercial' ? '#0f172a' : '#111827', fontSize: '1.2rem' }}>{ownerSettings.displayName}</h4>
+                   <h4 style={{ color: ownerSettings.template === 'commercial' ? '#0f172a' : '#111827', fontSize: '1rem' }}>{ownerSettings.displayName}</h4>
                    <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 4, textTransform: 'uppercase' }}>{ownerSettings.template} layout</p>
                    
                    <div style={{ marginTop: 24 }}>
-                      <span style={{ fontSize: '0.8rem', color: ownerSettings.primaryColor, fontWeight: 600 }}>Click to see live page →</span>
+                      <span style={{ fontSize: '0.8125rem', color: ownerSettings.primaryColor, fontWeight: 600 }}>Click to see live page →</span>
                    </div>
                 </div>
              </div>

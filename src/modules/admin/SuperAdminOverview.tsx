@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { countDocs, countWhere, verifiedRentTotal } from '../../services/aggregates';
 import { formatCurrency } from '../../utils/format';
+import { useLang } from '../../contexts/LanguageContext';
 import { LoadingState, ErrorState, StatCard } from '../../components/StateViews';
 
 /**
@@ -11,6 +12,7 @@ import { LoadingState, ErrorState, StatCard } from '../../components/StateViews'
  */
 export const SuperAdminOverview: React.FC = () => {
   const navigate = useNavigate();
+  const { t, language, formatNumber } = useLang();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<null | {
@@ -40,32 +42,32 @@ export const SuperAdminOverview: React.FC = () => {
       });
     } catch (err) {
       console.error(err);
-      setError('Platform overview could not be loaded.');
+      setError(t('platformLoadError'));
     } finally { setLoading(false); }
-  }, []);
+  }, [t]);
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <LoadingState label="Loading platform overview…" />;
-  if (error || !stats) return <ErrorState message={error || 'No data.'} onRetry={load} />;
+  if (loading) return <LoadingState label={t('loadingPlatformOverview')} />;
+  if (error || !stats) return <ErrorState message={error || t('noData')} onRetry={load} />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="tv-stat-grid">
-        <StatCard label="Users" value={stats.users.toLocaleString()} hint={`${stats.admins} system admin accounts`} />
-        <StatCard label="Properties" value={stats.properties.toLocaleString()} />
+        <StatCard label={t('users')} value={formatNumber(stats.users)} hint={t('systemAdminAccounts', { count: stats.admins })} />
+        <StatCard label={t('properties')} value={formatNumber(stats.properties)} />
         <StatCard
-          label="Verified rent (RWF)"
-          value={formatCurrency(stats.verifiedRwf, 'RWF')}
-          hint={stats.verifiedUsd > 0 ? `Plus ${formatCurrency(stats.verifiedUsd, 'USD')}` : 'All time, verified only'}
+          label={t('verifiedRentRwf')}
+          value={formatCurrency(stats.verifiedRwf, 'RWF', language)}
+          hint={stats.verifiedUsd > 0 ? t('plusAmount', { amount: formatCurrency(stats.verifiedUsd, 'USD', language) }) : t('allTimeVerified')}
         />
-        <StatCard label="Payments to verify" value={stats.pendingPayments.toLocaleString()} />
+        <StatCard label={t('paymentsToVerify')} value={formatNumber(stats.pendingPayments)} />
       </div>
       <div className="tv-actions">
-        <button type="button" className="btn btn-primary" onClick={() => navigate('/reports')}>Reports & PDF export</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=properties')}>All properties</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=users')}>All users</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=settings')}>Platform settings</button>
+        <button type="button" className="btn btn-primary" onClick={() => navigate('/reports')}>{t('reportsPdfExport')}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=properties')}>{t('allProperties')}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=users')}>{t('allUsers')}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=settings')}>{t('platformSettings')}</button>
       </div>
     </div>
   );

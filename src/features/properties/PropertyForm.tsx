@@ -209,8 +209,8 @@ export const PropertyForm: React.FC<PropertyFormProps> = ({ property, onClose, o
           padding: 40px; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
           border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-start;
         }
-        .pf-title h2 { margin: 0 0 6px 0; font-size: 1.75rem; font-weight: 900; color: #0f172a; letter-spacing: -0.5px; }
-        .pf-title p { margin: 0; color: #64748b; font-size: 0.95rem; font-weight: 500; }
+        .pf-title h2 { margin: 0 0 6px 0; font-size: 1.25rem; font-weight: 900; color: #0f172a; letter-spacing: -0.5px; }
+        .pf-title p { margin: 0; color: #64748b; font-size: 0.875rem; font-weight: 500; }
         .pf-close { background: white; border: none; width: 40px; height: 40px; border-radius: 14px; color: #64748b; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: all 0.2s; }
         .pf-close:hover { background: #fee2e2; color: #ef4444; transform: scale(1.1); }
         
@@ -223,16 +223,16 @@ export const PropertyForm: React.FC<PropertyFormProps> = ({ property, onClose, o
         
         .pf-input {
           width: 100%; padding: 16px 20px; border: 2px solid #f1f5f9; border-radius: 16px;
-          font-size: 1rem; font-weight: 600; transition: all 0.2s; background: #f8fafc; color: #1e293b;
+          font-size: 0.875rem; font-weight: 600; transition: all 0.2s; background: #f8fafc; color: #1e293b;
         }
         .pf-input:focus { outline: none; border-color: var(--terra-500); background: white; box-shadow: 0 0 0 5px rgba(var(--terra-rgb), 0.1); }
         .pf-input.has-icon { padding-left: 52px; }
         
         .pf-field-wrap { position: relative; }
-        .pf-field-icon { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 1.2rem; }
+        .pf-field-icon { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 1rem; }
         
         .pf-footer { display: flex; justify-content: flex-end; gap: 20px; margin-top: 40px; }
-        .pf-footer .btn { padding: 16px 32px; border-radius: 16px; font-weight: 800; font-size: 1rem; }
+        .pf-footer .btn { padding: 16px 32px; border-radius: 16px; font-weight: 800; font-size: 0.875rem; }
       `}</style>
     </div>
   );

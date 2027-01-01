@@ -5,12 +5,14 @@ import { collection, query, getDocs, doc, updateDoc, deleteDoc, orderBy, limit }
 import { ErrorState, LoadingState, EmptyState } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
 import { TrashIcon } from '../../components/Icons';
+import { useLang } from '../../contexts/LanguageContext';
 
 interface GlobalUserDirectoryProps {
   initialRole?: string;
 }
 
 export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initialRole = 'all' }) => {
+  const { t } = useLang();
   const { show, ToastContainer } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,7 +67,7 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
     }
   };
 
-  if (loading) return <LoadingState label="Loading users…" />;
+  if (loading) return <LoadingState label={t('loadingUsers')} />;
   if (error) return <ErrorState message={error} onRetry={loadUsers} />;
 
   return (
@@ -80,7 +82,7 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
         </div>
       </div>
 
-      {filteredUsers.length === 0 && <EmptyState title="No users in this group" />}
+      {filteredUsers.length === 0 && <EmptyState title={t('noUsersGroup')} />}
       <div className="gu-table-container">
         <table className="gu-table">
           <thead>
@@ -134,7 +136,7 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
       <style>{`
         .gu-header { margin-bottom: 24px; }
         .gu-filters { display: flex; gap: 8px; }
-        .filter-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid #e2e8f0; background: white; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #64748b; transition: all 0.2s; }
+        .filter-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid #e2e8f0; background: white; cursor: pointer; font-size: 0.8125rem; font-weight: 600; color: #64748b; transition: all 0.2s; }
         .filter-btn.active { background: #1e293b; color: white; border-color: #1e293b; }
         
         .gu-table-container { background: white; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; }
@@ -144,7 +146,7 @@ export const GlobalUserDirectory: React.FC<GlobalUserDirectoryProps> = ({ initia
         
         .td-user { display: flex; align-items: center; gap: 12px; }
         .td-user .avatar { width: 36px; height: 36px; background: #f1f5f9; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #1e293b; }
-        .user-meta strong { display: block; font-size: 0.95rem; color: #1e293b; }
+        .user-meta strong { display: block; font-size: 0.875rem; color: #1e293b; }
         .user-meta span { font-size: 0.75rem; color: #94a3b8; }
         
         .role-select { padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; border: 1px solid transparent; }

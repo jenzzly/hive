@@ -6,12 +6,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
+import { useLang } from '../../contexts/LanguageContext';
 
 /**
  * My lease from the canonical contracts collection. Legacy leases reads
  * removed 31 Dec 2026 (no live data, no rules match).
  */
 export const LeaseView: React.FC = () => {
+  const { t } = useLang();
   const { userProfile } = useAuth();
   const navigate = useNavigate();
   const { show, ToastContainer } = useToast();
@@ -34,12 +36,12 @@ export const LeaseView: React.FC = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <LoadingState label="Loading your lease…" />;
+  if (loading) return <LoadingState label={t('loadingYourLease')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (!contract) {
     return (
       <EmptyState
-        title="No active lease"
+        title={t('noActiveLease')}
         message="When an owner assigns you a home, your agreement will appear here."
         actionLabel="Browse properties"
         onAction={() => navigate('/')}
@@ -72,14 +74,14 @@ export const LeaseView: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <ToastContainer />
       <div>
-        <h2>Lease agreement</h2>
+        <h2>{t('leaseAgreement')}</h2>
         <p style={{ color: 'var(--text-secondary)', textTransform: 'capitalize' }}>Status: {status.replace('_', ' ')}</p>
       </div>
       <div className="tv-stat-grid">
-        <StatCard label="Monthly rent" value={formatCurrency(rent, currency)} />
-        <StatCard label="Security deposit" value={formatCurrency(deposit, currency)} />
-        <StatCard label="Start date" value={String(start)} />
-        <StatCard label="End date" value={String(end)} hint={`${noticeDays} days notice required`} />
+        <StatCard label={t('monthlyRent')} value={formatCurrency(rent, currency)} />
+        <StatCard label={t('securityDeposit')} value={formatCurrency(deposit, currency)} />
+        <StatCard label={t('startDate')} value={String(start)} />
+        <StatCard label={t('endDate')} value={String(end)} hint={`${noticeDays} days notice required`} />
       </div>
       <div className="tv-actions">
         {documentUrl ? (

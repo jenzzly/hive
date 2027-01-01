@@ -55,7 +55,7 @@ export default function OwnerPublicPage() {
   if (!owner) {
     return (
       <div className="container page" style={{ textAlign: 'center', padding: '100px 20px' }}>
-        <h1 style={{ fontSize: '3rem', marginBottom: 20 }}>404</h1>
+        <h1 style={{ fontSize: '2rem', marginBottom: 20 }}>404</h1>
         <p>This profile does not exist.</p>
         <Link to="/" className="btn btn-primary" style={{ marginTop: 20 }}>Back to Home</Link>
       </div>
@@ -65,9 +65,9 @@ export default function OwnerPublicPage() {
   if (!owner.ownerSettings || !owner.ownerSettings.enabled) {
     return (
       <div className="container page" style={{ textAlign: 'center', padding: '100px 20px' }}>
-        <h1 style={{ fontSize: '3rem', marginBottom: 20 }}>🔒 Private</h1>
+        <h1 style={{ fontSize: '2rem', marginBottom: 20 }}>🔒 Private</h1>
         <p>This property page is currently private.</p>
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: 8 }}>If you are the owner, please enable it in your dashboard settings.</p>
+        <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 8 }}>If you are the owner, please enable it in your dashboard settings.</p>
         <Link to="/" className="btn btn-primary" style={{ marginTop: 20 }}>Back to Home</Link>
       </div>
     );
@@ -130,14 +130,14 @@ export default function OwnerPublicPage() {
       flex: 1,
     },
     displayName: {
-      fontSize: '2.5rem',
+      fontSize: '1.625rem',
       fontWeight: 800,
       color: '#fff',
       textShadow: '0 2px 10px rgba(0,0,0,0.3)',
       marginBottom: 8,
     },
     bio: {
-      fontSize: '1rem',
+      fontSize: '0.875rem',
       color: isComm ? '#64748b' : '#6b7280',
       lineHeight: 1.6,
       maxWidth: 600,
@@ -172,19 +172,19 @@ export default function OwnerPublicPage() {
       padding: 20,
     },
     price: {
-      fontSize: '1.25rem',
+      fontSize: '1rem',
       fontWeight: 700,
       color: themeColor,
       marginBottom: 8,
     },
     title: {
-      fontSize: '1.1rem',
+      fontSize: '0.9375rem',
       fontWeight: 600,
       marginBottom: 8,
       color: isComm ? '#0f172a' : '#111827',
     },
     loc: {
-      fontSize: '0.85rem',
+      fontSize: '0.8125rem',
       color: '#64748b',
       display: 'flex',
       alignItems: 'center',
@@ -217,17 +217,17 @@ export default function OwnerPublicPage() {
           {ownerSettings.profileImage ? (
             <img src={ownerSettings.profileImage} style={styles.avatar} alt={ownerSettings.displayName} />
           ) : (
-            <div style={{ ...styles.avatar, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', color: themeColor }}>
+            <div style={{ ...styles.avatar, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', color: themeColor }}>
               {ownerSettings.displayName.charAt(0)}
             </div>
           )}
           <div className="owner-header-info" style={styles.info}>
             <h1 style={styles.displayName}>{ownerSettings.displayName}</h1>
             <div style={{ display: 'flex', gap: 10 }}>
-              <span style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', padding: '4px 12px', borderRadius: 20, fontSize: '0.8rem', backdropFilter: 'blur(5px)' }}>
+              <span style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', padding: '4px 12px', borderRadius: 20, fontSize: '0.8125rem', backdropFilter: 'blur(5px)' }}>
                 {properties.length} Properties
               </span>
-              <span style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', padding: '4px 12px', borderRadius: 20, fontSize: '0.8rem', backdropFilter: 'blur(5px)' }}>
+              <span style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', padding: '4px 12px', borderRadius: 20, fontSize: '0.8125rem', backdropFilter: 'blur(5px)' }}>
                 {isComm ? '🏢 Commercial Expert' : isResi ? '🏡 Residential Specialist' : '🏘️ Real Estate Partner'}
               </span>
             </div>
@@ -254,7 +254,7 @@ export default function OwnerPublicPage() {
               <button onClick={handleCopy} style={{ ...styles.socialBtn, border: copied ? `1px solid ${themeColor}` : '1px solid #e2e8f0' }}>
                 <CopyIcon size={18} color={copied ? themeColor : '#64748b'} />
               </button>
-              {copied && <span style={{ fontSize: '0.8rem', color: themeColor, alignSelf: 'center' }}>Link copied!</span>}
+              {copied && <span style={{ fontSize: '0.8125rem', color: themeColor, alignSelf: 'center' }}>Link copied!</span>}
             </div>
           </div>
 
@@ -266,7 +266,7 @@ export default function OwnerPublicPage() {
         </div>
 
         <div style={{ marginTop: 60 }}>
-          <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: 12 }}>Featured Listings</h2>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 12 }}>Featured Listings</h2>
           <div style={{ height: 4, width: 60, background: themeColor, borderRadius: 2, marginBottom: 40 }}></div>
 
           {properties.length === 0 ? (
@@ -290,15 +290,15 @@ export default function OwnerPublicPage() {
                   >
                     <img src={p.images[0] || 'https://via.placeholder.com/400x250'} style={styles.cardImg} alt={p.title} />
                     <div style={styles.cardBody}>
-                      <div style={styles.price}>{formatCurrency(p.price, p.currency)}<span style={{ fontSize: '0.8rem', fontWeight: 400, color: '#64748b' }}> / mo</span></div>
+                      <div style={styles.price}>{formatCurrency(p.price, p.currency)}<span style={{ fontSize: '0.8125rem', fontWeight: 400, color: '#64748b' }}> / mo</span></div>
                       <div style={styles.title}>{p.title}</div>
                       <div style={styles.loc}>
                         <PinIcon size={14} color={themeColor} />
                         {p.location}
                       </div>
                       <div style={{ marginTop: 16, display: 'flex', gap: 6 }}>
-                        <span style={{ fontSize: '0.65rem', padding: '2px 8px', borderRadius: 4, background: '#f1f5f9', color: '#475569', fontWeight: 600 }}>{p.category}</span>
-                        <span style={{ fontSize: '0.65rem', padding: '2px 8px', borderRadius: 4, background: '#f1f5f9', color: '#475569', fontWeight: 600 }}>{p.type}</span>
+                        <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: 4, background: '#f1f5f9', color: '#475569', fontWeight: 600 }}>{p.category}</span>
+                        <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: 4, background: '#f1f5f9', color: '#475569', fontWeight: 600 }}>{p.type}</span>
                       </div>
                     </div>
                   </div>
@@ -311,8 +311,8 @@ export default function OwnerPublicPage() {
 
       {/* Footer */}
       <div style={{ padding: '60px 24px', borderTop: '1px solid #e2e8f0', textAlign: 'center', background: isComm ? '#fff' : 'transparent' }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: '1.2rem', color: themeColor, marginBottom: 8 }}>Terra</div>
-        <p style={{ fontSize: '0.85rem', color: '#94a3b8' }}>© 2026 {ownerSettings.displayName} · Powered by Terra Managed Real Estate</p>
+        <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: '1rem', color: themeColor, marginBottom: 8 }}>Terra</div>
+        <p style={{ fontSize: '0.8125rem', color: '#94a3b8' }}>© 2026 {ownerSettings.displayName} · Powered by Terra Managed Real Estate</p>
       </div>
     </div>
   );

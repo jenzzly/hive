@@ -30,7 +30,7 @@ function PayStatusBadge({ status }: { status: string }) {
     rejected: ['#ef4444', '✗ Rejected'],
   };
   const [color, label] = map[status] ?? ['#94a3b8', status];
-  return <span style={{ fontSize: '0.72rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
 }
 
 function ReimbStatusBadge({ status }: { status: string }) {
@@ -41,7 +41,7 @@ function ReimbStatusBadge({ status }: { status: string }) {
     rejected: ['#ef4444', '✗ Rejected'],
   };
   const [color, label] = map[status] ?? ['#94a3b8', status];
-  return <span style={{ fontSize: '0.72rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '3px 10px', borderRadius: 20 }}>{label}</span>;
 }
 
 export default function TenantDashboard() {
@@ -307,12 +307,12 @@ export default function TenantDashboard() {
           { label: 'Reimbursements', val: pendingReimbs, icon: '↩', color: pendingReimbs > 0 ? '#f59e0b' : 'var(--teal)' },
         ].map(s => (
           <div key={s.label} className="card" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: s.color + '10', color: s.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: s.color + '10', color: s.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0 }}>
               {s.icon}
             </div>
             <div>
-              <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', fontWeight: 700 }}>{s.label}</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>{s.val}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', fontWeight: 700 }}>{s.label}</div>
+              <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>{s.val}</div>
             </div>
           </div>
         ))}
@@ -323,11 +323,11 @@ export default function TenantDashboard() {
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className="dashboard-tab"
-            style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 9, border: 'none', background: tab === t.key ? '#fff' : 'transparent', cursor: 'pointer', fontSize: '0.85rem', color: tab === t.key ? 'var(--teal)' : 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontWeight: tab === t.key ? 600 : 400, boxShadow: tab === t.key ? 'var(--shadow)' : 'none', whiteSpace: 'nowrap' }}>
+            style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 9, border: 'none', background: tab === t.key ? '#fff' : 'transparent', cursor: 'pointer', fontSize: '0.8125rem', color: tab === t.key ? 'var(--teal)' : 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontWeight: tab === t.key ? 600 : 400, boxShadow: tab === t.key ? 'var(--shadow)' : 'none', whiteSpace: 'nowrap' }}>
             {t.icon}
             {t.label}
             {(t.badge ?? 0) > 0 && (
-              <span style={{ position: 'absolute', top: 3, right: 4, background: '#ef4444', color: '#fff', fontSize: '0.58rem', fontWeight: 700, padding: '1px 4px', borderRadius: 8 }}>{t.badge}</span>
+              <span style={{ position: 'absolute', top: 3, right: 4, background: '#ef4444', color: '#fff', fontSize: '0.75rem', fontWeight: 700, padding: '1px 4px', borderRadius: 8 }}>{t.badge}</span>
             )}
           </button>
         ))}
@@ -356,28 +356,28 @@ export default function TenantDashboard() {
                   {p.images?.[0] && <img src={p.images[0]} alt={p.title} style={{ width: '100%', height: 160, objectFit: 'cover' }} />}
                   <div style={{ padding: 16 }}>
                     <div 
-                      style={{ fontWeight: 600, fontSize: '0.98rem', marginBottom: 4, cursor: 'pointer', color: 'var(--terra-900)' }}
+                      style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: 4, cursor: 'pointer', color: 'var(--terra-900)' }}
                       onClick={() => window.open(`/property/${p.id}`, '_blank')}
                     >
                       {p.title}
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 10 }}>📍 {p.location}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 10 }}>📍 {p.location}</div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
                       <div style={{ background: 'var(--surface2)', borderRadius: 8, padding: '8px 10px' }}>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Monthly Rent</div>
-                        <div style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '1rem' }}>{formatCurrency(p.price, p.currency || 'USD')}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Monthly Rent</div>
+                        <div style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '0.875rem' }}>{formatCurrency(p.price, p.currency || 'USD')}</div>
                       </div>
                       <div style={{ background: 'var(--surface2)', borderRadius: 8, padding: '8px 10px' }}>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Deposit</div>
-                        <div style={{ fontWeight: 700, color: '#3b82f6', fontSize: '1rem' }}>{formatCurrency(contract?.depositAmount ?? 0, contract?.currency ?? 'USD')}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Deposit</div>
+                        <div style={{ fontWeight: 700, color: '#3b82f6', fontSize: '0.875rem' }}>{formatCurrency(contract?.depositAmount ?? 0, contract?.currency ?? 'USD')}</div>
                       </div>
                       <div style={{ background: 'var(--surface2)', borderRadius: 8, padding: '8px 10px' }}>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Rent Paid</div>
-                        <div style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '1rem' }}>{formatCurrency(paid, contract?.currency ?? 'USD')}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Rent Paid</div>
+                        <div style={{ fontWeight: 700, color: 'var(--teal)', fontSize: '0.875rem' }}>{formatCurrency(paid, contract?.currency ?? 'USD')}</div>
                       </div>
                       <div style={{ background: 'var(--surface2)', borderRadius: 8, padding: '8px 10px' }}>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Lease Ends</div>
-                        <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{contract?.endDate ?? '—'}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Lease Ends</div>
+                        <div style={{ fontWeight: 700, fontSize: '0.8125rem' }}>{contract?.endDate ?? '—'}</div>
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -404,7 +404,7 @@ export default function TenantDashboard() {
       ) : tab === 'payments' ? (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem' }}>Rent Payments</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem' }}>Rent Payments</h2>
             <button className="btn btn-primary btn-sm" onClick={() => setShowPayForm(s => !s)}>+ Submit Payment</button>
           </div>
 
@@ -459,14 +459,14 @@ export default function TenantDashboard() {
                 return (
                   <div key={pay.id} className="card" style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>{pay.month} — {formatCurrency(pay.amount, pay.currency || 'RWF')}</div>
+                      <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{pay.month} — {formatCurrency(pay.amount, pay.currency || 'RWF')}</div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{prop?.title ?? pay.propertyId}</div>
                       {pay.notes && <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{pay.notes}</div>}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      {pay.proofUrl && <a href={pay.proofUrl} target="_blank" rel="noreferrer" style={{ fontSize: '0.78rem', color: 'var(--teal)' }}>📎 Proof</a>}
+                      {pay.proofUrl && <a href={pay.proofUrl} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: 'var(--teal)' }}>📎 Proof</a>}
                       {pay.ebmUrl && (
-                        <a href={pay.ebmUrl} target="_blank" rel="noreferrer" style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 600 }}>🏷️ EBM Receipt</a>
+                        <a href={pay.ebmUrl} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>🏷️ EBM Receipt</a>
                       )}
                       <PayStatusBadge status={pay.status} />
                       <div style={{ display: 'flex', gap: 6 }}>
@@ -498,7 +498,7 @@ export default function TenantDashboard() {
       ) : tab === 'maintenance' ? (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem' }}>Maintenance</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem' }}>Maintenance</h2>
             <button className="btn btn-primary btn-sm" onClick={() => { setEditingMaintenance(null); setShowMaintForm(s => !s); }}>
               + New Request
             </button>
@@ -527,18 +527,18 @@ export default function TenantDashboard() {
           )}
 
           <div>
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', marginBottom: 14 }}>Your Requests</h3>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.875rem', marginBottom: 14 }}>Your Requests</h3>
             {requests.length === 0 ? (
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No requests submitted yet.</div>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>No requests submitted yet.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {requests.map(req => (
                   <div key={req.id} className="card" style={{ padding: '14px 18px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>{req.title}</div>
+                        <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{req.title}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{properties.find(p => p.id === req.propertyId)?.title}</div>
-                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: 4 }}>{req.description}</div>
+                        <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: 4 }}>{req.description}</div>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                         <span className={`badge badge-${req.status === 'open' ? 'amber' : req.status === 'in_progress' ? 'blue' : 'green'}`}>{req.status}</span>
@@ -556,15 +556,15 @@ export default function TenantDashboard() {
                       <button className="btn btn-ghost btn-sm" style={{ padding: '4px 8px', fontSize: '0.75rem', color: '#ef4444' }} onClick={() => handleDeleteMaintenance(req.id)}>🗑️ Delete</button>
                     </div>
                     {req.timeline && (
-                      <div style={{ marginTop: 8, fontSize: '0.78rem', color: 'var(--terra-600)', fontWeight: 600 }}>🛠️ Timeline: {req.timeline}</div>
+                      <div style={{ marginTop: 8, fontSize: '0.75rem', color: 'var(--terra-600)', fontWeight: 600 }}>🛠️ Timeline: {req.timeline}</div>
                     )}
                     {req.ownerComment && (
-                      <div style={{ marginTop: 8, fontSize: '0.8rem', color: 'var(--text-secondary)', fontStyle: 'italic', background: 'var(--surface2)', padding: '6px 12px', borderRadius: 8 }}>
+                      <div style={{ marginTop: 8, fontSize: '0.8125rem', color: 'var(--text-secondary)', fontStyle: 'italic', background: 'var(--surface2)', padding: '6px 12px', borderRadius: 8 }}>
                         💬 Owner: {req.ownerComment}
                       </div>
                     )}
                     {req.repairCost && (
-                      <div style={{ marginTop: 8, fontSize: '0.78rem', color: '#ef4444', fontWeight: 600 }}>Repair cost: {formatCurrency(req.repairCost, defaultCurrency)}</div>
+                      <div style={{ marginTop: 8, fontSize: '0.75rem', color: '#ef4444', fontWeight: 600 }}>Repair cost: {formatCurrency(req.repairCost, defaultCurrency)}</div>
                     )}
                   </div>
                 ))}
@@ -577,8 +577,8 @@ export default function TenantDashboard() {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem' }}>Reimbursement Requests</h2>
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 2 }}>Request refund for maintenance or repairs you paid out of pocket.</p>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem' }}>Reimbursement Requests</h2>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 2 }}>Request refund for maintenance or repairs you paid out of pocket.</p>
             </div>
             <button className="btn btn-primary btn-sm" onClick={() => setShowReimbForm(s => !s)}>+ New Request</button>
           </div>
@@ -628,11 +628,11 @@ export default function TenantDashboard() {
                   <div key={r.id} className="card" style={{ padding: '16px 18px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>{r.title}</div>
+                        <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{r.title}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 4 }}>{prop?.title}</div>
-                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{r.description}</div>
+                        <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>{r.description}</div>
                         {r.ownerNote && (
-                          <div style={{ marginTop: 8, fontSize: '0.78rem', background: 'var(--surface2)', borderRadius: 6, padding: '6px 10px', color: 'var(--text-secondary)' }}>
+                          <div style={{ marginTop: 8, fontSize: '0.75rem', background: 'var(--surface2)', borderRadius: 6, padding: '6px 10px', color: 'var(--text-secondary)' }}>
                             <span style={{ fontWeight: 600 }}>Owner note:</span> {r.ownerNote}
                           </div>
                         )}
@@ -645,7 +645,7 @@ export default function TenantDashboard() {
                         )}
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-                        <div style={{ fontWeight: 700, fontSize: '1.05rem', color: '#3b82f6' }}>{formatCurrency(r.amount, r.currency || 'USD')}</div>
+                        <div style={{ fontWeight: 700, fontSize: '0.875rem', color: '#3b82f6' }}>{formatCurrency(r.amount, r.currency || 'USD')}</div>
                         <ReimbStatusBadge status={r.status} />
                       </div>
                     </div>
