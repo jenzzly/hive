@@ -75,11 +75,15 @@ export const deleteMessage = async (id: string): Promise<void> => {
 
 // ─── Delete a conversation and all its messages ──────────────────────────
 export const deleteConversation = async (convId: string): Promise<void> => {
-  // Delete all messages in this conversation first
-  const q = query(collection(db, MSGS), where('conversationId', '==', convId));
-  const snap = await getDocs(q);
-  await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
-  // Delete the conversation document itself
+  // Participant-scoped by conversationId (rule checks the parent
+  // conversation). Bounded batches until empty, never one unbounded read.
+  for (;;) {
+    const q = query(collection(db, MSGS), where('conversationId', '==', convId), limit(500));
+    const snap = await getDocs(q);
+    if (snap.empty) break;
+    await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+    if (snap.size < 500) break;
+  }
   await deleteDoc(doc(db, CONVS, convId));
 };
 
@@ -118,6 +122,7 @@ export const subscribeToConversations = (
   role: 'owner' | 'tenant',
   callback: (convs: Conversation[]) => void,
   showArchived = false,
+  onError?: (err: Error) => void,
 ): (() => void) => {
   const field = role === 'owner' ? 'ownerId' : 'tenantId';
   // Bounded: newest conversations first in UI sort; cap read cost.
@@ -144,12 +149,18 @@ export const subscribeToConversations = (
       );
 
     callback(convs);
+  }, err => {
+    // Without an error handler a permission denial left the inbox on a
+    // spinner forever. Surface it so callers can show a retry state.
+    console.error('[subscribeToConversations]', err);
+    onError?.(err);
   });
 };
 
 export const subscribeToMessages = (
   conversationId: string,
   callback: (msgs: Message[]) => void,
+  onError?: (err: Error) => void,
 ): (() => void) => {
   const q = query(
     collection(db, MSGS),
@@ -167,5 +178,8 @@ export const subscribeToMessages = (
       } as Message & { deleted?: boolean };
     });
     callback(msgs);
+  }, err => {
+    console.error('[subscribeToMessages]', err);
+    onError?.(err);
   });
 };

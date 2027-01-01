@@ -42,7 +42,7 @@ export const InventoryView: React.FC = () => {
   const handleDelete = async (id: string) => {
     if (!window.confirm('Are you sure? This will archive the building and all its units.')) return;
     try {
-      await archiveProperty(id);
+      await archiveProperty(id, userProfile?.id);
       show('Property archived');
       loadProperties();
     } catch (err) {

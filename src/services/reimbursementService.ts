@@ -1,6 +1,6 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, getDocs,
-  query, where, orderBy, serverTimestamp,
+  query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { ReimbursementRequest, ReimbursementStatus } from '../types';
@@ -44,20 +44,21 @@ export const updateReimbursementStatus = async (
   await updateDoc(doc(db, COL, id), cleanData(update));
 };
 
-export const getTenantReimbursements = async (tenantId: string): Promise<ReimbursementRequest[]> => {
-  const q = query(collection(db, COL), where('tenantId', '==', tenantId), orderBy('createdAt', 'desc'));
+export const getTenantReimbursements = async (tenantId: string, max = 200): Promise<ReimbursementRequest[]> => {
+  const q = query(collection(db, COL), where('tenantId', '==', tenantId), orderBy('createdAt', 'desc'), limit(max));
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };
 
-export const getOwnerReimbursements = async (ownerId: string): Promise<ReimbursementRequest[]> => {
-  const q = query(collection(db, COL), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc'));
+export const getOwnerReimbursements = async (ownerId: string, max = 200): Promise<ReimbursementRequest[]> => {
+  const q = query(collection(db, COL), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc'), limit(max));
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };
 
-export const getAllReimbursements = async (): Promise<ReimbursementRequest[]> => {
-  const q = query(collection(db, COL), orderBy('createdAt', 'desc'));
+/** PRIVILEGED ONLY (whole-collection list denies for owner/tenant). Bounded. */
+export const getAllReimbursements = async (max = 500): Promise<ReimbursementRequest[]> => {
+  const q = query(collection(db, COL), orderBy('createdAt', 'desc'), limit(max));
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };

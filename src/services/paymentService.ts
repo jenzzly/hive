@@ -83,9 +83,25 @@ export const getTenantPayments = async (tenantId: string, max: number = PAYMENT_
   return snap.docs.map(normalize);
 };
 
-export const getPropertyPayments = async (propertyId: string, max: number = PAYMENT_QUERY_LIMIT): Promise<RentPayment[]> => {
-  const snap = await getDocs(query(collection(db, COL), where('propertyId', '==', propertyId), orderBy('createdAt', 'desc'), fsLimit(max)));
-  return snap.docs.map(normalize);
+/**
+ * Party-scoped when `party` is given: propertyId alone denies for
+ * owner/tenant (read rule is tenantId/ownerId == uid or privileged).
+ * Omit `party` only from privileged code. Bounded. Composite index
+ * propertyId+createdAt (and party+createdAt for the scoped form's
+ * orderBy) — see firestore.indexes.json notes in README.
+ */
+export const getPropertyPayments = async (
+  propertyId: string,
+  max: number = PAYMENT_QUERY_LIMIT,
+  party?: { field: 'ownerId' | 'tenantId'; id: string },
+): Promise<RentPayment[]> => {
+  const q = party
+    ? query(collection(db, COL), where('propertyId', '==', propertyId), where(party.field, '==', party.id), fsLimit(max))
+    : query(collection(db, COL), where('propertyId', '==', propertyId), orderBy('createdAt', 'desc'), fsLimit(max));
+  const snap = await getDocs(q);
+  const payments = snap.docs.map(normalize);
+  // Scoped form drops orderBy to avoid a 3-field composite index.
+  return party ? payments.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : payments;
 };
 
 export const getOwnerPayments = async (ownerId: string, max: number = PAYMENT_QUERY_LIMIT): Promise<RentPayment[]> => {
@@ -93,6 +109,7 @@ export const getOwnerPayments = async (ownerId: string, max: number = PAYMENT_QU
   return snap.docs.map(normalize);
 };
 
+/** PRIVILEGED ONLY (whole-collection list denies for owner/tenant). Bounded. */
 export const getAllPayments = async (max: number = PAYMENT_QUERY_LIMIT): Promise<RentPayment[]> => {
   const snap = await getDocs(query(collection(db, COL), orderBy('createdAt', 'desc'), fsLimit(max)));
   return snap.docs.map(normalize);

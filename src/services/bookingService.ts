@@ -8,6 +8,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -36,14 +37,14 @@ export const deleteBooking = async (id: string): Promise<void> => {
   await deleteDoc(doc(db, COL, id));
 };
 
-export const getTenantBookings = async (tenantId: string): Promise<BookingRequest[]> => {
-  const q = query(collection(db, COL), where('tenantId', '==', tenantId), orderBy('createdAt', 'desc'));
+export const getTenantBookings = async (tenantId: string, max = 200): Promise<BookingRequest[]> => {
+  const q = query(collection(db, COL), where('tenantId', '==', tenantId), orderBy('createdAt', 'desc'), limit(max));
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };
 
-export const getOwnerBookings = async (ownerId: string): Promise<BookingRequest[]> => {
-  const q = query(collection(db, COL), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc'));
+export const getOwnerBookings = async (ownerId: string, max = 200): Promise<BookingRequest[]> => {
+  const q = query(collection(db, COL), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc'), limit(max));
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };

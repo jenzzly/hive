@@ -1,6 +1,6 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc,
-  getDoc, getDocs, query, where, orderBy, serverTimestamp,
+  getDoc, getDocs, query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Unit } from '../types';
@@ -17,11 +17,14 @@ function normalize(snap: any): Unit {
   } as Unit;
 }
 
-export const getPropertyUnits = async (propertyId: string): Promise<Unit[]> => {
+export const getPropertyUnits = async (propertyId: string, max = 200): Promise<Unit[]> => {
+  // Top-level units are publicly readable; propertyId+createdAt composite
+  // index added to firestore.indexes.json. Bounded.
   const q = query(
     collection(db, COL),
     where('propertyId', '==', propertyId),
     orderBy('createdAt', 'desc'),
+    limit(max),
   );
   const snap = await getDocs(q);
   return snap.docs.map(normalize);

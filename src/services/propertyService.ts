@@ -1,6 +1,6 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc,
-  getDoc, getDocs, query, where, orderBy, serverTimestamp,
+  getDoc, getDocs, query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Property } from '../types';
@@ -24,13 +24,15 @@ function normalize(snap: any): Property {
 // We fetch ALL docs that match BOTH conditions separately in memory to
 // avoid a composite-index requirement that can cause permission issues
 // when the index isn't deployed yet.
-export const getPublicProperties = async (): Promise<Property[]> => {
-  // Firestore rule allows read when isPublic==true && status=='available'
-  // so we query only on isPublic first (single-field index, always exists)
+export const getPublicProperties = async (max = 200): Promise<Property[]> => {
+  // Rule allows read when isPublic==true && status=='available'; both
+  // clauses must be in the query (rules are not filters). Composite
+  // index isPublic+status is in firestore.indexes.json. Bounded.
   const q = query(
     collection(db, COL),
     where('isPublic', '==', true),
     where('status', '==', 'available'),
+    limit(max),
   );
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
@@ -44,24 +46,28 @@ export const getProperty = async (id: string): Promise<Property | null> => {
 };
 
 // ─── owner ──────────────────────────────────────────────────────────
-export const getOwnerProperties = async (ownerId: string): Promise<Property[]> => {
+export const getOwnerProperties = async (ownerId: string, max = 200): Promise<Property[]> => {
+  // ownerId == uid is provable under the read rule. Composite index
+  // ownerId+createdAt is in firestore.indexes.json. Bounded.
   const q = query(
     collection(db, COL),
     where('ownerId', '==', ownerId),
     orderBy('createdAt', 'desc'),
+    limit(max),
   );
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };
 
-export const getOwnerPublicProperties = async (ownerId: string): Promise<Property[]> => {
+export const getOwnerPublicProperties = async (ownerId: string, max = 200): Promise<Property[]> => {
   // Must include isPublic and status in the query itself or Firestore will
   // reject it with 'Missing or insufficient permissions' for unauthenticated users.
   const q = query(
     collection(db, COL),
     where('ownerId', '==', ownerId),
     where('isPublic', '==', true),
-    where('status', '==', 'available')
+    where('status', '==', 'available'),
+    limit(max),
   );
   try {
     const snap = await getDocs(q);
@@ -75,15 +81,28 @@ export const getOwnerPublicProperties = async (ownerId: string): Promise<Propert
 };
 
 // ─── tenant ─────────────────────────────────────────────────────────
+// tenantId == uid is provable under the read rule. This replaces the
+// TenantDashboard/TenantAnalytics getAllProperties() whole-collection
+// query, which denied for tenants. No orderBy (tenantId+createdAt would
+// need a composite index); sort in memory. Bounded.
+export const getTenantProperties = async (tenantId: string, max = 100): Promise<Property[]> => {
+  const q = query(collection(db, COL), where('tenantId', '==', tenantId), limit(max));
+  const snap = await getDocs(q);
+  return snap.docs.map(normalize)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+};
+
 export const getTenantProperty = async (tenantId: string): Promise<Property | null> => {
-  const q = query(collection(db, COL), where('tenantId', '==', tenantId));
+  const q = query(collection(db, COL), where('tenantId', '==', tenantId), limit(1));
   const snap = await getDocs(q);
   return snap.empty ? null : normalize(snap.docs[0]);
 };
 
 // ─── admin / superAdmin ─────────────────────────────────────────────
-export const getAllProperties = async (): Promise<Property[]> => {
-  const snap = await getDocs(query(collection(db, COL), orderBy('createdAt', 'desc')));
+// PRIVILEGED ONLY: a whole-collection list denies for owner/tenant
+// (only public+available / own docs are readable). Bounded.
+export const getAllProperties = async (max = 500): Promise<Property[]> => {
+  const snap = await getDocs(query(collection(db, COL), orderBy('createdAt', 'desc'), limit(max)));
   return snap.docs.map(normalize);
 };
 
@@ -108,26 +127,42 @@ export const deleteProperty = async (id: string): Promise<void> => {
   await deleteDoc(doc(db, COL, id));
 };
 
-export const archiveProperty = async (propertyId: string): Promise<void> => {
-  // 1. Archive the property itself
+/**
+ * Archive a property and its related docs. Related queries must be
+ * scoped to the caller or they deny for owners: contracts /
+ * bookingRequests / rentPayments / reimbursementRequests are readable
+ * only by their tenantId/ownerId party (or privileged), so an owner
+ * passes ownerId and the query carries ownerId == uid alongside
+ * propertyId (equality+equality, no composite index). units are
+ * publicly readable; maintenanceRequests are readable by the parent
+ * property's owner, and propertyId is constant in the query.
+ * Privileged callers omit ownerId. Each sweep is bounded; a property
+ * with more than `max` docs in one collection needs a repeat run.
+ */
+export const archiveProperty = async (
+  propertyId: string,
+  ownerId?: string,
+  max = 500,
+): Promise<void> => {
   await updateDoc(doc(db, COL, propertyId), { status: 'archived' });
 
-  // 2. Define related collections
-  const relatedCols = [
-    'units',
-    'maintenanceRequests',
-    'bookingRequests',
+  const partyCols = [
     'contracts',
+    'bookingRequests',
     'rentPayments',
-    'reimbursementRequests'
+    'reimbursementRequests',
   ];
-
-  // 3. Batch archive related items (for simplicity without complex batch logic, 
-  // we'll fetch and update. In a real large scale app, this would be a cloud function)
-  for (const colName of relatedCols) {
-    const q = query(collection(db, colName), where('propertyId', '==', propertyId));
+  for (const colName of partyCols) {
+    const q = ownerId
+      ? query(collection(db, colName), where('propertyId', '==', propertyId), where('ownerId', '==', ownerId), limit(max))
+      : query(collection(db, colName), where('propertyId', '==', propertyId), limit(max));
     const snap = await getDocs(q);
-    const promises = snap.docs.map(d => updateDoc(doc(db, colName, d.id), { status: 'archived' }));
-    await Promise.all(promises);
+    await Promise.all(snap.docs.map(d => updateDoc(doc(db, colName, d.id), { status: 'archived' })));
+  }
+
+  for (const colName of ['units', 'maintenanceRequests']) {
+    const q = query(collection(db, colName), where('propertyId', '==', propertyId), limit(max));
+    const snap = await getDocs(q);
+    await Promise.all(snap.docs.map(d => updateDoc(doc(db, colName, d.id), { status: 'archived' })));
   }
 };

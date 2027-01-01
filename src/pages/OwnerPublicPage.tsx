@@ -4,6 +4,7 @@ import { getUserBySlug } from '../services/userService';
 import { getOwnerPublicProperties } from '../services/propertyService';
 import type { User, Property, OwnerTemplate } from '../types';
 import { formatCurrency } from '../utils/format';
+import { ErrorState } from '../components/StateViews';
 import {
   WhatsAppIcon, FacebookIcon, CopyIcon,
   PinIcon, HomeIcon, WalletIcon
@@ -14,32 +15,42 @@ export default function OwnerPublicPage() {
   const [owner, setOwner] = useState<User | null>(null);
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
-    console.log('Fetching owner for slug:', slug);
+    setLoading(true);
+    setLoadError(null);
     (async () => {
       try {
         const u = await getUserBySlug(slug.toLowerCase());
-        console.log('Owner found:', u);
         if (u) {
           setOwner(u);
           const props = await getOwnerPublicProperties(u.id);
-          console.log('Properties found:', props.length);
           setProperties(props);
-        } else {
-          console.log('No owner found with this slug in Firestore.');
         }
       } catch (err) {
+        // e.g. signed-out visitor: users read requires sign-in under the
+        // current rules. Show an error, not a misleading 404/blank page.
         console.error('Error fetching owner data:', err);
+        setLoadError('This owner page could not be loaded. You may need to sign in, then try again.');
       } finally {
         setLoading(false);
       }
     })();
-  }, [slug]);
+  }, [slug, reloadKey]);
 
   if (loading) return <div className="loading-center"><div className="spinner" /></div>;
+
+  if (loadError) {
+    return (
+      <div className="container page">
+        <ErrorState message={loadError} onRetry={() => setReloadKey(k => k + 1)} />
+      </div>
+    );
+  }
 
   if (!owner) {
     return (

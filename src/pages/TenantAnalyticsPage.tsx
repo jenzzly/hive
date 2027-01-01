@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { getAllProperties } from '../services/propertyService';
+import { getTenantProperties } from '../services/propertyService';
+import { ErrorState } from '../components/StateViews';
 import { getTenantContracts } from '../services/contractService';
 import { getTenantPayments } from '../services/paymentService';
 import { getTenantReimbursements } from '../services/reimbursementService';
@@ -45,26 +46,37 @@ export default function TenantAnalyticsPage() {
   const [payments, setPayments] = useState<RentPayment[]>([]);
   const [reimbursements, setReimbursements] = useState<ReimbursementRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = async () => {
     if (!userProfile) return;
-    (async () => {
-      const [allProps, ctrs, pays, reimbs] = await Promise.all([
-        getAllProperties(),
+    setLoading(true);
+    setLoadError(null);
+    try {
+      // Scoped tenantId == uid; getAllProperties() denied for tenants.
+      const [myProps, ctrs, pays, reimbs] = await Promise.all([
+        getTenantProperties(userProfile.id),
         getTenantContracts(userProfile.id),
         getTenantPayments(userProfile.id),
         getTenantReimbursements(userProfile.id),
       ]);
-      setProperties(allProps.filter(p => p.tenantId === userProfile.id));
+      setProperties(myProps);
       setContracts(ctrs);
       setPayments(pays);
       setReimbursements(reimbs);
+    } catch (err) {
+      console.error(err);
+      setLoadError('Your analytics could not be loaded. Check your connection and try again.');
+    } finally {
       setLoading(false);
-    })();
-  }, [userProfile]);
+    }
+  };
+
+  useEffect(() => { load(); }, [userProfile]);
 
   if (!userProfile) return null;
   if (loading) return <div className="loading-center"><div className="spinner" /></div>;
+  if (loadError) return <div className="container page"><ErrorState message={loadError} onRetry={load} /></div>;
 
   const verified = payments.filter(p => p.status === 'verified');
   const pending = payments.filter(p => p.status === 'pending');

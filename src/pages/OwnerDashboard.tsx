@@ -9,7 +9,8 @@ import { getOwnerBookings, updateBookingStatus, deleteBooking } from '../service
 import { getOwnerPayments, updatePaymentStatus, updatePayment } from '../services/paymentService';
 import { getOwnerReimbursements, updateReimbursementStatus } from '../services/reimbursementService';
 import { getOrCreateConversation } from '../services/messageService';
-import { getAllUsers, getUserById } from '../services/userService';
+import { getUsersByIds, getUserById } from '../services/userService';
+import { ErrorState } from '../components/StateViews';
 import { getPropertyUnits, deleteUnit } from '../services/unitService';
 import { 
   notifyMaintenanceResolved, notifyEBMUpload, 
@@ -336,6 +337,7 @@ export default function OwnerDashboard() {
   const [reimbursements, setReimbursements] = useState<ReimbursementRequest[]>([]);
   const [allTenants, setAllTenants] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Public Page State
   const [ownerSettings, setOwnerSettings] = useState({
@@ -389,23 +391,50 @@ export default function OwnerDashboard() {
   const load = async () => {
     if (!userProfile) return;
     setLoading(true);
-    const props = await getOwnerProperties(userProfile.id);
-    const [ctrs, reqs, bkgs, pays, reimbs, users] = await Promise.all([
-      getOwnerContracts(userProfile.id),
-      getOwnerRequests(props.map(p => p.id)),
-      getOwnerBookings(userProfile.id),
-      getOwnerPayments(userProfile.id),
-      getOwnerReimbursements(userProfile.id),
-      getAllUsers(),
-    ]);
-    setProperties(props);
-    setContracts(ctrs);
-    setRequests(reqs);
-    setBookings(bkgs);
-    setPayments(pays);
-    setReimbursements(reimbs);
-    setAllTenants(users.filter(u => u.role === 'tenant'));
-    setLoading(false);
+    setLoadError(null);
+    try {
+      const props = await getOwnerProperties(userProfile.id);
+      const [ctrs, reqs, bkgs, pays, reimbs] = await Promise.all([
+        getOwnerContracts(userProfile.id),
+        getOwnerRequests(props.map(p => p.id)),
+        getOwnerBookings(userProfile.id),
+        getOwnerPayments(userProfile.id),
+        getOwnerReimbursements(userProfile.id),
+      ]);
+      setProperties(props);
+      setContracts(ctrs);
+      setRequests(reqs);
+      setBookings(bkgs);
+      setPayments(pays);
+      setReimbursements(reimbs);
+      // Tenant names: rules do not let an owner list (or read) tenant
+      // user docs, so derive the tenant ids from this owner's own
+      // scoped docs and read them by id, degrading to a placeholder
+      // label for any doc the rules withhold. Previously this called
+      // getAllUsers(), which denied the whole dashboard load.
+      const tenantIds = [...new Set([
+        ...props.map(p => p.tenantId),
+        ...ctrs.map(c => c.tenantId),
+        ...bkgs.map(b => b.tenantId),
+        ...pays.map(p => p.tenantId),
+        ...reqs.map(r => r.tenantId),
+        ...reimbs.map(r => r.tenantId),
+      ].filter((id): id is string => !!id))];
+      const readable = await getUsersByIds(tenantIds);
+      const byId = new Map(readable.map(u => [u.id, u]));
+      setAllTenants(tenantIds.map(id => byId.get(id) ?? {
+        id,
+        name: `Tenant ${id.slice(0, 6)}`,
+        email: '',
+        role: 'tenant',
+        createdAt: '',
+      } as User));
+    } catch (err) {
+      console.error(err);
+      setLoadError('Your dashboard could not be loaded. Check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, [userProfile]);
@@ -487,7 +516,7 @@ export default function OwnerDashboard() {
     if (!confirm(warnMsg)) return;
 
     try {
-      await archiveProperty(id);
+      await archiveProperty(id, userProfile?.id);
       show('Property and all related data archived.');
       await load();
     } catch (err: any) {
@@ -855,6 +884,8 @@ export default function OwnerDashboard() {
 
       {loading ? (
         <div className="loading-center"><div className="spinner" /></div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={load} />
       ) : tab === 'properties' ? (() => {
         const filtered = properties.filter(p => p.title.toLowerCase().includes(search.toLowerCase()) || p.location.toLowerCase().includes(search.toLowerCase()));
         const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);

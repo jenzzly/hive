@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { getAllProperties } from '../services/propertyService';
+import { getTenantProperties } from '../services/propertyService';
+import { ErrorState } from '../components/StateViews';
 import { getTenantContracts, updateContract } from '../services/contractService';
 import { getTenantRequests, createMaintenanceRequest, updateMaintenanceRequest, deleteMaintenanceRequest } from '../services/maintenanceService';
 import { getTenantPayments, createRentPayment, updatePayment, deletePayment } from '../services/paymentService';
@@ -55,6 +56,7 @@ export default function TenantDashboard() {
   const [payments, setPayments] = useState<RentPayment[]>([]);
   const [reimbursements, setReimbursements] = useState<ReimbursementRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Selected property for context
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>('');
@@ -81,23 +83,30 @@ export default function TenantDashboard() {
   const load = async () => {
     if (!userProfile) return;
     setLoading(true);
-    // Get all properties where tenantId == this user
-    const [allProps, ctrs, reqs, pays, reimbs] = await Promise.all([
-      getAllProperties(),
-      getTenantContracts(userProfile.id),
-      getTenantRequests(userProfile.id),
-      getTenantPayments(userProfile.id),
-      getTenantReimbursements(userProfile.id),
-    ]);
-    // Filter to properties assigned to this tenant and not archived
-    const myProps = allProps.filter(p => p.tenantId === userProfile.id && p.status !== 'archived');
-    setProperties(myProps);
-    setContracts(ctrs.filter(c => (c.status as string) !== 'archived'));
-    setRequests(reqs.filter(r => (r.status as string) !== 'archived'));
-    setPayments(pays.filter(p => (p.status as string) !== 'archived'));
-    setReimbursements(reimbs.filter(r => (r.status as string) !== 'archived'));
-    if (myProps.length > 0 && !selectedPropertyId) setSelectedPropertyId(myProps[0].id);
-    setLoading(false);
+    setLoadError(null);
+    try {
+      // Scoped tenantId == uid query; the previous getAllProperties()
+      // whole-collection query denied for tenants under the read rules.
+      const [myPropsAll, ctrs, reqs, pays, reimbs] = await Promise.all([
+        getTenantProperties(userProfile.id),
+        getTenantContracts(userProfile.id),
+        getTenantRequests(userProfile.id),
+        getTenantPayments(userProfile.id),
+        getTenantReimbursements(userProfile.id),
+      ]);
+      const myProps = myPropsAll.filter(p => p.status !== 'archived');
+      setProperties(myProps);
+      setContracts(ctrs.filter(c => (c.status as string) !== 'archived'));
+      setRequests(reqs.filter(r => (r.status as string) !== 'archived'));
+      setPayments(pays.filter(p => (p.status as string) !== 'archived'));
+      setReimbursements(reimbs.filter(r => (r.status as string) !== 'archived'));
+      if (myProps.length > 0 && !selectedPropertyId) setSelectedPropertyId(myProps[0].id);
+    } catch (err) {
+      console.error(err);
+      setLoadError('Your dashboard could not be loaded. Check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, [userProfile]);
@@ -324,6 +333,8 @@ export default function TenantDashboard() {
 
       {loading ? (
         <div className="loading-center"><div className="spinner" /></div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={load} />
       ) : tab === 'properties' ? (
         properties.length === 0 ? (
           <div className="empty-state">
