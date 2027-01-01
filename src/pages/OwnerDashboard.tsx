@@ -422,11 +422,20 @@ export default function OwnerDashboard() {
       ].filter((id): id is string => !!id))];
       const readable = await getUsersByIds(tenantIds);
       const byId = new Map(readable.map(u => [u.id, u]));
+      // Denormalized names on own docs are the primary source now
+      // (owner cannot read renter user docs); user-doc read and the
+      // short-id placeholder are fallbacks for legacy docs.
+      const denorm = new Map<string, string>();
+      for (const d of [...ctrs, ...bkgs, ...pays, ...reqs]) {
+        if (d.tenantId && d.tenantName && !denorm.has(d.tenantId)) {
+          denorm.set(d.tenantId, d.tenantName);
+        }
+      }
       setAllTenants(tenantIds.map(id => byId.get(id) ?? {
         id,
-        name: `Tenant ${id.slice(0, 6)}`,
+        name: denorm.get(id) ?? `Renter ${id.slice(0, 6)}`,
         email: '',
-        role: 'tenant',
+        role: 'renter',
         createdAt: '',
       } as User));
     } catch (err) {
@@ -494,7 +503,7 @@ export default function OwnerDashboard() {
     if (!property) return;
 
     const isArchived = property.status === 'archived';
-    const isSuperAdmin = userProfile?.role === 'superAdmin';
+    const isSuperAdmin = userProfile?.role === 'systemAdmin';
 
     if (isArchived) {
       if (!isSuperAdmin) {
@@ -537,10 +546,15 @@ export default function OwnerDashboard() {
       let docUrl = (editingContractId ? contracts.find(c => c.id === editingContractId)?.contractDocumentURL : '') || '';
       if (contractFile) docUrl = await uploadContent(contractFile, 'contracts');
 
+      const contractTenant = allTenants.find(u => u.id === contractForm.tenantId);
       const contractData = {
         propertyId: contractForm.propertyId,
         tenantId: contractForm.tenantId,
         ownerId: userProfile.id,
+        // Denormalized names; placeholder labels are dropped by the
+        // service (realName guard) rather than persisted.
+        tenantName: contractTenant?.name,
+        ownerName: userProfile.name,
         rentAmount: Number(contractForm.rentAmount),
         depositAmount: Number(contractForm.depositAmount) || 0,
         currency: contractForm.currency,
@@ -636,7 +650,8 @@ export default function OwnerDashboard() {
   const handleOpenChat = async (booking: BookingRequest) => {
     if (!userProfile) return;
     const prop = properties.find(p => p.id === booking.propertyId);
-    await getOrCreateConversation(booking.propertyId, prop?.title || 'Property', userProfile.id, booking.tenantId);
+    await getOrCreateConversation(booking.propertyId, prop?.title || 'Property', userProfile.id, booking.tenantId,
+      { tenantName: booking.tenantName, ownerName: userProfile.name });
     navigate('/messages');
   };
 
@@ -980,7 +995,7 @@ export default function OwnerDashboard() {
                   <div>
                     <div style={{ fontWeight: 600, color: 'var(--terra-900)', fontSize: '1.05rem' }}>{properties.find(p => p.id === b.propertyId)?.title || 'Unknown Property'}</div>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                      From: <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{allTenants.find(u => u.id === b.tenantId)?.name || 'Unknown'}</span>
+                      From: <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{b.tenantName || allTenants.find(u => u.id === b.tenantId)?.name || 'Unknown'}</span>
                     </div>
                     {b.message && <p style={{ fontSize: '0.85rem', marginTop: 8, fontStyle: 'italic', background: 'var(--stone-50)', padding: 10, borderRadius: 6 }}>"{b.message}"</p>}
                   </div>
@@ -1036,7 +1051,7 @@ export default function OwnerDashboard() {
                     <div>
                       <div style={{ fontWeight: 600, color: 'var(--terra-900)', fontSize: '1.05rem' }}>{req.title}</div>
                       {prop && <div style={{ fontSize: '0.82rem', color: 'var(--teal)', fontWeight: 500 }}>📍 {prop.title}</div>}
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>Requested by: {allTenants.find(u => u.id === req.tenantId)?.name || 'Unknown'}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>Requested by: {req.tenantName || allTenants.find(u => u.id === req.tenantId)?.name || 'Unknown'}</div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
                       <div style={{ display: 'flex', gap: 4 }}>
@@ -1116,7 +1131,7 @@ export default function OwnerDashboard() {
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)' }}>{prop?.title || 'Unknown Property'}</div>
                         <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                          Tenant: {allTenants.find(u => u.id === c.tenantId)?.name || 'Unknown'}
+                          Renter: {c.tenantName || allTenants.find(u => u.id === c.tenantId)?.name || 'Unknown'}
                         </div>
                       </div>
                       <ReservationBadge status={c.status} />

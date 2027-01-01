@@ -110,6 +110,7 @@ export const RentRollView: React.FC = () => {
       await createManualRentPayment({
         propertyId: manualRow.propertyId, contractId: manualRow.contractId,
         tenantId: manualRow.tenantId, ownerId: userProfile.id, month,
+        tenantName: manualRow.tenantName, ownerName: userProfile.name,
         amount, currency: manualRow.currency, method: manualMethod,
         paidAt: manualDate, notes: manualNotes, unitId: manualRow.unitId,
       });
@@ -199,7 +200,7 @@ export const RentRollView: React.FC = () => {
                   </div>
                   <div className="rr-proof__body">
                     <strong>{formatCurrency(pay.amount, pay.currency)}</strong>
-                    <span>{pay.month} · {row ? `${row.propertyTitle} · ${row.tenantName}` : `Renter ${pay.tenantId.slice(0, 6)}`}</span>
+                    <span>{pay.month} · {row ? `${row.propertyTitle} · ${row.tenantName}` : pay.tenantName || `Renter ${pay.tenantId.slice(0, 6)}`}</span>
                     {row && <span>Expected {formatCurrency(row.due, row.currency)} · balance {formatCurrency(row.balance, row.currency)}</span>}
                     {pay.notes && <span>Ref: {pay.notes}</span>}
                     <label className="rr-field">Reject reason (required to reject)

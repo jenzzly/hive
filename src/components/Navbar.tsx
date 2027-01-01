@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useAdminNotifications } from '../hooks/useAdminNotifications';
@@ -6,8 +6,9 @@ import { useLang } from '../contexts/LanguageContext';
 import { logoutUser } from '../services/authService';
 import { subscribeToConversations } from '../services/messageService';
 import type { Conversation } from '../types';
-import { BrandLogo, SignOutIcon, UserIcon } from './Icons';
-import { ROLE_HOME, isAppRoute, normalizeJourneyRole } from './JourneyNav';
+import { BrandLogo, ClipboardIcon, HomeIcon, SignOutIcon, UserIcon, WalletIcon } from './Icons';
+import LanguageSelect from './LanguageSelect';
+import { PUBLIC_NAV, ROLE_HOME, isAppRoute, normalizeJourneyRole } from './JourneyNav';
 
 /**
  * Public marketplace chrome ONLY (journey redesign, 31 Dec 2026).
@@ -19,8 +20,10 @@ import { ROLE_HOME, isAppRoute, normalizeJourneyRole } from './JourneyNav';
  * Now:
  * - App routes render no marketplace bar at all (AppShell is the one
  *   navigation system inside the app; App.tsx also drops the footer).
- * - Visitors: Browse homes · How it works · For owners, then
- *   Sign in / Get started (one primary CTA).
+ * - Visitors: Browse homes · How it works · For owners (the shared
+ *   PUBLIC_NAV definition — the same Browse homes item the app menu
+ *   carries), language selector, then outlined Sign in + solid
+ *   violet Get started.
  * - Signed-in on public pages: same discovery links + one "Open app"
  *   primary action to the role home (unread badge rides on it, so the
  *   signal survives without a duplicate Messages link) and a profile
@@ -36,7 +39,7 @@ export default function Navbar() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const profileRef = useRef<HTMLDivElement>(null);
   const role = normalizeJourneyRole(userProfile?.role);
-  const { unreadCount: unreadAdmin } = useAdminNotifications(role === 'admin' || role === 'systemAdmin');
+  const { unreadCount: unreadAdmin } = useAdminNotifications(role === 'systemAdmin');
 
   useEffect(() => { setMenuOpen(false); setProfileOpen(false); }, [location.pathname]);
 
@@ -52,7 +55,7 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!userProfile || (role !== 'owner' && role !== 'renter')) return;
-    const svcRole = role === 'owner' ? 'owner' : 'tenant';
+    const svcRole = role === 'owner' ? 'owner' : 'renter';
     const unsub = subscribeToConversations(userProfile.id, svcRole, (convs: Conversation[]) => {
       setUnreadMessages(convs.reduce(
         (sum, c) => sum + (svcRole === 'owner' ? c.unreadOwner : c.unreadTenant), 0));
@@ -72,11 +75,12 @@ export default function Navbar() {
   const isActive = (path: string) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
-  const discoveryLinks = [
-    { to: '/', label: 'Browse homes' },
-    { to: '/work', label: 'How it works' },
-    { to: '/partnership', label: 'For owners' },
-  ];
+  const navIcons: Record<string, ReactNode> = {
+    browse: <HomeIcon size={18} />,
+    how: <ClipboardIcon size={18} />,
+    owners: <WalletIcon size={18} />,
+  };
+  const discoveryLinks = PUBLIC_NAV;
 
   return (
     <header className="tv-public-nav">
@@ -91,12 +95,14 @@ export default function Navbar() {
             <Link key={l.to} to={l.to}
               className={`tv-public-nav__link${isActive(l.to) ? ' is-active' : ''}`}
               aria-current={isActive(l.to) ? 'page' : undefined}>
+              <span aria-hidden="true">{navIcons[l.id]}</span>
               {l.label}
             </Link>
           ))}
         </div>
 
         <div className="tv-public-nav__actions">
+          <LanguageSelect id="tv-language-public" />
           {userProfile && role ? (
             <>
               <Link to={ROLE_HOME[role]} className="tv-public-nav__cta">
@@ -148,10 +154,12 @@ export default function Navbar() {
 
       {menuOpen && (
         <div id="public-nav-drawer" className="tv-public-nav__drawer">
+          <LanguageSelect id="tv-language-drawer" />
           {discoveryLinks.map(l => (
             <Link key={l.to} to={l.to}
               className={`tv-public-nav__drawer-link${isActive(l.to) ? ' is-active' : ''}`}
               aria-current={isActive(l.to) ? 'page' : undefined}>
+              <span aria-hidden="true">{navIcons[l.id]}</span>
               {l.label}
             </Link>
           ))}

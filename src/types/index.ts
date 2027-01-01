@@ -1,4 +1,37 @@
-export type UserRole = 'visitor' | 'tenant' | 'owner' | 'admin' | 'superAdmin';
+/**
+ * Canonical roles (Phase 2, Dev 31 Dec 2026): renter / owner / systemAdmin.
+ * Legacy docs may still hold tenant / admin / superAdmin / visitor until
+ * scripts/migrate-roles.mjs is run (dry-run by default, not run yet).
+ * Normalize at every user-read boundary; write only canonical values.
+ * Firestore rules keep legacy aliases during the transition.
+ * Field names (tenantId, unreadTenant, ...) are NOT renamed: they are
+ * data identifiers, not role values.
+ */
+export type UserRole = 'renter' | 'owner' | 'systemAdmin';
+export type LegacyUserRole = 'visitor' | 'tenant' | 'admin' | 'superAdmin';
+export const USER_ROLES: UserRole[] = ['renter', 'owner', 'systemAdmin'];
+export const ROLE_LABELS: Record<UserRole, string> = {
+  renter: 'Renter', owner: 'Owner', systemAdmin: 'System admin',
+};
+export function normalizeUserRole(role: unknown): UserRole {
+  if (role === 'owner') return 'owner';
+  if (role === 'systemAdmin' || role === 'superAdmin' || role === 'admin') return 'systemAdmin';
+  // tenant, renter, visitor, missing/unknown: least-privileged role.
+  return 'renter';
+}
+export function isSystemAdminRole(role: unknown): boolean {
+  return normalizeUserRole(role) === 'systemAdmin'
+    && (role === 'systemAdmin' || role === 'superAdmin' || role === 'admin');
+}
+
+/** Denormalized party display names. Optional: legacy docs lack them and
+ *  readers must fall back (see services/partyNames display helpers).
+ *  Written at creation because rules do not let an owner read renter
+ *  user docs (and vice versa for owner docs is allowed, renter is not). */
+export interface PartyNames {
+  tenantName?: string;
+  ownerName?: string;
+}
 export type Language = 'en' | 'fr' | 'rw';
 export type Currency = 'USD' | 'RWF';
 export type OwnerTemplate = 'commercial' | 'residential' | 'both';
@@ -91,7 +124,7 @@ export interface Unit {
 
 export type ContractStatus = 'active' | 'expired' | 'on_notice' | 'archived';
 
-export interface Contract {
+export interface Contract extends PartyNames {
   id: string;
   propertyId: string;
   tenantId: string;
@@ -113,10 +146,13 @@ export interface Contract {
 export type MaintenancePriority = 'low' | 'medium' | 'high' | 'urgent';
 export type MaintenanceStatus = 'open' | 'in_progress' | 'resolved' | 'closed' | 'archived';
 
-export interface MaintenanceRequest {
+export interface MaintenanceRequest extends PartyNames {
   id: string;
   propertyId: string;
   tenantId: string;
+  /** Denormalized from the property at creation (legacy docs lack it;
+   *  owner access in rules still goes via parent-property ownership). */
+  ownerId?: string;
   title: string;
   description: string;
   images: string[];
@@ -131,7 +167,7 @@ export interface MaintenanceRequest {
 
 export type BookingStatus = 'pending' | 'approved' | 'rejected' | 'archived';
 
-export interface BookingRequest {
+export interface BookingRequest extends PartyNames {
   id: string;
   propertyId: string;
   unitId?: string; // Optional if booking a specific unit
@@ -164,7 +200,7 @@ export interface PropertyFilters {
   maxPrice: number;
 }
 
-export interface Conversation {
+export interface Conversation extends PartyNames {
   id: string;
   propertyId: string;
   propertyTitle: string;
@@ -182,7 +218,7 @@ export interface Message {
   conversationId: string;
   senderId: string;
   senderName: string;
-  recipientRole: 'owner' | 'tenant';
+  recipientRole: 'owner' | 'renter'; // legacy docs may hold 'tenant'
   text: string;
   createdAt: string;
 }
@@ -191,7 +227,7 @@ export interface Message {
 export type PaymentStatus = 'pending' | 'verified' | 'rejected' | 'archived';
 export type PaymentMethod = 'momo' | 'cash' | 'bank' | 'other';
 
-export interface RentPayment {
+export interface RentPayment extends PartyNames {
   id: string;
   propertyId: string;
   contractId: string;

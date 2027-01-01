@@ -8,21 +8,26 @@ import { GlobalPropertyGrid } from './GlobalPropertyGrid';
 import { GlobalUserDirectory } from './GlobalUserDirectory';
 import { SystemHealthView } from './SystemHealthView';
 import { PlatformSettingsView } from './PlatformSettingsView';
+import { ModerationView } from './ModerationView';
+import { ComplianceView } from './ComplianceView';
+import { PaymentReviewsView } from './PaymentReviewsView';
 import { useAuth } from '../../contexts/AuthContext';
 import { logoutUser } from '../../services/authService';
 
-const VIEWS = ['overview', 'admins', 'properties', 'users', 'system', 'settings'] as const;
+const VIEWS = ['overview', 'moderation', 'payments', 'admins', 'properties', 'users', 'compliance', 'system', 'settings'] as const;
 type View = typeof VIEWS[number];
 const TITLES: Record<View, string> = {
-  overview: 'Overview', admins: 'Admins', properties: 'Properties',
-  users: 'Users', system: 'Health', settings: 'Settings',
+  overview: 'Overview', moderation: 'Moderation',
+  payments: 'Payment reviews', admins: 'System admins',
+  properties: 'Properties', users: 'Users', compliance: 'Compliance',
+  system: 'Health', settings: 'Settings',
 };
 
-/** System-admin journey: Overview -> Moderation -> Payment reviews
- *  (queues in admin shell, linked directly) -> Properties -> Users ->
- *  Health -> Reports -> Settings. The old "Admin center" hop and the
- *  duplicate Admins/Users split are gone from nav; ?view=admins still
- *  deep-links for existing bookmarks. */
+/** The one system-admin area (canonical role systemAdmin; legacy
+ *  admin/superAdmin docs normalize into it). Overview -> Moderation
+ *  -> Payment reviews -> Properties -> Users -> Compliance -> Health
+ *  -> Reports -> Settings. /admin and /super-admin render this same
+ *  shell as bookmark aliases; ?view=admins still deep-links. */
 export const SuperAdminShell: React.FC = () => {
   const { userProfile } = useAuth();
   const navigate = useNavigate();
@@ -43,9 +48,12 @@ export const SuperAdminShell: React.FC = () => {
     >
       <AdminNotificationsBanner />
       {view === 'overview' && <SuperAdminOverview />}
-      {view === 'admins' && <GlobalUserDirectory initialRole="admin" />}
+      {view === 'moderation' && <ModerationView />}
+      {view === 'payments' && <PaymentReviewsView />}
+      {view === 'admins' && <GlobalUserDirectory initialRole="systemAdmin" />}
       {view === 'properties' && <GlobalPropertyGrid />}
       {view === 'users' && <GlobalUserDirectory initialRole="all" />}
+      {view === 'compliance' && <ComplianceView />}
       {view === 'system' && <SystemHealthView />}
       {view === 'settings' && <PlatformSettingsView />}
     </AppShell>

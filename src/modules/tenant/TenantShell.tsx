@@ -45,3 +45,6 @@ export const TenantShell: React.FC = () => {
     </AppShell>
   );
 };
+
+/** Canonical-name alias (role is renter; file rename is later cleanup). */
+export { TenantShell as RenterShell };

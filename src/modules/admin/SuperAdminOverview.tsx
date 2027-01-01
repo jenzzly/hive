@@ -21,18 +21,21 @@ export const SuperAdminOverview: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      const [users, properties, adminCount, superCount, pendingPayments, verifiedRwf, verifiedUsd] =
+      // Count canonical + legacy spellings until the role migration
+      // renames admin/superAdmin docs to systemAdmin.
+      const [users, properties, adminCount, superCount, systemCount, pendingPayments, verifiedRwf, verifiedUsd] =
         await Promise.all([
           countDocs('users'),
           countDocs('properties'),
           countWhere('users', 'role', 'admin'),
           countWhere('users', 'role', 'superAdmin'),
+          countWhere('users', 'role', 'systemAdmin'),
           countWhere('rentPayments', 'status', 'pending'),
           verifiedRentTotal('RWF'),
           verifiedRentTotal('USD'),
         ]);
       setStats({
-        users, properties, admins: adminCount + superCount,
+        users, properties, admins: adminCount + superCount + systemCount,
         pendingPayments, verifiedRwf, verifiedUsd,
       });
     } catch (err) {
@@ -49,7 +52,7 @@ export const SuperAdminOverview: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="tv-stat-grid">
-        <StatCard label="Users" value={stats.users.toLocaleString()} hint={`${stats.admins} admin accounts`} />
+        <StatCard label="Users" value={stats.users.toLocaleString()} hint={`${stats.admins} system admin accounts`} />
         <StatCard label="Properties" value={stats.properties.toLocaleString()} />
         <StatCard
           label="Verified rent (RWF)"
@@ -60,9 +63,9 @@ export const SuperAdminOverview: React.FC = () => {
       </div>
       <div className="tv-actions">
         <button type="button" className="btn btn-primary" onClick={() => navigate('/reports')}>Reports & PDF export</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/super-admin?view=properties')}>All properties</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/super-admin?view=users')}>All users</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/super-admin?view=settings')}>Platform settings</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=properties')}>All properties</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=users')}>All users</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/system-admin?view=settings')}>Platform settings</button>
       </div>
     </div>
   );

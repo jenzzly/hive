@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo, SignOutIcon, UserIcon } from './Icons';
+import LanguageSelect from './LanguageSelect';
 
 export interface ShellNavItem {
   id: string;
@@ -21,8 +22,10 @@ export interface ShellNavItem {
  *   Sign out. No module links, no duplicate Messages/Settings.
  * - Sign out lives in the profile menu and at the sidebar foot on
  *   desktop; the old header sign-out icon duplicated both — removed.
- * - Active item: teal pill + aria-current. Targets >=44px, Innago
- *   tokens, reduced-motion respected in CSS.
+ * - Active item: pale-lavender pill + violet text + aria-current.
+ *   Targets >=44px, reduced-motion respected in CSS.
+ * - Marketplace access is the single "Browse homes" nav item in
+ *   JourneyNav (all roles); there is no separate public-site link.
  */
 export const AppShell: React.FC<{
   title: string;
@@ -84,10 +87,6 @@ export const AppShell: React.FC<{
         <nav className="tv-shell__nav" aria-label={`${roleLabel} navigation`}>
           {nav.map(navButton)}
         </nav>
-        <Link to="/" className="tv-shell__nav-item tv-shell__public-link">
-          <span aria-hidden="true"><UserIcon size={18} /></span>
-          <span>View public site</span>
-        </Link>
         <button type="button" className="tv-shell__nav-item tv-shell__logout" onClick={onLogout}>
           <SignOutIcon size={18} /> <span>Sign out</span>
         </button>
@@ -104,6 +103,7 @@ export const AppShell: React.FC<{
             <h1>{title}</h1>
           </div>
           <div className="tv-shell__header-actions">
+            <LanguageSelect id="tv-language-app" />
             {primaryAction && (
               <button type="button" className="btn btn-primary tv-shell__primary" onClick={primaryAction.onClick}>
                 {primaryAction.label}
@@ -180,10 +180,6 @@ export const AppShell: React.FC<{
             <p className="tv-shell__role">{roleLabel}</p>
             <nav aria-label="More" className="tv-shell__sheet-nav">
               {moreItems.map(navButton)}
-              <Link to="/" className="tv-shell__nav-item" onClick={() => setMoreOpen(false)}>
-                <span aria-hidden="true"><UserIcon size={18} /></span>
-                <span>View public site</span>
-              </Link>
               <button type="button" className="tv-shell__nav-item"
                 onClick={() => { setMoreOpen(false); navigate('/settings'); }}>
                 <span aria-hidden="true"><UserIcon size={18} /></span>

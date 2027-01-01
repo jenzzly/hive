@@ -51,12 +51,12 @@ export default function ImageDropzone({
           onDragLeave={onDragLeave}
           onClick={() => inputRef.current?.click()}
           style={{
-            border: `2px dashed ${dragging ? '#0071c2' : '#d4d4d4'}`,
+            border: `2px dashed ${dragging ? '#6d28d9' : '#d4d4d4'}`,
             borderRadius: 8,
             padding: '28px 20px',
             textAlign: 'center',
             cursor: 'pointer',
-            background: dragging ? '#eff6ff' : '#fafafa',
+            background: dragging ? '#f5f2fd' : '#fafafa',
             transition: 'all 0.15s',
             marginBottom: images.length > 0 ? 12 : 0,
           }}
@@ -72,14 +72,14 @@ export default function ImageDropzone({
 
           {uploading ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              <span className="spinner" style={{ width: 20, height: 20, borderColor: '#d4d4d4', borderTopColor: '#0071c2' }} />
+              <span className="spinner" style={{ width: 20, height: 20, borderColor: '#d4d4d4', borderTopColor: '#6d28d9' }} />
               <span style={{ fontSize: '0.88rem', color: '#737373' }}>Uploading photos…</span>
             </div>
           ) : (
             <>
               <div style={{
                 width: 44, height: 44, borderRadius: '50%',
-                background: dragging ? '#0071c2' : '#e7e7e7',
+                background: dragging ? '#6d28d9' : '#e7e7e7',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 margin: '0 auto 12px', transition: 'background 0.15s',
               }}>
@@ -89,7 +89,7 @@ export default function ImageDropzone({
                   <polyline points="21 15 16 10 5 21" />
                 </svg>
               </div>
-              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: dragging ? '#0071c2' : '#1a1a1a', marginBottom: 4 }}>
+              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: dragging ? '#6d28d9' : '#1a1a1a', marginBottom: 4 }}>
                 {dragging ? 'Drop photos here' : 'Drop photos here, or click to choose'}
               </p>
               <p style={{ fontSize: '0.78rem', color: '#a0a0a0' }}>
@@ -117,7 +117,7 @@ export default function ImageDropzone({
               {i === 0 && (
                 <span style={{
                   position: 'absolute', top: 4, left: 4,
-                  background: '#003580', color: '#fff',
+                  background: '#5b21b6', color: '#fff',
                   fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: 3,
                 }}>MAIN</span>
               )}
@@ -147,7 +147,7 @@ export default function ImageDropzone({
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 cursor: 'pointer', background: '#fafafa', transition: 'all 0.15s',
               }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = '#0071c2'; e.currentTarget.style.background = '#eff6ff'; }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = '#6d28d9'; e.currentTarget.style.background = '#f5f2fd'; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = '#d4d4d4'; e.currentTarget.style.background = '#fafafa'; }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a0a0a0" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>

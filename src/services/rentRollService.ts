@@ -89,7 +89,7 @@ export function buildRentRoll(
       key: `contract-${c.id}`, propertyId: c.propertyId,
       propertyTitle: propTitle.get(c.propertyId) ?? 'Property',
       contractId: c.id, tenantId: c.tenantId,
-      tenantName: tenantNames.get(c.tenantId) ?? `Renter ${c.tenantId.slice(0, 6)}`,
+      tenantName: tenantNames.get(c.tenantId) ?? c.tenantName ?? `Renter ${c.tenantId.slice(0, 6)}`,
       currency: c.currency, due: c.rentAmount, paid, pending, balance,
       status, dueDate: dueDate.toISOString().slice(0, 10),
     });
@@ -158,6 +158,11 @@ export async function loadRentRoll(ownerId: string, month: string): Promise<Rent
   // to a short id label rather than failing the whole screen.
   const tenantIds = [...new Set(contracts.map((c) => c.tenantId))].slice(0, 50);
   const names = new Map<string, string>();
+  // Denormalized names first: owner cannot read renter user docs, so
+  // the user-doc read below only fills legacy gaps.
+  for (const d of [...contracts, ...payments]) {
+    if (d.tenantId && d.tenantName && !names.has(d.tenantId)) names.set(d.tenantId, d.tenantName);
+  }
   await Promise.all(tenantIds.map(async (id) => {
     try {
       const snap = await getDoc(doc(db, 'users', id));

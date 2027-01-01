@@ -123,6 +123,9 @@ export default function PropertyDetail() {
         propertyId: property.id,
         tenantId: userProfile.id,
         ownerId: property.ownerId,
+        // Denormalized: owner cannot read the renter user doc.
+        tenantName: userProfile.name,
+        ownerName: owner?.name,
         message: fullMessage,
         moveInDate,
         durationMonths: Number(durationMonths),
@@ -137,6 +140,7 @@ export default function PropertyDetail() {
         property.title + (selectedUnit ? ` - ${selectedUnit.title}` : ''),
         property.ownerId,
         userProfile.id,
+        { tenantName: userProfile.name, ownerName: owner?.name },
       );
       // Email notification to owner (fire-and-forget)
       if (owner) {
@@ -459,13 +463,13 @@ export default function PropertyDetail() {
                   target="_blank" rel="noreferrer"
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: 10,
-                    background: '#003580', color: '#fff', padding: '12px 24px',
+                    background: '#5b21b6', color: '#fff', padding: '12px 24px',
                     borderRadius: 8, fontWeight: 700, textDecoration: 'none',
                     fontSize: '0.95rem', transition: 'all 0.15s',
                     boxShadow: '0 4px 12px rgba(0,53,128,0.2)'
                   }}
-                  onMouseEnter={e => e.currentTarget.style.background = '#00439c'}
-                  onMouseLeave={e => e.currentTarget.style.background = '#003580'}
+                  onMouseEnter={e => e.currentTarget.style.background = '#4c1d95'}
+                  onMouseLeave={e => e.currentTarget.style.background = '#5b21b6'}
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
                   Get Directions

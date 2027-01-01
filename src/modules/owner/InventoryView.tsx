@@ -217,8 +217,8 @@ export const InventoryView: React.FC = () => {
         .bc-stat .value { font-size: 0.95rem; font-weight: 800; color: #1e293b; }
         
         .bc-actions-row { display: flex; gap: 12px; margin-top: auto; }
-        .btn-manage { flex: 1; background: #eff6ff; color: #0071c2; border: 2px solid #dbeafe; padding: 14px; border-radius: 16px; font-weight: 800; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
-        .btn-manage:hover { background: #0071c2; color: white; border-color: #0071c2; transform: translateY(-2px); }
+        .btn-manage { flex: 1; background: #f5f2fd; color: #6d28d9; border: 2px solid #ede9fe; padding: 14px; border-radius: 16px; font-weight: 800; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+        .btn-manage:hover { background: #6d28d9; color: white; border-color: #6d28d9; transform: translateY(-2px); }
         .btn-finance { width: 52px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: #64748b; cursor: pointer; transition: all 0.2s; }
         .btn-finance:hover { background: white; color: #0f172a; border-color: #0f172a; }
 

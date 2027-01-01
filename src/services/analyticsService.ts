@@ -3,7 +3,7 @@ import {
   query, where, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { PlatformSettings, Contract, Property } from '../types';
+import { normalizeUserRole, type PlatformSettings, type Contract, type Property } from '../types';
 
 // ─── Platform Settings ───────────────────────────────────────────────
 export const getPlatformSettings = async (): Promise<PlatformSettings | null> => {
@@ -84,7 +84,7 @@ export const getOwnerAnalytics = async (ownerId: string, max = 500): Promise<Own
   return { properties, contracts, units, payments, serviceFee: fee };
 };
 
-// ─── Platform Analytics (admin / superAdmin) ─────────────────────────
+// ─── Platform Analytics (systemAdmin) ────────────────────────────────
 export interface PlatformAnalytics {
   properties: Property[];
   contracts: Contract[];
@@ -97,7 +97,7 @@ export interface PlatformAnalytics {
   truncated: boolean;
 }
 
-/** PRIVILEGED ONLY (whole-collection lists deny for owner/tenant). Bounded. */
+/** PRIVILEGED ONLY (whole-collection lists deny for owner/renter). Bounded. */
 export const getPlatformAnalytics = async (max = 1000): Promise<PlatformAnalytics> => {
   const [propSnap, contractSnap, unitSnap, paySnap, userSnap, fee] = await Promise.all([
     getDocs(query(collection(db, 'properties'), limit(max))),
@@ -112,7 +112,7 @@ export const getPlatformAnalytics = async (max = 1000): Promise<PlatformAnalytic
   const contracts = contractSnap.docs.map(normContract);
   const units = unitSnap.docs.map(d => ({ ...d.data(), id: d.id }));
   const payments = paySnap.docs.map(d => ({ ...d.data(), id: d.id }));
-  const users = userSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+  const users = userSnap.docs.map(d => ({ ...d.data(), id: d.id, role: normalizeUserRole(d.data().role) }));
 
   const truncated = [propSnap, contractSnap, unitSnap, paySnap, userSnap].some(s => s.size >= max);
   return { properties, contracts, units, payments, users, totalUsers: userSnap.size, serviceFee: fee, truncated };

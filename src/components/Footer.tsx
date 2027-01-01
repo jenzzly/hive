@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { BrandLogo, MailIcon, PhoneIcon, BugIcon } from './Icons';
+import { BROWSE_HOMES } from './JourneyNav';
 
 /**
- * Light footer: marketplace links + contact. No claims beyond what the
+ * Pale-lavender footer: marketplace links + contact. Browse homes
+ * is the shared BROWSE_HOMES item, same as header and app menu. No claims beyond what the
  * product does — find a house, apartment or villa to rent, and manage
  * rentals as an owner or renter.
  */
@@ -24,7 +26,7 @@ export default function Footer() {
         <nav aria-label="Marketplace">
           <h2 className="tv-footer__heading">Marketplace</h2>
           <ul className="tv-footer__links footer-links">
-            <li><Link to="/">Browse homes</Link></li>
+            <li><Link to={BROWSE_HOMES.to}>{BROWSE_HOMES.label}</Link></li>
             <li><Link to="/work">How it Works</Link></li>
             <li><Link to="/about">About Us</Link></li>
             <li><Link to="/partnership">Partnership</Link></li>

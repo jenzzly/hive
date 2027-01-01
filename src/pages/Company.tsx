@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 const S: Record<string, React.CSSProperties> = {
   hero: {
     padding: '120px 24px 80px',
-    background: 'linear-gradient(135deg, #003580 0%, #001f4d 100%)',
+    background: 'linear-gradient(135deg, #5b21b6 0%, #2a1065 100%)',
     color: '#fff',
     textAlign: 'center',
     position: 'relative',

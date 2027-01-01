@@ -12,16 +12,32 @@ service cloud.firestore {
         ? get(/databases/$(database)/documents/users/$(uid())).data.get('role', '')
         : '';
     }
-    // Target model (Dev, 31 Dec 2026): renter / owner / systemAdmin.
+    // Canonical roles (Dev, 31 Dec 2026): renter / owner / systemAdmin.
     // Transitional aliases keep existing tenant/admin/superAdmin docs
-    // working until the data migration renames them. The app never writes
-    // a 'landlord' role (Register writes tenant|owner), so no alias.
-    function isSystemAdmin() { return role() in ['systemAdmin', 'superAdmin']; }
+    // working until scripts/migrate-roles.mjs renames them (admin and
+    // superAdmin both normalize to systemAdmin, hence both here).
+    // Registration writes renter|owner; 'tenant' stays accepted on
+    // create for cached old clients. Drop aliases only after the
+    // migration dry-run shows zero legacy roles + a soak period.
+    function isSystemAdmin() { return role() in ['systemAdmin', 'superAdmin', 'admin']; }
     function isSuperAdmin()  { return isSystemAdmin(); }
-    function isAdmin()       { return role() in ['admin', 'systemAdmin', 'superAdmin']; }
+    function isAdmin()       { return isSystemAdmin(); }
     function isOwner()       { return role() == 'owner'; }
-    function isTenant()      { return role() in ['tenant', 'renter']; }
-    function isPriv()        { return isAdmin(); }
+    function isRenter()      { return role() in ['renter', 'tenant']; }
+    function isTenant()      { return isRenter(); }
+    function isPriv()        { return isSystemAdmin(); }
+    // Denormalized display names, when present, must be strings.
+    function optionalName(data, field) {
+      return !(field in data) || data[field] is string;
+    }
+    function partyNamesOk(data) {
+      return optionalName(data, 'tenantName') && optionalName(data, 'ownerName');
+    }
+    // A party may fill a missing denormalized field on edit, but may
+    // not rename/reassign one that already exists.
+    function unchangedOrFilling(field) {
+      return !(field in resource.data) || !changedKeys().hasAny([field]);
+    }
 
     function changedKeys() {
       return request.resource.data.diff(resource.data).affectedKeys();
@@ -140,10 +156,10 @@ service cloud.firestore {
       allow read: if isPriv()
                   || (authed() && (resource.data.get('tenantId', '') == uid()
                                    || resource.data.get('ownerId', '') == uid()));
-      allow create: if isPriv()
+      allow create: if partyNamesOk(request.resource.data) && (isPriv()
                     || (isOwner() && request.resource.data.ownerId == uid())
-                    || (isTenant() && request.resource.data.tenantId == uid());
-      // Owner edits own contract (parties immutable). Tenant may only
+                    || (isTenant() && request.resource.data.tenantId == uid()));
+      // Owner edits own contract (parties immutable). Renter may only
       // give notice: active -> on_notice + noticeDate.
       allow update: if isPriv()
                     || (isOwner() && resource.data.get('ownerId', '') == uid()
@@ -165,13 +181,16 @@ service cloud.firestore {
                   || ownsParentProperty(resource.data);
       // Tenant creates own; owner may create for own property
       // (tenantId names the affected tenant).
-      allow create: if isPriv()
+      allow create: if partyNamesOk(request.resource.data) && (isPriv()
                     || (isTenant() && request.resource.data.tenantId == uid())
-                    || (isOwner() && ownsParentProperty(request.resource.data));
+                    || (isOwner() && ownsParentProperty(request.resource.data)));
       allow update: if isPriv()
                     || ownsParentProperty(resource.data)
                     || (isTenant() && resource.data.get('tenantId', '') == uid()
-                        && immutable(['tenantId', 'propertyId', 'status', 'resolvedAt']));
+                        && immutable(['tenantId', 'propertyId', 'status', 'resolvedAt'])
+                        && unchangedOrFilling('ownerId')
+                        && unchangedOrFilling('tenantName')
+                        && unchangedOrFilling('ownerName'));
       allow delete: if isPriv()
                     || ownsParentProperty(resource.data)
                     || (isTenant() && resource.data.get('tenantId', '') == uid());
@@ -182,7 +201,8 @@ service cloud.firestore {
       allow read: if isPriv()
                   || (authed() && (resource.data.get('tenantId', '') == uid()
                                    || resource.data.get('ownerId', '') == uid()));
-      allow create: if authed() && request.resource.data.tenantId == uid();
+      allow create: if authed() && request.resource.data.tenantId == uid()
+                    && partyNamesOk(request.resource.data);
       // Owner approves/rejects own. Tenant may only cancel own pending
       // request (status-only change).
       allow update: if isPriv()
@@ -202,10 +222,10 @@ service cloud.firestore {
       allow read: if isPriv()
                   || (authed() && (resource.data.get('tenantId', '') == uid()
                                    || resource.data.get('ownerId', '') == uid()));
-      allow create: if isPriv()
+      allow create: if partyNamesOk(request.resource.data) && (isPriv()
                     || (isTenant() && request.resource.data.tenantId == uid())
-                    || (isOwner() && request.resource.data.ownerId == uid());
-      // Owner verifies/rejects/records EBM. Tenant may correct own
+                    || (isOwner() && request.resource.data.ownerId == uid()));
+      // Owner verifies/rejects/records EBM. Renter may correct own
       // PENDING payment (amount/month/currency/proof/notes — the edit
       // form resubmits these) but never status, parties, property,
       // contract, or audit fields.
@@ -218,7 +238,9 @@ service cloud.firestore {
                                       'propertyId', 'contractId',
                                       'verifiedBy', 'verifiedAt',
                                       'rejectedBy', 'rejectedAt', 'rejectReason',
-                                      'recordedBy', 'ebmUrl']));
+                                      'recordedBy', 'ebmUrl'])
+                        && unchangedOrFilling('tenantName')
+                        && unchangedOrFilling('ownerName'));
       allow delete: if isPriv()
                     || (isTenant() && resource.data.get('tenantId', '') == uid()
                         && resource.data.get('status', '') == 'pending');
@@ -256,7 +278,7 @@ service cloud.firestore {
       allow read: if isPriv()
                   || (authed() && (resource.data.get('tenantId', '') == uid()
                                    || resource.data.get('ownerId', '') == uid()));
-      allow create: if authed()
+      allow create: if authed() && partyNamesOk(request.resource.data)
                     && (request.resource.data.tenantId == uid()
                         || request.resource.data.ownerId == uid());
       // Participants update lastMessage/unread/archived only; parties

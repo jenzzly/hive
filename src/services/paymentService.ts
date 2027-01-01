@@ -7,6 +7,7 @@ import { db } from './firebase';
 import type { RentPayment, PaymentStatus, PaymentMethod } from '../types';
 import { resolveFileUrl } from '../utils/contentsUpload';
 import { cleanData } from '../utils/db';
+import { resolvePartyNames } from './partyNames';
 
 const COL = 'rentPayments';
 export const PAYMENT_QUERY_LIMIT = 200;
@@ -36,8 +37,10 @@ function normalize(snap: DocumentSnapshot): RentPayment {
 export const createRentPayment = async (
   data: Omit<RentPayment, 'id' | 'createdAt' | 'verifiedAt'>
 ): Promise<string> => {
+  const names = await resolvePartyNames(data);
   const ref = await addDoc(collection(db, COL), cleanData({
-    ...data, status: 'pending', createdAt: serverTimestamp(),
+    ...data, tenantName: names.tenantName, ownerName: names.ownerName,
+    status: 'pending', createdAt: serverTimestamp(),
   }));
   return ref.id;
 };
@@ -48,9 +51,14 @@ export const createManualRentPayment = async (input: {
   propertyId: string; contractId: string; tenantId: string; ownerId: string;
   month: string; amount: number; currency: RentPayment['currency'];
   method: PaymentMethod; paidAt: string; notes?: string; unitId?: string;
+  tenantName?: string; ownerName?: string;
 }): Promise<string> => {
+  // Owner cannot read the renter user doc: caller passes tenantName
+  // (rent-roll row); ownerName resolves from the owner's own doc.
+  const names = await resolvePartyNames(input);
   const ref = await addDoc(collection(db, COL), cleanData({
-    ...input, proofUrl: '', notes: input.notes ?? '', status: 'verified',
+    ...input, tenantName: names.tenantName, ownerName: names.ownerName,
+    proofUrl: '', notes: input.notes ?? '', status: 'verified',
     recordedBy: input.ownerId, verifiedBy: input.ownerId,
     verifiedAt: serverTimestamp(), createdAt: serverTimestamp(),
   }));
@@ -116,7 +124,12 @@ export const getAllPayments = async (max: number = PAYMENT_QUERY_LIMIT): Promise
 };
 
 export const updatePayment = async (id: string, data: Partial<RentPayment>): Promise<void> => {
-  await updateDoc(doc(db, COL, id), cleanData(data) as UpdateData<RentPayment>);
+  const names = (data.tenantId || data.ownerId)
+    ? await resolvePartyNames(data)
+    : { tenantName: data.tenantName, ownerName: data.ownerName };
+  await updateDoc(doc(db, COL, id), cleanData({
+    ...data, tenantName: names.tenantName, ownerName: names.ownerName,
+  }) as UpdateData<RentPayment>);
 };
 
 export const deletePayment = async (id: string): Promise<void> => {

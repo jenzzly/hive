@@ -25,10 +25,9 @@ import {
 
 type Tab = 'users' | 'properties' | 'payments' | 'reimbursements' | 'contracts' | 'analytics' | 'settings';
 
-const ROLES: UserRole[] = ['visitor', 'tenant', 'owner', 'admin', 'superAdmin'];
+const ROLES: UserRole[] = ['renter', 'owner', 'systemAdmin'];
 const ROLE_COLORS: Record<string, string> = {
-  visitor: 'badge-gray', tenant: 'badge-blue',
-  owner: 'badge-green', admin: 'badge-amber', superAdmin: 'badge-red',
+  renter: 'badge-blue', owner: 'badge-green', systemAdmin: 'badge-red',
 };
 
 function PayBadge({ status }: { status: string }) {
@@ -325,7 +324,7 @@ export default function SuperAdminDashboard() {
             {loadErrors.map((err, i) => <li key={i}>{err}</li>)}
           </ul>
           <p style={{ marginTop: 12, fontSize: '0.8rem', color: '#7f1d1d' }}>
-            Ensure your user role is set to <strong>superAdmin</strong> in Firestore and all required collections exist.
+            Ensure your user role is set to <strong>systemAdmin</strong> in Firestore and all required collections exist.
           </p>
         </div>
       )}

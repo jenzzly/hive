@@ -20,7 +20,7 @@ export default function MaintenancePage() {
   const load = async () => {
     if (!userProfile) return;
     try {
-      if (userProfile.role === 'tenant') {
+      if (userProfile.role === 'renter') {
         const [reqs, prop] = await Promise.all([
           getTenantRequests(userProfile.id),
           getTenantProperty(userProfile.id),
@@ -49,7 +49,7 @@ export default function MaintenancePage() {
         show('Request updated!');
         setEditingRequest(null);
       } else {
-        await createMaintenanceRequest(data);
+        await createMaintenanceRequest({ ...data, tenantName: userProfile?.name });
         show('Request submitted!');
       }
       await load();
@@ -92,13 +92,13 @@ export default function MaintenancePage() {
       <ToastContainer />
       <div className="page-header">
         <h1 className="page-title">Maintenance</h1>
-        <p className="page-subtitle">{userProfile.role === 'tenant' ? 'Submit and track maintenance requests' : 'Review and manage maintenance requests'}</p>
+        <p className="page-subtitle">{userProfile.role === 'renter' ? 'Submit and track maintenance requests' : 'Review and manage maintenance requests'}</p>
       </div>
 
       <div style={styles.layout}>
         {/* Form area */}
         <div style={{ width: 340, flexShrink: 0 }}>
-          {userProfile.role === 'tenant' && (
+          {userProfile.role === 'renter' && (
             <div className="card" style={{ padding: 24, position: 'sticky', top: 100 }}>
               <MaintenanceForm
                 propertyId={property?.id || ''}
@@ -115,7 +115,7 @@ export default function MaintenancePage() {
         <div style={{ flex: 1 }}>
           <div style={styles.filterRow}>
             <h2 style={styles.listTitle}>
-              {userProfile.role === 'tenant' ? 'My Requests' : 'All Requests'}
+              {userProfile.role === 'renter' ? 'My Requests' : 'All Requests'}
               <span style={styles.count}>{filtered.length}</span>
             </h2>
             <div style={styles.filters}>
@@ -139,7 +139,7 @@ export default function MaintenancePage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {filtered.map(r => {
                 const prop = properties.find(p => p.id === r.propertyId);
-                const canEdit = userProfile.role === 'tenant' && r.status !== 'closed';
+                const canEdit = userProfile.role === 'renter' && r.status !== 'closed';
                 
                 return (
                   <div key={r.id} className="card" style={{ padding: 20 }}>
@@ -168,7 +168,7 @@ export default function MaintenancePage() {
                     <div style={{ display: 'flex', gap: 8, marginTop: 18, justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ display: 'flex', gap: 8 }}>
                         {/* Owner Actions */}
-                        {userProfile.role !== 'tenant' && (
+                        {userProfile.role !== 'renter' && (
                           <>
                             {r.status === 'open' && (
                               <button className="btn btn-ghost btn-sm" onClick={() => handleStatus(r, 'in_progress')}>Mark In Progress</button>
@@ -200,7 +200,7 @@ export default function MaintenancePage() {
                         )}
 
                         {/* Owner can also delete */}
-                        {userProfile.role !== 'tenant' && (
+                        {userProfile.role !== 'renter' && (
                            <button className="btn btn-danger btn-sm btn-ghost" style={{ marginLeft: 'auto' }} onClick={() => handleDelete(r.id)}>
                              Delete
                            </button>

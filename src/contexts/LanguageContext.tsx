@@ -3,7 +3,7 @@ import type { Language } from '../types';
 
 type TranslationKey =
   | 'browse' | 'dashboard' | 'myProperty' | 'contracts' | 'maintenance'
-  | 'signIn' | 'getStarted' | 'signOut' | 'settings' | 'admin' | 'superAdmin'
+  | 'signIn' | 'getStarted' | 'signOut' | 'settings' | 'systemAdmin'
   | 'available' | 'occupied' | 'perMonth' | 'bookProperty' | 'loginToBook'
   | 'contactOwner' | 'sendMessage' | 'messageSent' | 'amenities' | 'about'
   | 'location' | 'back' | 'loading' | 'noProperties' | 'searchLocation'
@@ -23,7 +23,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     browse: 'Browse', dashboard: 'Dashboard', myProperty: 'My Property',
     contracts: 'Contracts', maintenance: 'Maintenance', signIn: 'Sign in',
     getStarted: 'Get started', signOut: 'Sign out', settings: 'Settings',
-    admin: 'Admin', superAdmin: 'Super Admin', available: 'Available',
+    systemAdmin: 'System Admin', available: 'Available',
     occupied: 'Occupied', perMonth: '/month', bookProperty: 'Reserve this Property',
     loginToBook: 'Sign in to reserve', contactOwner: 'Contact Owner',
     sendMessage: 'Send Message', messageSent: 'Message sent ✓',
@@ -60,7 +60,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     browse: 'Parcourir', dashboard: 'Tableau de bord', myProperty: 'Ma Propriété',
     contracts: 'Contrats', maintenance: 'Maintenance', signIn: 'Se connecter',
     getStarted: 'Commencer', signOut: 'Se déconnecter', settings: 'Paramètres',
-    admin: 'Admin', superAdmin: 'Super Admin', available: 'Disponible',
+    systemAdmin: 'System Admin', available: 'Disponible',
     occupied: 'Occupé', perMonth: '/mois', bookProperty: 'Réserver cette propriété',
     loginToBook: 'Connexion pour réserver', contactOwner: 'Contacter le propriétaire',
     sendMessage: 'Envoyer', messageSent: 'Message envoyé ✓',
@@ -97,7 +97,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     browse: 'Reba', dashboard: 'Ikibaho', myProperty: 'Inzu Yanjye',
     contracts: 'Amasezerano', maintenance: 'Isanura', signIn: 'Injira',
     getStarted: 'Tangira', signOut: 'Sohoka', settings: 'Igenamiterere',
-    admin: 'Ubuyobozi', superAdmin: 'Ubuyobozi Bukuru', available: 'Iboneka',
+    systemAdmin: 'Ubuyobozi Bukuru', available: 'Iboneka',
     occupied: 'Yuzuye', perMonth: '/ukwezi', bookProperty: 'Fata ino nzu',
     loginToBook: 'Injira kufata', contactOwner: 'Vugisha nyir\'inzu',
     sendMessage: 'Ohereza', messageSent: 'Ubutumwa bwoherejwe ✓',
