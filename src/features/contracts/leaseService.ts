@@ -1,7 +1,7 @@
 import { db } from '../../services/firebase';
 import { 
   collection, doc, addDoc, updateDoc, getDoc, 
-  query, where, getDocs, serverTimestamp 
+  query, where, getDocs, limit, serverTimestamp 
 } from 'firebase/firestore';
 import { Lease } from './types';
 import { LeaseStatus, UnitStatus } from '../lifecycle/types';
@@ -51,8 +51,11 @@ export const LeaseService = {
    * Fetch leases for a specific owner or tenant.
    */
   async getLeases(role: 'ownerId' | 'tenantId', userId: string): Promise<Lease[]> {
+    // NOTE: 'leases' has no firestore.rules match (canonical collection
+    // is 'contracts'), so this denies for everyone except systemAdmin
+    // regardless of scoping. Bounded anyway; do not build on it.
     const leaseRef = collection(db, 'leases');
-    const q = query(leaseRef, where(role, '==', userId));
+    const q = query(leaseRef, where(role, '==', userId), limit(200));
     const snap = await getDocs(q);
     return snap.docs.map(d => ({ id: d.id, ...d.data() } as Lease));
   }

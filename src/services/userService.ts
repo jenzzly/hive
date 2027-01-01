@@ -8,19 +8,58 @@ import { resolveFileUrl } from '../utils/contentsUpload';
 
 const COL = 'users';
 
-export const getAllUsers = async (): Promise<User[]> => {
-  const q = query(collection(db, COL), orderBy('createdAt', 'desc'));
+function normalizeUser(id: string, data: Record<string, any>): User {
+  return {
+    ...data,
+    id,
+    photoURL: data.photoURL ? resolveFileUrl(data.photoURL) : undefined,
+    idDocumentUrl: data.idDocumentUrl ? resolveFileUrl(data.idDocumentUrl) : undefined,
+    createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? data.createdAt ?? '',
+  } as unknown as User;
+}
+
+/**
+ * PRIVILEGED ONLY (admin/systemAdmin). Rules allow a users list only when
+ * every doc is readable: self, privileged, or role == 'owner'. An owner or
+ * tenant calling this is denied for the whole query (rules are not
+ * filters) — that was the OwnerDashboard load failure. Owner/tenant code
+ * must use getUsersByIds / getOwnerUsers instead. Bounded.
+ */
+export const getAllUsers = async (max = 500): Promise<User[]> => {
+  const q = query(collection(db, COL), orderBy('createdAt', 'desc'), limit(max));
   const snap = await getDocs(q);
-  return snap.docs.map(d => {
-    const data = d.data();
-    return { 
-      ...data, 
-      id: d.id, 
-      photoURL: data.photoURL ? resolveFileUrl(data.photoURL) : undefined,
-      idDocumentUrl: data.idDocumentUrl ? resolveFileUrl(data.idDocumentUrl) : undefined,
-      createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? data.createdAt ?? '' 
-    } as unknown as User;
+  return snap.docs.map(d => normalizeUser(d.id, d.data()));
+};
+
+/**
+ * Owner profiles are the one user slice any signed-in user may list
+ * (rule: resource role == 'owner'), so the where clause makes the query
+ * provable. No orderBy: role+createdAt would need a composite index;
+ * sort in memory instead. Bounded.
+ */
+export const getOwnerUsers = async (max = 200): Promise<User[]> => {
+  const q = query(collection(db, COL), where('role', '==', 'owner'), limit(max));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => normalizeUser(d.id, d.data()))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+};
+
+/**
+ * Read specific users by id, degrading per-doc: ids the caller may not
+ * read (e.g. an owner reading tenant docs — rules allow only self /
+ * privileged / owner-role) are simply omitted instead of failing the
+ * whole load. Callers render a placeholder for omitted ids. Capped.
+ */
+export const getUsersByIds = async (ids: string[], max = 100): Promise<User[]> => {
+  const unique = [...new Set(ids.filter(Boolean))].slice(0, max);
+  const settled = await Promise.allSettled(unique.map(id => getDoc(doc(db, COL, id))));
+  const users: User[] = [];
+  settled.forEach((r, i) => {
+    if (r.status === 'fulfilled' && r.value.exists()) {
+      users.push(normalizeUser(unique[i], r.value.data()));
+    }
   });
+  return users;
 };
 
 export const updateUserRole = async (userId: string, role: UserRole): Promise<void> => {
@@ -48,54 +87,24 @@ export const deleteUserDoc = async (userId: string): Promise<void> => {
 export const getUserById = async (userId: string): Promise<User | null> => {
   const snap = await getDoc(doc(db, COL, userId));
   if (!snap.exists()) return null;
-  const data = snap.data();
-  return { 
-    ...data, 
-    id: snap.id, 
-    photoURL: data.photoURL ? resolveFileUrl(data.photoURL) : undefined,
-    idDocumentUrl: data.idDocumentUrl ? resolveFileUrl(data.idDocumentUrl) : undefined,
-    createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? '' 
-  } as unknown as User;
+  return normalizeUser(snap.id, snap.data());
 };
 
 export const getUserBySlug = async (slug: string): Promise<User | null> => {
-  console.log('[getUserBySlug] Requesting slug:', slug);
-  try {
-    const q = query(collection(db, COL), where('ownerSettings.slug', '==', slug), limit(1));
-    const snap = await getDocs(q);
-    console.log('[getUserBySlug] Snap size:', snap.size);
-    if (!snap.empty) {
-      const d = snap.docs[0];
-      const data = d.data();
-      return { 
-        ...data, 
-        id: d.id, 
-        photoURL: data.photoURL ? resolveFileUrl(data.photoURL) : undefined,
-        idDocumentUrl: data.idDocumentUrl ? resolveFileUrl(data.idDocumentUrl) : undefined,
-        createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? '' 
-      } as unknown as User;
-    }
-  } catch (err) {
-    console.error('[getUserBySlug] Indexed query failed:', err);
-  }
-
-  // Fallback: Fetch all users and filter in memory (useful if index is missing or path is weird)
-  console.log('[getUserBySlug] Falling back to in-memory search...');
-  const allSnap = await getDocs(collection(db, COL));
-  const foundDoc = allSnap.docs.find(d => d.data().ownerSettings?.slug === slug);
-  
-  if (foundDoc) {
-    const data = foundDoc.data();
-    console.log('[getUserBySlug] Fallback found:', foundDoc.id);
-    return { 
-      ...data, 
-      id: foundDoc.id, 
-      photoURL: data.photoURL ? resolveFileUrl(data.photoURL) : undefined,
-      idDocumentUrl: data.idDocumentUrl ? resolveFileUrl(data.idDocumentUrl) : undefined,
-      createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? '' 
-    } as unknown as User;
-  }
-
-  console.log('[getUserBySlug] Fallback found: None');
-  return null;
+  // Scoped to role == 'owner' so the query is provable under the users
+  // read rule (self / privileged / owner-role). The previous slug-only
+  // query plus whole-collection fallback denied for everyone except
+  // privileged users. Note: rules still require sign-in, so a signed-out
+  // visitor gets permission-denied here (caller shows an error state);
+  // making owner pages truly public needs a rules/data decision, not a
+  // wider query. Two equality clauses need no composite index.
+  const q = query(
+    collection(db, COL),
+    where('role', '==', 'owner'),
+    where('ownerSettings.slug', '==', slug),
+    limit(1),
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  return normalizeUser(snap.docs[0].id, snap.docs[0].data());
 };

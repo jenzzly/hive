@@ -11,6 +11,7 @@ import { emailNewMessage } from '../services/emailService';
 import { useToast } from '../hooks/useToast';
 import { ArchiveIcon, ChevronLeftIcon, MessagesIcon, SendIcon, TrashIcon } from '../components/Icons';
 import type { Conversation, Message } from '../types';
+import { ErrorState } from '../components/StateViews';
 
 type Inbox = 'active' | 'archived';
 type Msg = Message & { deleted?: boolean };
@@ -64,6 +65,8 @@ export default function MessagesPage() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [inbox, setInbox] = useState<Inbox>('active');
   const [query, setQuery] = useState('');
   const [otherUser, setOtherUser] = useState<{ name: string; email: string }>({ name: '', email: '' });
@@ -80,10 +83,17 @@ export default function MessagesPage() {
 
   useEffect(() => {
     if (!userProfile) return;
-    const u1 = subscribeToConversations(userProfile.id, role, c => { setConversations(c); setLoading(false); }, false);
-    const u2 = subscribeToConversations(userProfile.id, role, setArchivedConvs, true);
+    setLoadError(null);
+    // Participant-scoped (ownerId/tenantId == uid). A denial now surfaces
+    // as an error state with retry instead of a spinner that never ends.
+    const onErr = () => {
+      setLoading(false);
+      setLoadError('Your conversations could not be loaded. Check your connection and try again.');
+    };
+    const u1 = subscribeToConversations(userProfile.id, role, c => { setConversations(c); setLoading(false); }, false, onErr);
+    const u2 = subscribeToConversations(userProfile.id, role, setArchivedConvs, true, onErr);
     return () => { u1(); u2(); };
-  }, [userProfile, role]);
+  }, [userProfile, role, reloadKey]);
 
   const openConversation = useCallback((conv: Conversation) => {
     setActiveConv(conv);
@@ -93,7 +103,11 @@ export default function MessagesPage() {
     setSwipedId(null);
     setParams({ c: conv.id }, { replace: true });
     if (unsubMsgsRef.current) unsubMsgsRef.current();
-    unsubMsgsRef.current = subscribeToMessages(conv.id, msgs => { setMessages(msgs); setMessagesLoading(false); });
+    unsubMsgsRef.current = subscribeToMessages(
+      conv.id,
+      msgs => { setMessages(msgs); setMessagesLoading(false); },
+      () => { setMessagesLoading(false); show('This conversation could not be loaded.', 'error'); },
+    );
     markConversationRead(conv.id, role);
   }, [role, setParams]);
 
@@ -227,6 +241,8 @@ export default function MessagesPage() {
             <div className="loading-center" role="status" aria-label="Loading conversations">
               <div className="spinner" aria-hidden="true" />
             </div>
+          ) : loadError ? (
+            <ErrorState message={loadError} onRetry={() => { setLoading(true); setReloadKey(k => k + 1); }} />
           ) : displayConvs.length === 0 ? (
             <div className="tv-msg__empty">
               <MessagesIcon size={36} />

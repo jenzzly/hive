@@ -8,6 +8,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -38,34 +39,51 @@ export const deleteContract = async (id: string): Promise<void> => {
   await deleteDoc(doc(db, COL, id));
 };
 
-export const getTenantContracts = async (tenantId: string): Promise<Contract[]> => {
+export const getTenantContracts = async (tenantId: string, max = 200): Promise<Contract[]> => {
   const q = query(
     collection(db, COL),
     where('tenantId', '==', tenantId),
-    orderBy('createdAt', 'desc')
+    orderBy('createdAt', 'desc'),
+    limit(max)
   );
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };
 
-export const getOwnerContracts = async (ownerId: string): Promise<Contract[]> => {
+export const getOwnerContracts = async (ownerId: string, max = 200): Promise<Contract[]> => {
   const q = query(
     collection(db, COL),
     where('ownerId', '==', ownerId),
-    orderBy('createdAt', 'desc')
+    orderBy('createdAt', 'desc'),
+    limit(max)
   );
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };
 
-export const getPropertyContracts = async (propertyId: string): Promise<Contract[]> => {
-  const q = query(collection(db, COL), where('propertyId', '==', propertyId));
+/**
+ * Party-scoped: propertyId alone denies for owner/tenant (read rule is
+ * tenantId/ownerId == uid or privileged), so the caller must name its
+ * party field. Equality+equality needs no composite index. Bounded.
+ */
+export const getPropertyContracts = async (
+  propertyId: string,
+  party: { field: 'ownerId' | 'tenantId'; id: string },
+  max = 200,
+): Promise<Contract[]> => {
+  const q = query(
+    collection(db, COL),
+    where('propertyId', '==', propertyId),
+    where(party.field, '==', party.id),
+    limit(max),
+  );
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };
 
-export const getAllContracts = async (): Promise<Contract[]> => {
-  const q = query(collection(db, COL), orderBy('createdAt', 'desc'));
+/** PRIVILEGED ONLY (whole-collection list denies for owner/tenant). Bounded. */
+export const getAllContracts = async (max = 500): Promise<Contract[]> => {
+  const q = query(collection(db, COL), orderBy('createdAt', 'desc'), limit(max));
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };

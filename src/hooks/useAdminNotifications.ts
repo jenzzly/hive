@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  collection, doc, onSnapshot, query, updateDoc, where,
+  collection, doc, limit, onSnapshot, query, updateDoc, where,
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 
@@ -22,7 +22,8 @@ export function useAdminNotifications(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) { setNotifications([]); return; }
-    const q = query(collection(db, 'adminNotifications'), where('read', '==', false));
+    // Privileged-only by rules (hook is enabled only for admins). Bounded.
+    const q = query(collection(db, 'adminNotifications'), where('read', '==', false), limit(100));
     const unsub = onSnapshot(
       q,
       (snap) => setNotifications(

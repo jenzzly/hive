@@ -5,6 +5,10 @@ import {
 import { db } from './firebase';
 
 /**
+ * PRIVILEGED ONLY: count/aggregate queries obey the same read rules, so
+ * an unscoped count over users/properties/rentPayments denies for
+ * owner/tenant. Callers are the admin overview modules.
+ *
  * Real dashboard aggregates. Counts/sums run server-side
  * (getCountFromServer / getAggregateFromServer) instead of downloading
  * whole collections to count them in the browser. Every helper throws on

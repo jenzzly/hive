@@ -5,11 +5,13 @@ import PropertyCard from '../components/PropertyCard';
 import type { Property } from '../types';
 import { AdminIcon } from '../components/Icons';
 import AdminNotificationsBanner from '../components/AdminNotificationsBanner';
+import { ErrorState } from '../components/StateViews';
 
 export default function AdminDashboard() {
   const { show, ToastContainer } = useToast();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 9;
@@ -18,9 +20,17 @@ export default function AdminDashboard() {
 
   const load = async () => {
     setLoading(true);
-    const all = await getAllProperties();
-    setProperties(all);
-    setLoading(false);
+    setLoadError(null);
+    try {
+      // Privileged whole-collection list (admin/systemAdmin), bounded.
+      const all = await getAllProperties();
+      setProperties(all);
+    } catch (err) {
+      console.error(err);
+      setLoadError('Properties could not be loaded. Check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, []);
@@ -98,6 +108,8 @@ export default function AdminDashboard() {
 
       {loading ? (
         <div className="loading-center"><div className="spinner" /></div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={load} />
       ) : filtered.length === 0 ? (
         <div className="empty-state"><h3>No properties found</h3></div>
       ) : (

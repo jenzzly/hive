@@ -8,6 +8,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -44,35 +45,55 @@ export const deleteMaintenanceRequest = async (id: string): Promise<void> => {
   await deleteDoc(doc(db, COL, id));
 };
 
-export const getTenantRequests = async (tenantId: string): Promise<MaintenanceRequest[]> => {
+export const getTenantRequests = async (tenantId: string, max = 200): Promise<MaintenanceRequest[]> => {
   const q = query(
     collection(db, COL),
     where('tenantId', '==', tenantId),
-    orderBy('createdAt', 'desc')
+    orderBy('createdAt', 'desc'),
+    limit(max)
   );
   const snap = await getDocs(q);
   return snap.docs.map(normalize);
 };
 
-export const getPropertyRequests = async (propertyId: string): Promise<MaintenanceRequest[]> => {
-  const q = query(
-    collection(db, COL),
-    where('propertyId', '==', propertyId),
-    orderBy('createdAt', 'desc')
-  );
+/**
+ * Owner-of-property or privileged: read rule is tenant-own or
+ * parent-property owner, with propertyId constant in the query.
+ * A tenant must pass tenantId so the query is party-scoped.
+ * Bounded; propertyId+createdAt index exists in firestore.indexes.json.
+ */
+export const getPropertyRequests = async (
+  propertyId: string,
+  tenantId?: string,
+  max = 200,
+): Promise<MaintenanceRequest[]> => {
+  const q = tenantId
+    ? query(collection(db, COL), where('propertyId', '==', propertyId), where('tenantId', '==', tenantId), limit(max))
+    : query(collection(db, COL), where('propertyId', '==', propertyId), orderBy('createdAt', 'desc'), limit(max));
   const snap = await getDocs(q);
-  return snap.docs.map(normalize);
+  const requests = snap.docs.map(normalize);
+  return tenantId ? requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : requests;
 };
 
-export const getOwnerRequests = async (propertyIds: string[]): Promise<MaintenanceRequest[]> => {
-  if (!propertyIds.length) return [];
-  const q = query(
+/**
+ * Owner requests across own properties. Firestore 'in' takes at most 30
+ * values — chunk here so callers passing every property id (OwnerDashboard
+ * did, unchunked) cannot fail outright. Each chunk bounded, merged and
+ * re-sorted. propertyId+createdAt composite index in firestore.indexes.json.
+ */
+export const getOwnerRequests = async (propertyIds: string[], maxPerChunk = 200): Promise<MaintenanceRequest[]> => {
+  const unique = [...new Set(propertyIds.filter(Boolean))];
+  if (!unique.length) return [];
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += 30) chunks.push(unique.slice(i, i + 30));
+  const snaps = await Promise.all(chunks.map(chunk => getDocs(query(
     collection(db, COL),
-    where('propertyId', 'in', propertyIds),
-    orderBy('createdAt', 'desc')
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map(normalize);
+    where('propertyId', 'in', chunk),
+    orderBy('createdAt', 'desc'),
+    limit(maxPerChunk),
+  ))));
+  return snaps.flatMap(s => s.docs.map(normalize))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 };
 
 import { resolveFileUrl } from '../utils/contentsUpload';

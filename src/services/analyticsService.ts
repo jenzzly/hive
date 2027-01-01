@@ -1,6 +1,6 @@
 import {
   doc, getDoc, setDoc, collection, getDocs,
-  query, where, serverTimestamp,
+  query, where, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { PlatformSettings, Contract, Property } from '../types';
@@ -62,13 +62,14 @@ export interface OwnerAnalytics {
   serviceFee: PlatformSettings | null;
 }
 
-export const getOwnerAnalytics = async (ownerId: string): Promise<OwnerAnalytics> => {
-  // NO orderBy — avoids composite index requirement which triggers a false "permissions" error
+export const getOwnerAnalytics = async (ownerId: string, max = 500): Promise<OwnerAnalytics> => {
+  // Scoped ownerId == uid on every collection. NO orderBy — avoids a
+  // composite-index requirement; sort in memory. Bounded.
   const [propSnap, contractSnap, unitSnap, paySnap, fee] = await Promise.all([
-    getDocs(query(collection(db, 'properties'), where('ownerId', '==', ownerId))),
-    getDocs(query(collection(db, 'contracts'), where('ownerId', '==', ownerId))),
-    getDocs(query(collection(db, 'units'), where('ownerId', '==', ownerId))),
-    getDocs(query(collection(db, 'rentPayments'), where('ownerId', '==', ownerId))),
+    getDocs(query(collection(db, 'properties'), where('ownerId', '==', ownerId), limit(max))),
+    getDocs(query(collection(db, 'contracts'), where('ownerId', '==', ownerId), limit(max))),
+    getDocs(query(collection(db, 'units'), where('ownerId', '==', ownerId), limit(max))),
+    getDocs(query(collection(db, 'rentPayments'), where('ownerId', '==', ownerId), limit(max))),
     getPlatformSettings(),
   ]);
 
@@ -92,15 +93,18 @@ export interface PlatformAnalytics {
   users: any[];
   totalUsers: number;
   serviceFee: PlatformSettings | null;
+  /** True when any collection hit the read cap — totals are then partial. */
+  truncated: boolean;
 }
 
-export const getPlatformAnalytics = async (): Promise<PlatformAnalytics> => {
+/** PRIVILEGED ONLY (whole-collection lists deny for owner/tenant). Bounded. */
+export const getPlatformAnalytics = async (max = 1000): Promise<PlatformAnalytics> => {
   const [propSnap, contractSnap, unitSnap, paySnap, userSnap, fee] = await Promise.all([
-    getDocs(collection(db, 'properties')),
-    getDocs(collection(db, 'contracts')),
-    getDocs(collection(db, 'units')),
-    getDocs(collection(db, 'rentPayments')),
-    getDocs(collection(db, 'users')),
+    getDocs(query(collection(db, 'properties'), limit(max))),
+    getDocs(query(collection(db, 'contracts'), limit(max))),
+    getDocs(query(collection(db, 'units'), limit(max))),
+    getDocs(query(collection(db, 'rentPayments'), limit(max))),
+    getDocs(query(collection(db, 'users'), limit(max))),
     getPlatformSettings(),
   ]);
 
@@ -110,5 +114,6 @@ export const getPlatformAnalytics = async (): Promise<PlatformAnalytics> => {
   const payments = paySnap.docs.map(d => ({ ...d.data(), id: d.id }));
   const users = userSnap.docs.map(d => ({ ...d.data(), id: d.id }));
 
-  return { properties, contracts, units, payments, users, totalUsers: userSnap.size, serviceFee: fee };
+  const truncated = [propSnap, contractSnap, unitSnap, paySnap, userSnap].some(s => s.size >= max);
+  return { properties, contracts, units, payments, users, totalUsers: userSnap.size, serviceFee: fee, truncated };
 };
