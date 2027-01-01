@@ -15,9 +15,9 @@ import type { Property, User, Unit } from '../types';
 import { getPropertyUnits } from '../services/unitService';
 import { ErrorState, EmptyState } from '../components/StateViews';
 
-const TYPE_LABELS: Record<string, string> = {
-  apartment: 'Apartment', house: 'House', studio: 'Studio',
-  unit: 'Unit', garage: 'Garage', room: 'Room', commercial: 'Commercial',
+const TYPE_LABEL_KEYS: Record<string, 'apartment' | 'house' | 'studio' | 'unit' | 'garage' | 'room' | 'commercial'> = {
+  apartment: 'apartment', house: 'house', studio: 'studio',
+  unit: 'unit', garage: 'garage', room: 'room', commercial: 'commercial',
 };
 
 type PanelMode = 'contact' | 'book';
@@ -26,7 +26,7 @@ export default function PropertyDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { userProfile, firebaseUser } = useAuth();
-  const { t } = useLang();
+  const { t, language } = useLang();
   const { defaultCurrency } = useSettings();
 
   const [property, setProperty] = useState<Property | null>(null);
@@ -69,10 +69,10 @@ export default function PropertyDetail() {
       setLoading(false);
     }).catch(err => {
       console.error(err);
-      setLoadError('This property could not be loaded. It may be private, archived, or your connection dropped.');
+      setLoadError(t('propertyLoadError'));
       setLoading(false);
     });
-  }, [id]);
+  }, [id, t]);
 
   // FIX: Load owner profile in a separate effect that re-runs whenever
   // firebaseUser changes. Previously this was nested inside the property
@@ -87,7 +87,7 @@ export default function PropertyDetail() {
 
   const handleContact = async () => {
     if (!owner || !userProfile || !property || sending) return;
-    if (!contactMsg.trim()) { setContactError('Please write a message to the owner.'); return; }
+    if (!contactMsg.trim()) { setContactError(t('writeMessageToOwner')); return; }
     setSending(true); setContactError('');
     try {
       await notifyOwnerContact(
@@ -101,15 +101,15 @@ export default function PropertyDetail() {
       setContactMsg('');
     } catch (err: any) {
       console.error('Contact email failed:', err);
-      setContactError(err?.message || 'Message could not be sent. Your text is kept — please try again.');
+      setContactError(t('messageSendFailed'));
     } finally { setSending(false); }
   };
 
   const handleBook = async () => {
     if (!firebaseUser || !userProfile || !property || sending) return;
-    if (!moveInDate) { setBookingError('Please choose your preferred move-in date.'); return; }
-    if (!durationMonths || Number(durationMonths) < 1) { setBookingError('Please choose how long you would like to stay.'); return; }
-    if (!bookingMsg.trim()) { setBookingError('Please write a short message to the owner.'); return; }
+    if (!moveInDate) { setBookingError(t('chooseMoveInDate')); return; }
+    if (!durationMonths || Number(durationMonths) < 1) { setBookingError(t('chooseStayLength')); return; }
+    if (!bookingMsg.trim()) { setBookingError(t('writeShortMessage')); return; }
     setSending(true);
     setBookingError('');
     try {
@@ -156,7 +156,7 @@ export default function PropertyDetail() {
       setBookingMsg('');
     } catch (e: any) {
       console.error('Reservation failed:', e);
-      setBookingError(e?.message || 'Reservation failed. Please try again.');
+      setBookingError(t('reservationFailed'));
     }
     setSending(false);
   };
@@ -165,14 +165,16 @@ export default function PropertyDetail() {
   if (loadError) return <div className="container page"><ErrorState message={loadError} onRetry={() => window.location.reload()} /></div>;
   if (notFound || !property) return (
     <div className="container page">
-      <EmptyState title="Property not found" message="This listing may have been removed or archived."
-        actionLabel="Browse properties" onAction={() => navigate('/')} />
+      <EmptyState title={t('propertyNotFound')} message={t('propertyNotFoundSub')}
+        actionLabel={t('browseProperties')} onAction={() => navigate('/')} />
     </div>
   );
 
   const isAvailable = property.status === 'available' || (property as any).lifecycleStatus === 'active';
-  const displayType = (property as any).subcategory || (property as any).type || TYPE_LABELS[(property as any).propertyType] || '';
-  const displayCategory = (property as any).category || '';
+  const rawType = (property as any).subcategory || (property as any).type || (property as any).propertyType || '';
+  const typeKey = TYPE_LABEL_KEYS[String(rawType).toLowerCase()];
+  const displayType = typeKey ? t(typeKey) : rawType;
+  const displayCategory = String((property as any).category || '').toLowerCase() === 'residential' ? t('residential') : ((property as any).category || '');
 
   // The action card content
   const ActionCard = (
@@ -185,18 +187,18 @@ export default function PropertyDetail() {
     }}>
       {/* Price */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 4 }}>
-        <span style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: 'var(--teal)', fontWeight: 700 }}>
-          {formatCurrency(selectedUnit ? selectedUnit.price : property.price, (selectedUnit ? selectedUnit.currency : property.currency) || 'USD')}
+        <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.375rem', color: 'var(--teal)', fontWeight: 700 }}>
+          {formatCurrency(selectedUnit ? selectedUnit.price : property.price, (selectedUnit ? selectedUnit.currency : property.currency) || 'USD', language)}
         </span>
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}> {t('perMonth')} </span>
+        <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}> {t('perMonth')} </span>
       </div>
-      < div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 5 }}>
+      < div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 5 }}>
         📍 {property.location}
       </div>
 
       {/* Status */}
       <div style={{ marginBottom: 16 }}>
-        <span className={`badge ${isAvailable ? 'badge-green' : 'badge-amber'}`} style={{ fontSize: '0.8rem' }}>
+        <span className={`badge ${isAvailable ? 'badge-green' : 'badge-amber'}`} style={{ fontSize: '0.8125rem' }}>
           ● {isAvailable ? t('available') : t('occupied')}
         </span>
       </div>
@@ -225,8 +227,8 @@ export default function PropertyDetail() {
                     }>
                       {t('loginToBook')}
                     </div>
-                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: 16 }}>
-                      Create an account or sign in to send a reservation request for this property.
+                    <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 16 }}>
+                      {t('loginToBookSub')}
                     </p>
                     < Link to={`/login?redirect=/property/${property.id}`} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', display: 'flex', marginBottom: 8 }}>
                       {t('signIn')}
@@ -237,31 +239,31 @@ export default function PropertyDetail() {
                   </div>
                 ) : booked ? (
                   <div style={S.successBox}>
-                    <div style={{ fontSize: '1.5rem', marginBottom: 8 }}>✓</div>
+                    <div style={{ fontSize: '1.125rem', marginBottom: 8 }}>✓</div>
                     <div style={{ fontWeight: 600 }}>{t('bookingSuccess')}</div>
-                    <p style={{ fontSize: '0.85rem', marginTop: 4, opacity: 0.8 }}>
-                      The owner will review your request shortly.
+                    <p style={{ fontSize: '0.8125rem', marginTop: 4, opacity: 0.8 }}>
+                      {t('ownerReviewSoon')}
                     </p>
-                    <p style={{ fontSize: '0.8rem', marginTop: 8, opacity: 0.75, lineHeight: 1.5 }}>
-                      <Link to="/messages" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', display: 'flex', margin: '12px 0' }}>Message the owner</Link>
-                      After reserving, all of the property's details — including telephone and address — are provided in your reservation confirmation and your account.
+                    <p style={{ fontSize: '0.8125rem', marginTop: 8, opacity: 0.75, lineHeight: 1.5 }}>
+                      <Link to="/messages" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', display: 'flex', margin: '12px 0' }}>{t('messageTheOwner')}</Link>
+                      {t('afterReservingNote')}
                     </p>
                   </div>
                 ) : (
                   <>
-                    <label className="form-label" htmlFor="booking-move-in">Preferred move-in date *</label>
+                    <label className="form-label" htmlFor="booking-move-in">{t('moveInDate')}</label>
                     <input id="booking-move-in" type="date" required className="form-input" min={new Date().toISOString().slice(0, 10)}
                       value={moveInDate} onChange={e => setMoveInDate(e.target.value)} style={{ marginBottom: 12, minHeight: 44 }} />
-                    <label className="form-label" htmlFor="booking-duration">How long would you like to stay? *</label>
+                    <label className="form-label" htmlFor="booking-duration">{t('stayLength')}</label>
                     <select id="booking-duration" required className="form-input" value={durationMonths}
                       onChange={e => setDurationMonths(e.target.value)} style={{ marginBottom: 12, minHeight: 44 }}>
-                      {[1, 3, 6, 12, 24].map(m => <option key={m} value={m}>{m} month{m === 1 ? '' : 's'}</option>)}
+                      {[1, 3, 6, 12, 24].map(m => <option key={m} value={m}>{t(m === 1 ? 'monthCount' : 'monthsCount', { count: m })}</option>)}
                     </select>
-                    <label className="form-label" htmlFor="booking-phone">Phone (optional)</label>
+                    <label className="form-label" htmlFor="booking-phone">{t('phoneOptional')}</label>
                     <input id="booking-phone" type="tel" autoComplete="tel" inputMode="tel" className="form-input"
-                      placeholder="e.g. +250 7XX XXX XXX" value={phone}
+                      placeholder={t('phonePlaceholder')} value={phone}
                       onChange={e => setPhone(e.target.value)} style={{ marginBottom: 12, minHeight: 44 }} />
-                    <label className="form-label" htmlFor="booking-message">Message to owner *</label>
+                    <label className="form-label" htmlFor="booking-message">{t('messageToOwner')}</label>
                     <textarea id="booking-message" required aria-describedby={bookingError ? 'booking-error' : undefined}
                       className="form-input"
                       placeholder={t('bookingMessage')}
@@ -271,13 +273,13 @@ export default function PropertyDetail() {
                       style={{ marginBottom: 12 }}
                     />
                     {bookingError && (
-                      <div id="booking-error" role="alert" style={{ color: '#b91c1c', fontSize: '0.82rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>
+                      <div id="booking-error" role="alert" style={{ color: '#b91c1c', fontSize: '0.8125rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>
                         ⚠ {bookingError}
                       </div>
                     )}
                     {(!moveInDate || !bookingMsg.trim()) && !sending && (
-                      <p id="booking-helper" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
-                        To reserve, add {!moveInDate && !bookingMsg.trim() ? 'a move-in date and a message' : !moveInDate ? 'a move-in date' : 'a message to the owner'}.
+                      <p id="booking-helper" style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                        {!moveInDate && !bookingMsg.trim() ? t('reserveHelperBoth') : !moveInDate ? t('reserveHelperDate') : t('reserveHelperMessage')}
                       </p>
                     )}
                     <button
@@ -287,7 +289,7 @@ export default function PropertyDetail() {
                       disabled={!moveInDate || !bookingMsg.trim() || sending}
                       aria-describedby={!moveInDate || !bookingMsg.trim() ? 'booking-helper' : undefined}
                     >
-                      {sending ? 'Sending…' : t('submitBooking')}
+                      {sending ? t('sending') : t('submitBooking')}
                     </button>
                   </>
                 )
@@ -295,8 +297,8 @@ export default function PropertyDetail() {
                 /* CONTACT PANEL */
                 !firebaseUser ? (
                   <div style={S.loginPrompt} >
-                    <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: 12 }}>
-                      Sign in to send a message to the owner.
+                    <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 12 }}>
+                      {t('signInToMessageOwner')}
                     </p>
                     < Link to={`/login?redirect=/property/${property.id}`} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', display: 'flex' }}>
                       {t('signIn')}
@@ -306,19 +308,19 @@ export default function PropertyDetail() {
                   <div style={S.successBox} > {t('messageSent')} </div>
                 ) : (
                   <>
-                    <label className="form-label" htmlFor="contact-message">Message to owner *</label>
+                    <label className="form-label" htmlFor="contact-message">{t('messageToOwner')}</label>
                     <textarea id="contact-message" required aria-describedby={contactError ? 'contact-error' : undefined}
                       className="form-input"
-                      placeholder="Write a message..."
+                      placeholder={t('writeMessagePlaceholder')}
                       value={contactMsg}
                       onChange={e => setContactMsg(e.target.value)}
                       rows={4}
                       style={{ marginBottom: 12 }}
                     />
-                    {contactError && <div id="contact-error" role="alert" style={{ color: '#b91c1c', fontSize: '0.85rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>{contactError}</div>}
+                    {contactError && <div id="contact-error" role="alert" style={{ color: '#b91c1c', fontSize: '0.8125rem', marginBottom: 8, padding: '8px 12px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>{contactError}</div>}
                     {!contactMsg.trim() && !sending && (
-                      <p id="contact-helper" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
-                        Write a message above to enable sending.
+                      <p id="contact-helper" style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                        {t('writeMessageHelper')}
                       </p>
                     )}
                     < button
@@ -328,15 +330,15 @@ export default function PropertyDetail() {
                       disabled={!contactMsg.trim() || sending}
                       aria-describedby={!contactMsg.trim() ? 'contact-helper' : undefined}
                     >
-                      {sending ? 'Sending…' : t('sendMessage')}
+                      {sending ? t('sending') : t('sendMessage')}
                     </button>
                   </>
                 )
               )}
           </>
         ) : (
-          <div style={{ padding: '16px', background: 'var(--surface2)', borderRadius: 10, textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            This property is currently occupied and not available for booking.
+          <div style={{ padding: '16px', background: 'var(--surface2)', borderRadius: 10, textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+            {t('occupiedNotBookable')}
           </div>
         )}
 
@@ -346,9 +348,9 @@ export default function PropertyDetail() {
           <div style={S.ownerRow}>
             <div style={S.ownerAvatar}> {owner.name.charAt(0).toUpperCase()} </div>
             < div >
-              <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-primary)' }}> {owner.name} </div>
+              <div style={{ fontWeight: 600, fontSize: '0.8125rem', color: 'var(--text-primary)' }}> {owner.name} </div>
               < div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }
-              }> Property Owner </div>
+              }> {t('propertyOwner')} </div>
             </div>
           </div>
         )}
@@ -380,7 +382,7 @@ export default function PropertyDetail() {
                 onClick={() => setSelectedUnit(null)}
                 style={{ marginBottom: 16, color: 'var(--teal)' }}
               >
-                ← Back to Property Units
+                {t('backToUnits')}
               </button>
             )}
             {(displayCategory || displayType) && (
@@ -389,17 +391,17 @@ export default function PropertyDetail() {
                 {displayType && <span className="badge badge-outline" > {displayType} </span>}
               </div>
             )}
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', marginBottom: 8 }}>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', marginBottom: 8 }}>
               {selectedUnit ? selectedUnit.title : property.title}
             </h1>
-            < p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7 }}>
+            < p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.7 }}>
               {selectedUnit ? selectedUnit.description : property.description}
             </p>
 
             {!selectedUnit && units.length > 0 && (
               <div style={{ marginTop: 32, borderTop: '1px solid var(--border)', paddingTop: 24 }}>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', marginBottom: 16 }}>
-                  Available Units ({units.length})
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', marginBottom: 16 }}>
+                  {t('availableUnits', { count: units.length })}
                 </h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
                   {units.map(unit => (
@@ -423,12 +425,12 @@ export default function PropertyDetail() {
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
                       </div>
-                      <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: 4 }}>{unit.title}</div>
-                      <div style={{ color: 'var(--teal)', fontWeight: 700, fontSize: '1.1rem' }}>
-                        {formatCurrency(unit.price, unit.currency)}
+                      <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: 4 }}>{unit.title}</div>
+                      <div style={{ color: 'var(--teal)', fontWeight: 700, fontSize: '0.9375rem' }}>
+                        {formatCurrency(unit.price, unit.currency, language)}
                       </div>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 4 }}>
-                        {unit.status === 'available' ? '✅ Available' : '❌ Occupied'}
+                      <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                        {unit.status === 'available' ? `✅ ${t('available')}` : `❌ ${t('occupied')}`}
                       </div>
                     </div>
                   ))}
@@ -439,7 +441,7 @@ export default function PropertyDetail() {
             {
               property.amenities?.length > 0 && (
                 <div style={{ marginTop: 24 }}>
-                  <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', marginBottom: 12 }}> {t('amenities')} </h3>
+                  <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.875rem', marginBottom: 12 }}> {t('amenities')} </h3>
                   < div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }
                   }>
                     {
@@ -453,11 +455,11 @@ export default function PropertyDetail() {
 
             {/* Property Location Section */}
             <div style={{ marginTop: 32, borderTop: '1px solid var(--border)', paddingTop: 24 }}>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', marginBottom: 16 }}>📍 {t('propertyLocation') || 'Property Location'}</h3>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem', marginBottom: 16 }}>📍 {t('propertyLocation')}</h3>
               
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '24px 20px', textAlign: 'center' }}>
-                <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1a1a1a', marginBottom: 8 }}>{property.location}</div>
-                <p style={{ fontSize: '0.9rem', color: '#64748b', marginBottom: 20 }}>Open this address in your preferred maps app for exact directions.</p>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: '#1a1a1a', marginBottom: 8 }}>{property.location}</div>
+                <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: 20 }}>{t('directionsHint')}</p>
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.location)}`}
                   target="_blank" rel="noreferrer"
@@ -465,19 +467,19 @@ export default function PropertyDetail() {
                     display: 'inline-flex', alignItems: 'center', gap: 10,
                     background: '#5b21b6', color: '#fff', padding: '12px 24px',
                     borderRadius: 8, fontWeight: 700, textDecoration: 'none',
-                    fontSize: '0.95rem', transition: 'all 0.15s',
+                    fontSize: '0.875rem', transition: 'all 0.15s',
                     boxShadow: '0 4px 12px rgba(0,53,128,0.2)'
                   }}
                   onMouseEnter={e => e.currentTarget.style.background = '#4c1d95'}
                   onMouseLeave={e => e.currentTarget.style.background = '#5b21b6'}
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                  Get Directions
+                  {t('getDirections')}
                 </a>
               </div>
 
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 12, lineHeight: 1.6, padding: '10px 14px', background: 'var(--surface2)', borderRadius: 8 }}>
-                After booking, all of the property's details — including telephone and address — are provided in your booking confirmation and your account.
+              <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 12, lineHeight: 1.6, padding: '10px 14px', background: 'var(--surface2)', borderRadius: 8 }}>
+                {t('afterBookingNote')}
               </p>
             </div>
           </div>
@@ -491,7 +493,7 @@ export default function PropertyDetail() {
       {isMobile && <div style={{ marginTop: 20 }}> {ActionCard} </div>}
       {isMobile && isAvailable && (
         <div className="tv-detail-sticky-cta">
-          <div><strong>{formatCurrency(selectedUnit ? selectedUnit.price : property.price, (selectedUnit ? selectedUnit.currency : property.currency) || 'USD')}</strong><span> {t('perMonth')}</span></div>
+          <div><strong>{formatCurrency(selectedUnit ? selectedUnit.price : property.price, (selectedUnit ? selectedUnit.currency : property.currency) || 'USD', language)}</strong><span> {t('perMonth')}</span></div>
           <a href="#booking-message" className="btn btn-primary" onClick={() => setPanel('book')}>{t('bookProperty')}</a>
         </div>
       )}
@@ -507,7 +509,7 @@ const S: Record<string, React.CSSProperties> = {
   },
   panelBtn: {
     flex: 1, minHeight: 44, padding: '8px 4px', border: 'none', borderRadius: 8,
-    background: 'transparent', cursor: 'pointer', fontSize: '0.82rem',
+    background: 'transparent', cursor: 'pointer', fontSize: '0.8125rem',
     fontWeight: 500, color: 'var(--text-secondary)', transition: 'all 0.15s',
   },
   panelBtnActive: {
@@ -518,10 +520,10 @@ const S: Record<string, React.CSSProperties> = {
     background: 'var(--surface2)', borderRadius: 10,
     padding: '20px 16px', textAlign: 'center',
   },
-  loginPromptIcon: { fontSize: '2rem', marginBottom: 10 },
+  loginPromptIcon: { fontSize: '1.375rem', marginBottom: 10 },
   successBox: {
     background: 'var(--teal-light)', borderRadius: 10, padding: '20px 16px',
-    textAlign: 'center', color: 'var(--teal)', fontWeight: 600, fontSize: '0.92rem',
+    textAlign: 'center', color: 'var(--teal)', fontWeight: 600, fontSize: '0.875rem',
   },
   ownerRow: {
     display: 'flex', alignItems: 'center', gap: 12,
@@ -531,6 +533,6 @@ const S: Record<string, React.CSSProperties> = {
     width: 38, height: 38, borderRadius: '50%',
     background: 'var(--teal-light)', color: 'var(--teal)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontWeight: 700, fontSize: '1rem',
+    fontWeight: 700, fontSize: '0.875rem',
   },
 };

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useLang } from '../../contexts/LanguageContext';
 import { getOwnerProperties } from '../../services/propertyService';
 import { getOwnerContracts } from '../../services/contractService';
 import { getOwnerPayments } from '../../services/paymentService';
@@ -14,6 +15,7 @@ import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components
  */
 export const OverviewView: React.FC = () => {
   const { userProfile } = useAuth();
+  const { t, language, formatNumber } = useLang();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,48 +50,48 @@ export const OverviewView: React.FC = () => {
       });
     } catch (err) {
       console.error(err);
-      setError('Your portfolio summary could not be loaded.');
+      setError(t('portfolioLoadError'));
     } finally { setLoading(false); }
-  }, [userProfile?.id]);
+  }, [userProfile?.id, t]);
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <LoadingState label="Loading your portfolio…" />;
-  if (error || !stats) return <ErrorState message={error || 'No data.'} onRetry={load} />;
+  if (loading) return <LoadingState label={t('loadingPortfolio')} />;
+  if (error || !stats) return <ErrorState message={error || t('noData')} onRetry={load} />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div>
-        <h2>Hello, {userProfile?.name?.split(' ')[0] || 'there'}</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>Your properties, rent and repairs at a glance.</p>
+        <h2>{t('helloName', { name: userProfile?.name?.split(' ')[0] || t('there') })}</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>{t('portfolioGlance')}</p>
       </div>
 
       {stats.properties === 0 ? (
         <EmptyState
-          title="No properties yet"
-          message="Add your first property to start receiving renters."
-          actionLabel="Add a property"
+          title={t('noPropertiesYet')}
+          message={t('addFirstProperty')}
+          actionLabel={t('addAProperty')}
           onAction={() => navigate('/dashboard?view=inventory')}
         />
       ) : (
         <div className="tv-stat-grid">
-          <StatCard label="Properties" value={String(stats.properties)} hint={`${stats.occupied} occupied`} />
-          <StatCard label="Active contracts" value={String(stats.activeContracts)} />
+          <StatCard label={t('properties')} value={formatNumber(stats.properties)} hint={t('occupiedCount', { count: stats.occupied })} />
+          <StatCard label={t('activeContracts')} value={formatNumber(stats.activeContracts)} />
           <StatCard
-            label="Verified rent collected"
-            value={formatCurrency(stats.verifiedRwf, 'RWF')}
-            hint={stats.verifiedUsd > 0 ? `Plus ${formatCurrency(stats.verifiedUsd, 'USD')}` : 'All time, verified only'}
+            label={t('verifiedRentCollected')}
+            value={formatCurrency(stats.verifiedRwf, 'RWF', language)}
+            hint={stats.verifiedUsd > 0 ? t('plusAmount', { amount: formatCurrency(stats.verifiedUsd, 'USD', language) }) : t('allTimeVerified')}
           />
-          <StatCard label="Payments to verify" value={String(stats.pendingPayments)} hint="Awaiting your approval" />
-          <StatCard label="Open repairs" value={String(stats.openRepairs)} />
+          <StatCard label={t('paymentsToVerify')} value={formatNumber(stats.pendingPayments)} hint={t('awaitingApproval')} />
+          <StatCard label={t('openRepairs')} value={formatNumber(stats.openRepairs)} />
         </div>
       )}
 
       <div className="tv-actions">
-        <button type="button" className="btn btn-primary" onClick={() => navigate('/dashboard?view=inventory')}>Manage properties</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/dashboard?view=finance')}>Verify payments</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/dashboard?view=maintenance')}>Maintenance</button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/messages')}>Messages</button>
+        <button type="button" className="btn btn-primary" onClick={() => navigate('/dashboard?view=inventory')}>{t('manageProperties')}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/dashboard?view=finance')}>{t('verifyPayments')}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/dashboard?view=maintenance')}>{t('maintenance')}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/messages')}>{t('messages')}</button>
       </div>
     </div>
   );

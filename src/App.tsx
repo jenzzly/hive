@@ -1,10 +1,12 @@
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { LanguageProvider } from './contexts/LanguageContext';
+import { LanguageProvider, useLang, isLanguage } from './contexts/LanguageContext';
 import { SettingsProvider } from './contexts/SettingsContext';
 import Navbar from './components/Navbar';
 import { RoleAppShell, isAppRoute } from './components/JourneyNav';
 import Footer from './components/Footer';
+import { LogoMark } from './components/Logo';
 import Home from './pages/Home';
 import PropertyDetail from './pages/PropertyDetail';
 import Login from './pages/Login';
@@ -44,15 +46,33 @@ function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?
 }
 
 function NotFound() {
+  const { t } = useLang();
   return (
     <div className="container page">
       <div className="empty-state">
-        <h1>Page not found</h1>
-        <p>That link does not exist or has moved.</p>
-        <p style={{ marginTop: 16 }}><a className="btn btn-primary" href="/">Browse homes</a></p>
+        <LogoMark size={44} className="tv-notfound__logo" />
+        <h1>{t('pageNotFound')}</h1>
+        <p>{t('pageNotFoundSub')}</p>
+        <p style={{ marginTop: 16 }}><a className="btn btn-primary" href="/">{t('browseHomes')}</a></p>
       </div>
     </div>
   );
+}
+
+/** Profile language wins on login (once per user); the selector and
+ *  Settings write it back, localStorage covers signed-out use. */
+function LanguageProfileSync() {
+  const { userProfile } = useAuth();
+  const { language, setLanguage } = useLang();
+  const syncedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!userProfile || syncedFor.current === userProfile.id) return;
+    syncedFor.current = userProfile.id;
+    if (isLanguage(userProfile.language) && userProfile.language !== language) {
+      setLanguage(userProfile.language);
+    }
+  }, [userProfile, language, setLanguage]);
+  return null;
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
@@ -69,6 +89,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 
 function AppRoutes() {
   const location = useLocation();
+  const { t } = useLang();
   // One navigation system per context: marketplace chrome (Navbar +
   // Footer) on public pages only; AppShell alone inside the app.
   const inApp = isAppRoute(location.pathname);
@@ -94,7 +115,7 @@ function AppRoutes() {
 
 
           {/* Any logged-in user */}
-          <Route path="/settings" element={<ProtectedRoute><RoleAppShell active="settings" title="Settings"><SettingsPage /></RoleAppShell></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute><RoleAppShell active="settings" title={t('settings')}><SettingsPage /></RoleAppShell></ProtectedRoute>} />
 
           {/* Owner + above */}
           <Route path="/dashboard" element={
@@ -104,17 +125,17 @@ function AppRoutes() {
           } />
           <Route path="/analytics" element={
             <ProtectedRoute roles={['owner', 'systemAdmin']}>
-              <RoleAppShell active="analytics" title="Analytics"><OwnerAnalyticsPage /></RoleAppShell>
+              <RoleAppShell active="analytics" title={t('analytics')}><OwnerAnalyticsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
           <Route path="/maintenance" element={
             <ProtectedRoute roles={['renter', 'owner', 'systemAdmin']}>
-              <RoleAppShell active="maintenance" title="Maintenance"><MaintenancePage /></RoleAppShell>
+              <RoleAppShell active="maintenance" title={t('maintenance')}><MaintenancePage /></RoleAppShell>
             </ProtectedRoute>
           } />
           <Route path="/messages" element={
             <ProtectedRoute roles={['renter', 'owner', 'systemAdmin']}>
-              <RoleAppShell active="messages" title="Messages"><MessagesPage /></RoleAppShell>
+              <RoleAppShell active="messages" title={t('messages')}><MessagesPage /></RoleAppShell>
             </ProtectedRoute>
           } />
 
@@ -137,7 +158,7 @@ function AppRoutes() {
           } />
           <Route path="/reports" element={
             <ProtectedRoute roles={['systemAdmin']}>
-              <RoleAppShell active="reports" title="Reports"><SuperAdminReportsPage /></RoleAppShell>
+              <RoleAppShell active="reports" title={t('reports')}><SuperAdminReportsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
 
@@ -155,7 +176,7 @@ function AppRoutes() {
 
           <Route path="/renter-analytics" element={
             <ProtectedRoute roles={['renter']}>
-              <RoleAppShell active="overview" title="My home"><TenantAnalyticsPage /></RoleAppShell>
+              <RoleAppShell active="overview" title={t('myHome')}><TenantAnalyticsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
           <Route path="/tenant-analytics" element={<Navigate to="/renter-analytics" replace />} />
@@ -174,6 +195,7 @@ export default function App() {
       <LanguageProvider>
         <AuthProvider>
           <SettingsProvider>
+            <LanguageProfileSync />
             <AppRoutes />
           </SettingsProvider>
         </AuthProvider>

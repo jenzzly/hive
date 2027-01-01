@@ -6,6 +6,7 @@ import type { RentPayment } from '../../types';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
+import { useLang } from '../../contexts/LanguageContext';
 
 /**
  * Replaces the blank "Disputes" nav item. There is no disputes collection;
@@ -13,6 +14,7 @@ import { useToast } from '../../hooks/useToast';
  * (and rejected ones). Bounded to the 100 most recent.
  */
 export const PaymentReviewsView: React.FC = () => {
+  const { t } = useLang();
   const { show, ToastContainer } = useToast();
   const [payments, setPayments] = useState<RentPayment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,16 +54,16 @@ export const PaymentReviewsView: React.FC = () => {
     } finally { setBusyId(null); }
   };
 
-  if (loading) return <LoadingState label="Loading payment reviews…" />;
+  if (loading) return <LoadingState label={t('loadingPaymentReviews')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (payments.length === 0) {
-    return <EmptyState title="Nothing to review" message="No rent payments are waiting for verification." />;
+    return <EmptyState title={t('nothingToReview')} message="No rent payments are waiting for verification." />;
   }
 
   return (
     <div className="tv-card">
       <ToastContainer />
-      <h2>Payments awaiting verification</h2>
+      <h2>{t('paymentsAwaitingVerification')}</h2>
       <p style={{ color: 'var(--text-secondary)', margin: '8px 0 16px' }}>
         Verify only after checking the proof of payment. Rejected payments stay listed for the record.
       </p>
@@ -70,7 +72,7 @@ export const PaymentReviewsView: React.FC = () => {
           <div key={p.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--tv-border)', paddingTop: 12 }}>
             <div>
               <strong>{formatCurrency(p.amount, p.currency || 'RWF')}</strong> · {p.month} · {p.status}
-              <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>
                 Property {p.propertyId} · Renter {p.tenantId}
                 {p.notes ? ` · ${p.notes}` : ''}
               </div>

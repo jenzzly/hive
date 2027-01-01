@@ -73,29 +73,29 @@ export default function AccountReset() {
     <div className="container page" style={{ maxWidth: 420, paddingTop: 100 }}>
       <ToastContainer />
       <div className="card" style={{ padding: 32 }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', marginBottom: 8, color: 'var(--terra-900)' }}>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.125rem', marginBottom: 8, color: 'var(--terra-900)' }}>
           Reset Password
         </h1>
         
         {error ? (
           <div style={{ textAlign: 'center' }}>
-            <div style={{ background: '#fef2f2', color: '#b91c1c', padding: '12px 16px', borderRadius: 8, fontSize: '0.88rem', marginBottom: 20 }}>
+            <div style={{ background: '#fef2f2', color: '#b91c1c', padding: '12px 16px', borderRadius: 8, fontSize: '0.8125rem', marginBottom: 20 }}>
               {error}
             </div>
-            <Link to="/forgot-password" style={{ color: 'var(--terra-600)', fontSize: '0.9rem', fontWeight: 500 }}>
+            <Link to="/forgot-password" style={{ color: 'var(--terra-600)', fontSize: '0.875rem', fontWeight: 500 }}>
               Request a new link
             </Link>
           </div>
         ) : success ? (
           <div style={{ textAlign: 'center' }}>
-            <div style={{ background: 'var(--terra-100)', color: 'var(--terra-700)', padding: '12px 16px', borderRadius: 8, fontSize: '0.88rem', marginBottom: 20 }}>
+            <div style={{ background: 'var(--terra-100)', color: 'var(--terra-700)', padding: '12px 16px', borderRadius: 8, fontSize: '0.8125rem', marginBottom: 20 }}>
               Your password has been successfully reset! Redirecting to login...
             </div>
             <Link to="/login" className="btn btn-primary w-full">Go to Login</Link>
           </div>
         ) : (
           <>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: 24 }}>
+            <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: 24 }}>
               Resetting password for <strong>{email}</strong>
             </p>
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>

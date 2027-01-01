@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <polygon points="16,2 27,8 27,24 16,30 5,24 5,8" stroke="#1D9E75" stroke-width="2" fill="none" stroke-linejoin="round"/>
-  <polygon points="16,7 22,10.5 22,17.5 16,21 10,17.5 10,10.5" stroke="#1D9E75" stroke-width="1.5" fill="none" stroke-linejoin="round" opacity="0.5"/>
-  <polygon points="16,12 19,13.75 19,17.25 16,19 13,17.25 13,13.75" fill="#1D9E75"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>TerraViser</title>
+  <defs>
+    <linearGradient id="tv-pin" x1="8" y1="2" x2="40" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6d28d9"/>
+      <stop offset="1" stop-color="#a21caf"/>
+    </linearGradient>
+  </defs>
+  <!-- Pin + Plot, filled variant: an outline pin disappears at 16px,
+       so the favicon is a solid gradient pin with the roof + divided
+       plot knocked out in white. Same geometry as Logo.tsx. -->
+  <path d="M24 46S7.5 32.8 7.5 18.7C7.5 9.6 14.9 2.2 24 2.2s16.5 7.4 16.5 16.5C40.5 32.8 24 46 24 46Z" fill="url(#tv-pin)"/>
+  <path d="M15.8 19.6 24 11.6l8.2 8" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15.9 23h16.2l1.8 7.8H17.7L15.9 23Z" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M21.4 23l1.35 7.8M26.6 23l1.35 7.8" fill="none" stroke="#ffffff" stroke-width="2.3"/>
 </svg>

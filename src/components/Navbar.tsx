@@ -6,7 +6,8 @@ import { useLang } from '../contexts/LanguageContext';
 import { logoutUser } from '../services/authService';
 import { subscribeToConversations } from '../services/messageService';
 import type { Conversation } from '../types';
-import { BrandLogo, ClipboardIcon, HomeIcon, SignOutIcon, UserIcon, WalletIcon } from './Icons';
+import { ClipboardIcon, HomeIcon, SignOutIcon, UserIcon, WalletIcon } from './Icons';
+import { Logo } from './Logo';
 import LanguageSelect from './LanguageSelect';
 import { PUBLIC_NAV, ROLE_HOME, isAppRoute, normalizeJourneyRole } from './JourneyNav';
 
@@ -84,10 +85,9 @@ export default function Navbar() {
 
   return (
     <header className="tv-public-nav">
-      <nav className="tv-public-nav__inner" aria-label="Primary">
-        <Link to="/" className="tv-public-nav__brand" aria-label="TerraViser home">
-          <BrandLogo size={28} />
-          <span>TerraViser</span>
+      <nav className="tv-public-nav__inner" aria-label={t('primaryNav')}>
+        <Link to="/" className="tv-public-nav__brand" aria-label={t('terraviserHome')}>
+          <Logo size={28} />
         </Link>
 
         <div className="tv-public-nav__links">
@@ -96,7 +96,7 @@ export default function Navbar() {
               className={`tv-public-nav__link${isActive(l.to) ? ' is-active' : ''}`}
               aria-current={isActive(l.to) ? 'page' : undefined}>
               <span aria-hidden="true">{navIcons[l.id]}</span>
-              {l.label}
+              {t(l.labelKey)}
             </Link>
           ))}
         </div>
@@ -106,13 +106,13 @@ export default function Navbar() {
           {userProfile && role ? (
             <>
               <Link to={ROLE_HOME[role]} className="tv-public-nav__cta">
-                Open app
-                {unread > 0 && <span className="tv-shell__badge" aria-label={`${unread} unread`}>{unread}</span>}
+                {t('openApp')}
+                {unread > 0 && <span className="tv-shell__badge" aria-label={t('unreadCount', { count: unread })}>{unread}</span>}
               </Link>
               <div className="tv-shell__profile" ref={profileRef}>
                 <button type="button" className="tv-shell__profile-btn"
                   aria-haspopup="menu" aria-expanded={profileOpen}
-                  aria-label={`Account menu for ${userProfile.name}`}
+                  aria-label={t('accountMenuFor', { name: userProfile.name })}
                   onClick={() => setProfileOpen(o => !o)}>
                   {userProfile.photoURL ? (
                     <img src={userProfile.photoURL} alt="" width={32} height={32} className="tv-public-nav__photo" />
@@ -127,7 +127,7 @@ export default function Navbar() {
                   <div className="tv-shell__menu" role="menu">
                     <button type="button" role="menuitem" className="tv-shell__menu-item"
                       onClick={() => { setProfileOpen(false); navigate('/settings'); }}>
-                      <UserIcon size={16} /> Profile
+                      <UserIcon size={16} /> {t('profile')}
                     </button>
                     <button type="button" role="menuitem" className="tv-shell__menu-item tv-shell__menu-item--danger"
                       onClick={handleLogout}>
@@ -144,7 +144,7 @@ export default function Navbar() {
             </>
           )}
           <button type="button" className="tv-public-nav__burger"
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-label={menuOpen ? t('closeMenu') : t('openMenu')}
             aria-expanded={menuOpen} aria-controls="public-nav-drawer"
             onClick={() => setMenuOpen(o => !o)}>
             <span aria-hidden="true">{menuOpen ? '✕' : '☰'}</span>
@@ -160,15 +160,15 @@ export default function Navbar() {
               className={`tv-public-nav__drawer-link${isActive(l.to) ? ' is-active' : ''}`}
               aria-current={isActive(l.to) ? 'page' : undefined}>
               <span aria-hidden="true">{navIcons[l.id]}</span>
-              {l.label}
+              {t(l.labelKey)}
             </Link>
           ))}
           {userProfile && role ? (
             <>
               <Link to={ROLE_HOME[role]} className="tv-public-nav__drawer-link">
-                Open app{unread > 0 ? ` (${unread} unread)` : ''}
+                {t('openApp')}{unread > 0 ? ` (${t('unreadCount', { count: unread })})` : ''}
               </Link>
-              <Link to="/settings" className="tv-public-nav__drawer-link">Profile</Link>
+              <Link to="/settings" className="tv-public-nav__drawer-link">{t('profile')}</Link>
               <button type="button" className="tv-public-nav__drawer-link tv-public-nav__drawer-link--danger"
                 onClick={handleLogout}>
                 {t('signOut')}

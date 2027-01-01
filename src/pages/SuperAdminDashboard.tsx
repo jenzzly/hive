@@ -33,13 +33,13 @@ const ROLE_COLORS: Record<string, string> = {
 function PayBadge({ status }: { status: string }) {
   const map: Record<string, [string, string]> = { pending: ['#f59e0b', 'Pending'], verified: ['var(--teal)', 'Verified'], rejected: ['#ef4444', 'Rejected'] };
   const [color, label] = map[status] ?? ['#94a3b8', status];
-  return <span style={{ fontSize: '0.7rem', fontWeight: 600, color, background: color + '18', padding: '2px 8px', borderRadius: 12 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '2px 8px', borderRadius: 12 }}>{label}</span>;
 }
 
 function ReimbBadge({ status }: { status: string }) {
   const map: Record<string, [string, string]> = { pending: ['#f59e0b', 'Pending'], approved: ['#3b82f6', 'Approved'], paid: ['var(--teal)', 'Paid'], rejected: ['#ef4444', 'Rejected'] };
   const [color, label] = map[status] ?? ['#94a3b8', status];
-  return <span style={{ fontSize: '0.7rem', fontWeight: 600, color, background: color + '18', padding: '2px 8px', borderRadius: 12 }}>{label}</span>;
+  return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, background: color + '18', padding: '2px 8px', borderRadius: 12 }}>{label}</span>;
 }
 
 export default function SuperAdminDashboard() {
@@ -297,7 +297,7 @@ export default function SuperAdminDashboard() {
     return (
       <div style={{ display: 'flex', gap: 6, marginTop: 20, justifyContent: 'center', alignItems: 'center' }}>
         <button className="btn btn-ghost btn-sm" disabled={current === 1} onClick={() => onChange(current - 1)}>Prev</button>
-        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Page {current} of {pages}</span>
+        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Page {current} of {pages}</span>
         <button className="btn btn-ghost btn-sm" disabled={current === pages} onClick={() => onChange(current + 1)}>Next</button>
       </div>
     );
@@ -319,11 +319,11 @@ export default function SuperAdminDashboard() {
 
       {loadErrors.length > 0 && (
         <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: 16, marginBottom: 24 }}>
-          <h4 style={{ color: '#991b1b', marginBottom: 8, fontSize: '0.9rem' }}>⚠️ Data Loading Issues</h4>
-          <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.85rem', color: '#b91c1c' }}>
+          <h4 style={{ color: '#991b1b', marginBottom: 8, fontSize: '0.875rem' }}>⚠️ Data Loading Issues</h4>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.8125rem', color: '#b91c1c' }}>
             {loadErrors.map((err, i) => <li key={i}>{err}</li>)}
           </ul>
-          <p style={{ marginTop: 12, fontSize: '0.8rem', color: '#7f1d1d' }}>
+          <p style={{ marginTop: 12, fontSize: '0.8125rem', color: '#7f1d1d' }}>
             Ensure your user role is set to <strong>systemAdmin</strong> in Firestore and all required collections exist.
           </p>
         </div>
@@ -376,7 +376,7 @@ export default function SuperAdminDashboard() {
                 <label className="form-label" style={{ marginBottom: 8 }}>Owner Package / Services</label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   {['Legal', 'Maintenance', 'Tax Services', 'Marketing'].map(srv => (
-                    <label key={srv} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', cursor: 'pointer' }}>
+                    <label key={srv} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8125rem', cursor: 'pointer' }}>
                       <input 
                         type="checkbox" 
                         checked={(editingUser.services || []).includes(srv)} 
@@ -487,11 +487,11 @@ export default function SuperAdminDashboard() {
         <div style={{ display: 'flex', gap: 4, background: 'var(--surface2)', borderRadius: 12, padding: 4, overflowX: 'auto' }}>
           {TABS.map(tabItem => (
             <button key={tabItem.key} onClick={() => { setTab(tabItem.key); setSearch(''); }}
-              style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 9, border: 'none', background: tab === tabItem.key ? '#fff' : 'transparent', cursor: 'pointer', fontSize: '0.85rem', color: tab === tabItem.key ? 'var(--teal)' : 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontWeight: tab === tabItem.key ? 600 : 400, boxShadow: tab === tabItem.key ? 'var(--shadow)' : 'none', whiteSpace: 'nowrap' }}>
+              style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 9, border: 'none', background: tab === tabItem.key ? '#fff' : 'transparent', cursor: 'pointer', fontSize: '0.8125rem', color: tab === tabItem.key ? 'var(--teal)' : 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontWeight: tab === tabItem.key ? 600 : 400, boxShadow: tab === tabItem.key ? 'var(--shadow)' : 'none', whiteSpace: 'nowrap' }}>
               {tabItem.icon}
               {tabItem.label}
               {(tabItem.badge ?? 0) > 0 && (
-                <span style={{ position: 'absolute', top: 3, right: 4, background: '#ef4444', color: '#fff', fontSize: '0.58rem', fontWeight: 700, padding: '1px 4px', borderRadius: 8 }}>{tabItem.badge}</span>
+                <span style={{ position: 'absolute', top: 3, right: 4, background: '#ef4444', color: '#fff', fontSize: '0.75rem', fontWeight: 700, padding: '1px 4px', borderRadius: 8 }}>{tabItem.badge}</span>
               )}
             </button>
           ))}
@@ -527,13 +527,13 @@ export default function SuperAdminDashboard() {
                               <div style={{ fontWeight: 500 }}>{user.name}</div>
                               {user.services && user.services.length > 0 && (
                                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
-                                  {user.services.map((s: string) => <span key={s} style={{ fontSize: '0.6rem', padding: '1px 5px', borderRadius: 4, background: 'var(--surface2)', color: 'var(--text-muted)' }}>{s}</span>)}
+                                  {user.services.map((s: string) => <span key={s} style={{ fontSize: '0.75rem', padding: '1px 5px', borderRadius: 4, background: 'var(--surface2)', color: 'var(--text-muted)' }}>{s}</span>)}
                                 </div>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td style={MS.td}><span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{user.email}</span></td>
+                        <td style={MS.td}><span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>{user.email}</span></td>
                         <td style={MS.td}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <select value={user.role} onChange={e => handleRoleChange(user.id, e.target.value as UserRole)} style={MS.roleSelect}>
@@ -543,7 +543,7 @@ export default function SuperAdminDashboard() {
                           </div>
                         </td>
                         <td style={MS.td}>
-                          <span className="badge badge-outline" style={{ fontSize: '0.78rem' }}>{user.currency || 'USD'}</span>
+                          <span className="badge badge-outline" style={{ fontSize: '0.75rem' }}>{user.currency || 'USD'}</span>
                         </td>
                         <td style={MS.td}>
                           {user.role === 'owner' ? (
@@ -596,7 +596,7 @@ export default function SuperAdminDashboard() {
                             </span>
                           </div>
                         </td>
-                        <td style={MS.td}><span style={{ fontSize: '0.82rem', fontFamily: 'monospace' }}>{p.ownerId.slice(0, 8)}…</span></td>
+                        <td style={MS.td}><span style={{ fontSize: '0.8125rem', fontFamily: 'monospace' }}>{p.ownerId.slice(0, 8)}…</span></td>
                         <td style={MS.td}>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <button className="btn btn-ghost btn-sm" style={{ padding: '4px 8px' }} onClick={() => window.open(`/property/${p.id}`, '_blank')} title="View Public Page">👁️</button>
@@ -631,7 +631,7 @@ export default function SuperAdminDashboard() {
                   <tbody>
                     {paginated.map(pay => (
                       <tr key={pay.id} style={MS.tr}>
-                        <td style={MS.td}><span style={{ fontSize: '0.85rem' }}>{properties.find(p => p.id === pay.propertyId)?.title ?? pay.propertyId.slice(0, 8)}</span></td>
+                        <td style={MS.td}><span style={{ fontSize: '0.8125rem' }}>{properties.find(p => p.id === pay.propertyId)?.title ?? pay.propertyId.slice(0, 8)}</span></td>
                         <td style={MS.td}><span style={{ fontWeight: 500 }}>{pay.month}</span></td>
                         <td style={MS.td}><span style={{ fontWeight: 600, color: 'var(--teal)' }}>{formatCurrency(pay.amount, pay.currency || 'RWF')}</span></td>
                         <td style={MS.td}><PayBadge status={pay.status} /></td>
@@ -661,7 +661,7 @@ export default function SuperAdminDashboard() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
                       <div style={{ fontWeight: 600 }}>{r.title}</div>
-                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{r.description}</div>
+                      <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>{r.description}</div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
                       <div style={{ fontWeight: 700, color: '#3b82f6' }}>{formatCurrency(r.amount, r.currency || 'USD')}</div>
@@ -690,8 +690,8 @@ export default function SuperAdminDashboard() {
                   <tbody>
                     {paginated.map(c => (
                       <tr key={c.id} style={MS.tr}>
-                        <td style={MS.td}><span style={{ fontSize: '0.85rem' }}>{properties.find(p => p.id === c.propertyId)?.title ?? c.propertyId.slice(0, 8)}</span></td>
-                        <td style={MS.td}><span style={{ fontSize: '0.85rem' }}>{users.find(u => u.id === c.tenantId)?.name ?? c.tenantId.slice(0, 8)}</span></td>
+                        <td style={MS.td}><span style={{ fontSize: '0.8125rem' }}>{properties.find(p => p.id === c.propertyId)?.title ?? c.propertyId.slice(0, 8)}</span></td>
+                        <td style={MS.td}><span style={{ fontSize: '0.8125rem' }}>{users.find(u => u.id === c.tenantId)?.name ?? c.tenantId.slice(0, 8)}</span></td>
                         <td style={MS.td}><span style={{ fontWeight: 600 }}>{formatCurrency(c.rentAmount, c.currency)}</span></td>
                         <td style={MS.td}><span className={`badge ${c.status === 'active' ? 'badge-blue' : 'badge-gray'}`}>{c.status}</span></td>
                         <td style={MS.td}>
@@ -712,14 +712,14 @@ export default function SuperAdminDashboard() {
       })() : (
         /* Settings Tab */
         <div className="card" style={{ padding: 32, maxWidth: 640 }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', marginBottom: 24, color: 'var(--terra-900)' }}>Platform Global Settings</h2>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.0625rem', marginBottom: 24, color: 'var(--terra-900)' }}>Platform Global Settings</h2>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
             {/* Currency & Language */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
               <div className="form-group">
                 <label className="form-label" style={{ fontWeight: 600 }}>Default Platform Currency</label>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 12 }}>Controls default currency for new records.</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 12 }}>Controls default currency for new records.</p>
                 <div style={{ display: 'flex', gap: 12 }}>
                   {['USD', 'RWF'].map(cur => (
                     <button 
@@ -735,7 +735,7 @@ export default function SuperAdminDashboard() {
 
               <div className="form-group">
                 <label className="form-label" style={{ fontWeight: 600 }}>Platform Language</label>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 12 }}>Global default for the interface.</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 12 }}>Global default for the interface.</p>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {[
                     { code: 'en', label: 'English' },
@@ -759,8 +759,8 @@ export default function SuperAdminDashboard() {
 
             {/* Service Fees */}
             <div>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '1rem' }}>Global Platform Fees</label>
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 20 }}>
+              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.875rem' }}>Global Platform Fees</label>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: 20 }}>
                 These fees are applied to all rentals unless an owner has a custom fee set.
               </p>
               
@@ -807,10 +807,10 @@ export default function SuperAdminDashboard() {
             <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: 0 }} />
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 Last Sync: {platformConfig?.updatedAt ? new Date(platformConfig.updatedAt).toLocaleString() : 'Never'}
               </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 By: <strong>{platformConfig?.updatedBy || 'System'}</strong>
               </div>
             </div>
@@ -824,11 +824,11 @@ export default function SuperAdminDashboard() {
 const MS: Record<string, React.CSSProperties> = {
   tableWrap: { background: '#fff', borderRadius: 14, border: '1px solid var(--border)', overflow: 'hidden' },
   table: { width: '100%', borderCollapse: 'collapse' },
-  th: { padding: '12px 16px', textAlign: 'left', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' },
+  th: { padding: '12px 16px', textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)' },
   tr: { borderBottom: '1px solid var(--border)' },
   td: { padding: '12px 16px', verticalAlign: 'middle' },
-  avatar: { width: 30, height: 30, borderRadius: '50%', background: 'var(--teal-light)', color: 'var(--teal)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.78rem', flexShrink: 0 },
-  roleSelect: { padding: '4px 8px', borderRadius: 6, border: '1px solid var(--border)', fontSize: '0.82rem', background: '#fff', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', cursor: 'pointer' },
+  avatar: { width: 30, height: 30, borderRadius: '50%', background: 'var(--teal-light)', color: 'var(--teal)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.75rem', flexShrink: 0 },
+  roleSelect: { padding: '4px 8px', borderRadius: 6, border: '1px solid var(--border)', fontSize: '0.8125rem', background: '#fff', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', cursor: 'pointer' },
   modalOverlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 },
   modalCard: { padding: 28, width: '100%', maxWidth: 400, boxShadow: '0 20px 60px rgba(0,0,0,0.3)' },
 };

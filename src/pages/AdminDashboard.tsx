@@ -60,7 +60,7 @@ export default function AdminDashboard() {
     return (
       <div style={{ display: 'flex', gap: 6, marginTop: 40, justifyContent: 'center', alignItems: 'center' }}>
         <button className="btn btn-ghost btn-sm" disabled={current === 1} onClick={() => onChange(current - 1)}>Prev</button>
-        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Page {current} of {pages}</span>
+        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Page {current} of {pages}</span>
         <button className="btn btn-ghost btn-sm" disabled={current === pages} onClick={() => onChange(current + 1)}>Next</button>
       </div>
     );
@@ -94,7 +94,7 @@ export default function AdminDashboard() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', color: 'var(--text-primary)' }}>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'var(--text-primary)' }}>
           All Properties
         </h2>
         <input
@@ -102,7 +102,7 @@ export default function AdminDashboard() {
           placeholder="Search by title or location..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          style={{ width: 280, fontSize: '0.88rem' }}
+          style={{ width: 280, fontSize: '0.8125rem' }}
         />
       </div>
 

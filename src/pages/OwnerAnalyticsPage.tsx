@@ -185,8 +185,8 @@ export default function OwnerAnalyticsPage() {
             {Object.entries(byCategory).map(([cat, info]) => (
               <div key={cat}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: '0.88rem', fontWeight: 500, color: 'var(--text-primary)' }}>{cat}</span>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)' }}>{cat}</span>
+                  <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                     {info.count} propert{info.count !== 1 ? 'ies' : 'y'} · {formatCurrency(info.income, defaultCurrency)}/mo
                   </span>
                 </div>
@@ -194,7 +194,7 @@ export default function OwnerAnalyticsPage() {
               </div>
             ))}
             {Object.keys(byCategory).length === 0 && (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No properties yet.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>No properties yet.</p>
             )}
           </div>
         </div>
@@ -211,7 +211,7 @@ export default function OwnerAnalyticsPage() {
               return (
                 <div key={p.id} style={S.propRow}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 500, fontSize: '0.88rem', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</div>
+                    <div style={{ fontWeight: 500, fontSize: '0.8125rem', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>
                       {units.filter(u => u.propertyId === p.id).length || 1} unit(s) · {p.subcategory || p.type} · {p.location}
                     </div>
@@ -219,8 +219,8 @@ export default function OwnerAnalyticsPage() {
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     {gross > 0 ? (
                       <>
-                        <div style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--teal)' }}>{formatCurrency(net, defaultCurrency)}</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>net/mo</div>
+                        <div style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--teal)' }}>{formatCurrency(net, defaultCurrency)}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>net/mo</div>
                       </>
                     ) : (
                       <span className="badge badge-gray">No contract</span>
@@ -233,7 +233,7 @@ export default function OwnerAnalyticsPage() {
               );
             })}
             {properties.length === 0 && (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No properties yet.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>No properties yet.</p>
             )}
           </div>
         </div>
@@ -259,8 +259,8 @@ function KpiCard({ label, value, sub, color }: { label: string; value: string; s
   return (
     <div className="stat-card">
       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>{label}</div>
-      <div style={{ fontSize: 'clamp(1.4rem, 2.5vw, 1.8rem)', fontWeight: 700, color, lineHeight: 1.2 }}>{value}</div>
-      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 4 }}>{sub}</div>
+      <div style={{ fontSize: 'clamp(1.0625rem, 2.5vw, 1.25rem)', fontWeight: 700, color, lineHeight: 1.2 }}>{value}</div>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>{sub}</div>
     </div>
   );
 }
@@ -269,7 +269,7 @@ function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <div style={{ width: 10, height: 10, borderRadius: 2, background: color, flexShrink: 0 }} />
-      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{label}</span>
+      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{label}</span>
     </div>
   );
 }
@@ -278,28 +278,28 @@ function SummaryItem({ label, value, neg, highlight }: { label: string; value: s
   return (
     <div style={{ padding: '16px', background: 'var(--surface2)', borderRadius: 10 }}>
       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: '1.3rem', fontWeight: 700, color: highlight ? '#1d4ed8' : neg ? '#f59e0b' : 'var(--text-primary)' }}>{value}</div>
+      <div style={{ fontSize: '1rem', fontWeight: 700, color: highlight ? '#1d4ed8' : neg ? '#f59e0b' : 'var(--text-primary)' }}>{value}</div>
     </div>
   );
 }
 
 const S: Record<string, React.CSSProperties> = {
   cardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap', gap: 12 },
-  cardTitle: { fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'var(--text-primary)' },
-  cardSub: { fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 4 },
+  cardTitle: { fontFamily: 'var(--font-display)', fontSize: '0.9375rem', color: 'var(--text-primary)' },
+  cardSub: { fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 4 },
   chartArea: {
     display: 'flex', alignItems: 'flex-end', gap: 6,
     height: 180, overflowX: 'auto', paddingBottom: 4,
   },
   barGroup: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flex: '1 0 48px', minWidth: 0 },
-  barLabels: { fontSize: '0.65rem', color: 'var(--text-muted)', height: 16, display: 'flex', alignItems: 'center' },
-  barValue: { fontSize: '0.62rem', color: 'var(--text-muted)' },
+  barLabels: { fontSize: '0.75rem', color: 'var(--text-muted)', height: 16, display: 'flex', alignItems: 'center' },
+  barValue: { fontSize: '0.75rem', color: 'var(--text-muted)' },
   bars: { display: 'flex', gap: 2, alignItems: 'flex-end', height: 140, width: '100%' },
   barFill: { flex: 1, borderRadius: '3px 3px 0 0', transition: 'height 0.6s ease', minHeight: 2 },
-  barLabel: { fontSize: '0.62rem', color: 'var(--text-muted)', textAlign: 'center', whiteSpace: 'nowrap' },
+  barLabel: { fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center', whiteSpace: 'nowrap' },
   tableWrap: { overflowX: 'auto', marginTop: 20, border: '1px solid var(--border)', borderRadius: 10 },
   table: { width: '100%', borderCollapse: 'collapse' },
-  th: { padding: '10px 14px', textAlign: 'left', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' },
-  td: { padding: '12px 14px', fontSize: '0.88rem', color: 'var(--text-secondary)' },
+  th: { padding: '10px 14px', textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' },
+  td: { padding: '12px 14px', fontSize: '0.8125rem', color: 'var(--text-secondary)' },
   propRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--border)' },
 };

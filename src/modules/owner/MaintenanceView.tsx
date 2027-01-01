@@ -5,6 +5,7 @@ import { getOwnerProperties } from '../../services/propertyService';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
+import { useLang } from '../../contexts/LanguageContext';
 
 /**
  * Owner maintenance. Fixes two live bugs: requests were loaded with
@@ -12,6 +13,7 @@ import { useToast } from '../../hooks/useToast';
  * (3 urgent / 8 in progress / 12 resolved) for every owner.
  */
 export const MaintenanceView: React.FC = () => {
+  const { t } = useLang();
   const { userProfile } = useAuth();
   const { show, ToastContainer } = useToast();
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
@@ -48,7 +50,7 @@ export const MaintenanceView: React.FC = () => {
     } finally { setBusyId(null); }
   };
 
-  if (loading) return <LoadingState label="Loading maintenance…" />;
+  if (loading) return <LoadingState label={t('loadingMaintenance')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
   const urgent = requests.filter(r => r.priority === 'urgent' && r.status !== 'resolved' && r.status !== 'closed').length;
@@ -59,17 +61,17 @@ export const MaintenanceView: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <ToastContainer />
       <div className="tv-stat-grid">
-        <StatCard label="Urgent repairs" value={String(urgent)} />
-        <StatCard label="In progress" value={String(inProgress)} />
-        <StatCard label="Resolved" value={String(resolved)} hint="All time" />
+        <StatCard label={t('urgentRepairs')} value={String(urgent)} />
+        <StatCard label={t('inProgress')} value={String(inProgress)} />
+        <StatCard label={t('resolved')} value={String(resolved)} hint="All time" />
       </div>
       {requests.length === 0 ? (
-        <EmptyState title="No maintenance requests" message="Requests from your renters will appear here." />
+        <EmptyState title={t('noMaintenanceRequests')} message="Requests from your renters will appear here." />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
           {requests.map(req => (
             <article key={req.id} className="tv-card">
-              <p style={{ textTransform: 'uppercase', fontSize: '0.72rem', fontWeight: 800 }}>{req.priority} · {req.status.replace('_', ' ')}</p>
+              <p style={{ textTransform: 'uppercase', fontSize: '0.75rem', fontWeight: 800 }}>{req.priority} · {req.status.replace('_', ' ')}</p>
               <h3 style={{ margin: '8px 0' }}>{req.title}</h3>
               <p style={{ color: 'var(--text-secondary)' }}>{req.description}</p>
               {req.timeline && <p style={{ marginTop: 8 }}>{req.timeline}</p>}
@@ -82,8 +84,8 @@ export const MaintenanceView: React.FC = () => {
                   onChange={e => setStatus(req.id, e.target.value as MaintenanceStatus)}
                 >
                   <option value="open">Open</option>
-                  <option value="in_progress">In progress</option>
-                  <option value="resolved">Resolved</option>
+                  <option value="in_progress">{t('inProgress')}</option>
+                  <option value="resolved">{t('resolved')}</option>
                   <option value="closed">Closed</option>
                 </select>
               </label>

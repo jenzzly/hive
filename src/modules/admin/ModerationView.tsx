@@ -3,6 +3,7 @@ import { collection, query, where, limit, getDocs, updateDoc, doc } from 'fireba
 import { db } from '../../services/firebase';
 import { LoadingState, ErrorState, EmptyState } from '../../components/StateViews';
 import { useToast } from '../../hooks/useToast';
+import { useLang } from '../../contexts/LanguageContext';
 
 interface PendingProperty {
   id: string; title: string; location: string; ownerId: string;
@@ -17,6 +18,7 @@ interface PendingProperty {
  * listing (reversible from the property grid). Bounded to 100.
  */
 export const ModerationView: React.FC = () => {
+  const { t } = useLang();
   const { show, ToastContainer } = useToast();
   const [items, setItems] = useState<PendingProperty[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,16 +53,16 @@ export const ModerationView: React.FC = () => {
     } finally { setBusyId(null); }
   };
 
-  if (loading) return <LoadingState label="Loading moderation queue…" />;
+  if (loading) return <LoadingState label={t('loadingModeration')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (items.length === 0) {
-    return <EmptyState title="Queue clear" message="No available listings are waiting for verification." />;
+    return <EmptyState title={t('queueClear')} message="No available listings are waiting for verification." />;
   }
 
   return (
     <div className="tv-card" style={{ overflowX: 'auto' }}>
       <ToastContainer />
-      <h2>Listings awaiting verification</h2>
+      <h2>{t('listingsAwaitingVerification')}</h2>
       <p style={{ color: 'var(--text-secondary)', margin: '8px 0 16px' }}>
         Available listings that have not been verified yet.
       </p>

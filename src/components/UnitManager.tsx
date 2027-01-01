@@ -250,7 +250,7 @@ export default function UnitManager({ property, onClose }: Props) {
                                 <div style={{ color: 'var(--teal)', fontWeight: 700 }}>
                                   {formatCurrency(unit.price, unit.currency)}
                                 </div>
-                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                                   {unit.status}
                                 </div>
                               </div>
@@ -262,7 +262,7 @@ export default function UnitManager({ property, onClose }: Props) {
                           </div>
                           
                           {isExpanded && (
-                            <div style={{ marginTop: 12, padding: 12, background: 'var(--surface2)', borderRadius: 8, fontSize: '0.88rem' }}>
+                            <div style={{ marginTop: 12, padding: 12, background: 'var(--surface2)', borderRadius: 8, fontSize: '0.8125rem' }}>
                               <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--text-primary)' }}>Description</div>
                               <div style={{ color: 'var(--text-secondary)', marginBottom: 10 }}>{unit.description || 'No description provided.'}</div>
                               
@@ -271,7 +271,7 @@ export default function UnitManager({ property, onClose }: Props) {
                                   <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--text-primary)' }}>Amenities</div>
                                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                                     {unit.amenities.map(a => (
-                                      <span key={a} className="badge badge-outline" style={{ fontSize: '0.7rem' }}>{a}</span>
+                                      <span key={a} className="badge badge-outline" style={{ fontSize: '0.75rem' }}>{a}</span>
                                     ))}
                                   </div>
                                 </>
@@ -291,7 +291,7 @@ export default function UnitManager({ property, onClose }: Props) {
                         >
                           Prev
                         </button>
-                        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                           Page {page} of {totalPages}
                         </span>
                         <button 
@@ -329,8 +329,8 @@ const S: Record<string, React.CSSProperties> = {
     padding: '16px 24px', borderBottom: '1px solid var(--border)',
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
   },
-  title: { fontSize: '1.2rem', margin: 0, color: 'var(--terra-900)' },
-  closeBtn: { background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer' },
+  title: { fontSize: '1rem', margin: 0, color: 'var(--terra-900)' },
+  closeBtn: { background: 'none', border: 'none', fontSize: '1rem', cursor: 'pointer' },
   content: { padding: 24, overflowY: 'auto', flex: 1 },
   formCard: { 
     background: 'var(--surface2)', padding: 20, borderRadius: 12, 

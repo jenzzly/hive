@@ -20,7 +20,7 @@ interface Props {
  * amenities row carries that detail when owners provide it.
  */
 export default function PropertyCard({ property, showActions, onEdit, onDelete, onTogglePublic }: Props) {
-  const { t } = useLang();
+  const { t, language } = useLang();
   const image = property.images?.[0] ?? '';
   const displayType = (property as any).subcategory || (property as any).type || '';
   const displayCategory = (property as any).category || '';
@@ -31,7 +31,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
 
   const url = `${window.location.origin}/property/${property.id}`;
   const encodedUrl = encodeURIComponent(url);
-  const encodedText = encodeURIComponent(`${property.title} — Check out this property on TerraViser!`);
+  const encodedText = encodeURIComponent(t('sharePropertyText', { title: property.title }));
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -146,7 +146,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
           <Link
             to={`/property/${property.id}`}
             style={{
-              fontSize: 'clamp(1.05rem, 2vw, 1.2rem)', fontWeight: 700,
+              fontSize: 'clamp(0.875rem, 2vw, 1rem)', fontWeight: 700,
               color: 'var(--text-primary)', lineHeight: 1.3, textDecoration: 'none',
               display: '-webkit-box',
               WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
@@ -163,7 +163,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
         <a
           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.location)}`}
           target="_blank" rel="noreferrer"
-          aria-label={`${property.location} on Google Maps`}
+          aria-label={t('onGoogleMaps', { location: property.location })}
           style={{
             display: 'flex', alignItems: 'center', gap: 6, minHeight: 44,
             textDecoration: 'none', marginTop: -8, marginBottom: -8,
@@ -171,7 +171,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
           onClick={e => e.stopPropagation()}
         >
           <PinIcon size={14} color="var(--blue-600)" />
-          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+          <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
             {property.location}
           </span>
         </a>
@@ -179,12 +179,12 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
         {/* Price */}
         <p style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
           <span style={{
-            fontSize: 'clamp(1.35rem, 3vw, 1.6rem)', fontWeight: 800,
+            fontSize: 'clamp(1.0625rem, 3vw, 1.125rem)', fontWeight: 800,
             color: 'var(--text-primary)', letterSpacing: '-0.4px', lineHeight: 1.15,
           }}>
-            {formatCurrency(property.price, currency)}
+            {formatCurrency(property.price, currency, language)}
           </span>
-          <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+          <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontWeight: 500 }}>
             {t('perMonth')}
           </span>
         </p>
@@ -192,7 +192,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
         {/* Description */}
         {descShort && (
           <p style={{
-            margin: 0, fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.55,
+            margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.55,
             display: '-webkit-box',
             WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
@@ -206,7 +206,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {property.amenities.slice(0, 4).map(a => (
               <span key={a} style={{
-                fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500,
+                fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 500,
                 padding: '4px 12px', borderRadius: 999,
                 background: 'var(--blue-50)',
               }}>
@@ -214,7 +214,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
               </span>
             ))}
             {property.amenities.length > 4 && (
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', padding: '4px 0' }}>
+              <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', padding: '4px 0' }}>
                 +{property.amenities.length - 4} more
               </span>
             )}
@@ -233,7 +233,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   minHeight: 48, padding: '12px 16px',
                   borderRadius: 'var(--radius-lg, 16px)',
-                  fontSize: '0.98rem', fontWeight: 700,
+                  fontSize: '0.875rem', fontWeight: 700,
                   fontFamily: 'var(--font-body)', textDecoration: 'none',
                   ...(isAvailable
                     ? { background: 'var(--blue-600)', color: 'var(--white)' }
@@ -247,11 +247,11 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
               </Link>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>Share</span>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 500 }}>{t('share')}</span>
                 <a
                   href={`https://wa.me/?text=${encodedText}%20${encodedUrl}`}
                   target="_blank" rel="noreferrer"
-                  title="Share on WhatsApp" aria-label="Share on WhatsApp"
+                  title={t('shareWhatsApp')} aria-label={t('shareWhatsApp')}
                   style={shareBtn}
                   onClick={e => e.stopPropagation()}
                   onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-whatsapp)')}
@@ -262,7 +262,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
                 <a
                   href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
                   target="_blank" rel="noreferrer"
-                  title="Share on Facebook" aria-label="Share on Facebook"
+                  title={t('shareFacebook')} aria-label={t('shareFacebook')}
                   style={shareBtn}
                   onClick={e => e.stopPropagation()}
                   onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--brand-facebook)')}
@@ -273,7 +273,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
                 <button
                   type="button"
                   onClick={handleCopy}
-                  title="Copy link" aria-label="Copy link"
+                  title={t('copyLink')} aria-label={t('copyLink')}
                   style={{
                     ...shareBtn, cursor: 'pointer',
                     background: copied ? 'var(--blue-50)' : 'var(--white)',
@@ -284,7 +284,7 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
                   <CopyIcon size={14} color={copied ? 'var(--blue-700)' : 'var(--text-muted)'} />
                 </button>
                 {copied && (
-                  <span role="status" style={{ fontSize: '0.85rem', color: 'var(--blue-700)', fontWeight: 600 }}>Copied!</span>
+                  <span role="status" style={{ fontSize: '0.8125rem', color: 'var(--blue-700)', fontWeight: 600 }}>{t('copied')}</span>
                 )}
               </div>
             </>
@@ -292,12 +292,12 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
 
           {showActions && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Link to={`/property/${property.id}`} className="btn btn-ghost btn-sm" style={actionBtn}>View</Link>
-              <button type="button" className="btn btn-secondary btn-sm" style={actionBtn} onClick={() => onEdit?.(property)}>Edit</button>
+              <Link to={`/property/${property.id}`} className="btn btn-ghost btn-sm" style={actionBtn}>{t('view')}</Link>
+              <button type="button" className="btn btn-secondary btn-sm" style={actionBtn} onClick={() => onEdit?.(property)}>{t('edit')}</button>
               <button type="button" className="btn btn-ghost btn-sm" style={actionBtn} onClick={() => onTogglePublic?.(property)}>
                 {property.isPublic ? 'Hide' : 'List'}
               </button>
-              <button type="button" className="btn btn-danger btn-sm" style={actionBtn} onClick={() => onDelete?.(property.id)}>Delete</button>
+              <button type="button" className="btn btn-danger btn-sm" style={actionBtn} onClick={() => onDelete?.(property.id)}>{t('delete')}</button>
             </div>
           )}
         </div>

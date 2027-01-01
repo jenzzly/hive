@@ -2,17 +2,26 @@
 <html lang="en">
 
 <head>
+<script>
+  // Set <html lang> from the saved UI language before first paint
+  // (LanguageProvider keeps it in sync after load).
+  try {
+    var l = localStorage.getItem('hive_lang');
+    if (l === 'fr' || l === 'rw' || l === 'en') document.documentElement.lang = l;
+  } catch (e) {}
+</script>
   <meta charset="UTF-8" />
-  <!-- Booking.com–style favicon: blue house on white -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23003580'/><path d='M6 16L16 7l10 9v9a1 1 0 01-1 1H7a1 1 0 01-1-1z' fill='white'/><rect x='12' y='18' width='8' height='7' rx='1' fill='%23003580'/></svg>" />
+  <!-- TerraViser Pin + Plot favicon (public/favicon.svg) -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="theme-color" content="#6d28d9" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TerraViser — Find your next home in Rwanda</title>
   <meta name="description" content="TerraViser connects tenants and property owners through a transparent, managed rental platform built for long-term living in Rwanda." />
 
-  <!-- Inter font — same as Booking.com -->
+  <!-- Inter: SaaS UI font (system fallback in CSS) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 </head>
 
 <body>

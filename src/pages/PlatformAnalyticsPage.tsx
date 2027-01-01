@@ -45,11 +45,11 @@ function KpiCard({ label, value, sub, color, icon }: { label: string; value: str
   return (
     <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 16, padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>{label}</div>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>{label}</div>
         {icon}
       </div>
-      <div style={{ fontSize: 'clamp(1.4rem, 2.8vw, 1.9rem)', fontWeight: 700, color, lineHeight: 1.1 }}>{value}</div>
-      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{sub}</div>
+      <div style={{ fontSize: 'clamp(1.0625rem, 2.8vw, 1.25rem)', fontWeight: 700, color, lineHeight: 1.1 }}>{value}</div>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sub}</div>
     </div>
   );
 }
@@ -59,12 +59,12 @@ function SectionCard({ title, sub, badge, children }: { title: string; sub?: str
     <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 16, padding: 24, boxShadow: 'var(--shadow)' }}>
       <div style={{ marginBottom: 20 }}>
         {badge && (
-          <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#7c3aed', background: '#f5f3ff', padding: '3px 9px', borderRadius: 20, display: 'inline-block', marginBottom: 8, letterSpacing: '0.3px', textTransform: 'uppercase' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7c3aed', background: '#f5f3ff', padding: '3px 9px', borderRadius: 20, display: 'inline-block', marginBottom: 8, letterSpacing: '0.3px', textTransform: 'uppercase' }}>
             {badge}
           </span>
         )}
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'var(--text-primary)' }}>{title}</div>
-        {sub && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 3 }}>{sub}</div>}
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem', color: 'var(--text-primary)' }}>{title}</div>
+        {sub && <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 3 }}>{sub}</div>}
       </div>
       {children}
     </div>
@@ -96,7 +96,7 @@ function StatusChip({ status }: { status: string }) {
     expired: { background: '#f3f4f6', color: '#6b7280' },
   };
   return (
-    <span style={{ ...(styles[status] ?? styles.available), fontSize: '0.68rem', fontWeight: 500, padding: '2px 8px', borderRadius: 20, whiteSpace: 'nowrap' }}>
+    <span style={{ ...(styles[status] ?? styles.available), fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: 20, whiteSpace: 'nowrap' }}>
       {status}
     </span>
   );
@@ -165,10 +165,10 @@ export default function PlatformAnalyticsPage() {
   if (error) return (
     <div className="container page">
       <div className="empty-state">
-        <div style={{ fontSize: '2.5rem', marginBottom: 12 }}>⚠️</div>
+        <div style={{ fontSize: '1.625rem', marginBottom: 12 }}>⚠️</div>
         <h3>Analytics unavailable</h3>
         <p style={{ marginTop: 8 }}>{error}</p>
-        <p style={{ marginTop: 8, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+        <p style={{ marginTop: 8, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
           Deploy the latest <code>firestore.rules</code> to Firebase Console → Firestore → Rules.
         </p>
       </div>
@@ -288,8 +288,8 @@ export default function PlatformAnalyticsPage() {
         <SectionCard title="Service Fee Control" sub="Set a platform-wide fee applied to all owner income calculations." badge="⚙ Platform Setting">
           {serviceFee && (
             <div style={{ background: '#f5f3ff', borderRadius: 10, padding: '14px 16px', marginBottom: 20, border: '1px solid #e9d5ff' }}>
-              <div style={{ fontSize: '0.7rem', color: '#7c3aed', marginBottom: 4, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Currently active</div>
-              <div style={{ fontWeight: 700, fontSize: '1.2rem', color: '#7c3aed' }}>
+              <div style={{ fontSize: '0.75rem', color: '#7c3aed', marginBottom: 4, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Currently active</div>
+              <div style={{ fontWeight: 700, fontSize: '1rem', color: '#7c3aed' }}>
                 {serviceFee.serviceFeeType === 'percent' ? `${serviceFee.serviceFeePercent}% of rent` : `${formatCurrency(serviceFee.serviceFeeFixed, defaultCurrency)} flat / month`}
               </div>
               <div style={{ fontSize: '0.75rem', color: '#9f74da', marginTop: 4 }}>
@@ -309,7 +309,7 @@ export default function PlatformAnalyticsPage() {
                       flex: 1, padding: '10px', border: `1.5px solid ${feeType === ft ? '#7c3aed' : 'var(--border-strong)'}`,
                       borderRadius: 8, background: feeType === ft ? '#f5f3ff' : '#fff',
                       color: feeType === ft ? '#7c3aed' : 'var(--text-secondary)',
-                      cursor: 'pointer', fontSize: '0.85rem', fontFamily: 'var(--font-body)',
+                      cursor: 'pointer', fontSize: '0.8125rem', fontFamily: 'var(--font-body)',
                       fontWeight: feeType === ft ? 600 : 400, transition: 'all 0.15s',
                     }}
                     onClick={() => setFeeType(ft)}
@@ -346,15 +346,15 @@ export default function PlatformAnalyticsPage() {
             {/* Live preview */}
             {activeContracts.length > 0 && (
               <div style={{ background: '#faf5ff', borderRadius: 10, padding: '14px 16px', border: '1px solid #e9d5ff' }}>
-                <div style={{ fontSize: '0.7rem', color: '#7c3aed', marginBottom: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Live preview with this fee</div>
+                <div style={{ fontSize: '0.75rem', color: '#7c3aed', marginBottom: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Live preview with this fee</div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                   <div>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Monthly revenue</div>
-                    <div style={{ fontWeight: 700, color: '#7c3aed', fontSize: '1.1rem' }}>{formatCurrency(previewMRR, defaultCurrency)}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Monthly revenue</div>
+                    <div style={{ fontWeight: 700, color: '#7c3aed', fontSize: '0.9375rem' }}>{formatCurrency(previewMRR, defaultCurrency)}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Annual revenue</div>
-                    <div style={{ fontWeight: 700, color: '#7c3aed', fontSize: '1.1rem' }}>{formatCurrency(previewMRR * 12, defaultCurrency)}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Annual revenue</div>
+                    <div style={{ fontWeight: 700, color: '#7c3aed', fontSize: '0.9375rem' }}>{formatCurrency(previewMRR * 12, defaultCurrency)}</div>
                   </div>
                 </div>
                 {feesMRR !== previewMRR && (
@@ -390,7 +390,7 @@ export default function PlatformAnalyticsPage() {
                     transition: 'height 0.5s',
                   }} />
                 </div>
-                <div style={{ fontSize: '0.55rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{m.label}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{m.label}</div>
               </div>
             ))}
           </div>
@@ -408,8 +408,8 @@ export default function PlatformAnalyticsPage() {
               { label: 'Avg monthly fee', value: `$${Math.round(annualFees / 12).toLocaleString()}`, color: '#7c3aed' },
             ].map(item => (
               <div key={item.label} style={{ background: 'var(--surface2)', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: 4 }}>{item.label}</div>
-                <div style={{ fontWeight: 700, fontSize: '1rem', color: item.color }}>{item.value}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 4 }}>{item.label}</div>
+                <div style={{ fontWeight: 700, fontSize: '0.875rem', color: item.color }}>{item.value}</div>
               </div>
             ))}
           </div>
@@ -422,7 +422,7 @@ export default function PlatformAnalyticsPage() {
         {/* Category */}
         <SectionCard title="Properties by Category" sub="Count and gross income per category">
           {Object.keys(byCategory).length === 0 ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No properties yet.</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>No properties yet.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {Object.entries(byCategory)
@@ -430,10 +430,10 @@ export default function PlatformAnalyticsPage() {
                 .map(([cat, info]) => (
                   <div key={cat}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-primary)' }}>{cat}</span>
+                      <span style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)' }}>{cat}</span>
                       <div style={{ display: 'flex', gap: 10 }}>
                         <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{info.count} props · {info.owners.size} owners</span>
-                        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--teal)' }}>{formatCurrency(info.gross, defaultCurrency)}/mo</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--teal)' }}>{formatCurrency(info.gross, defaultCurrency)}/mo</span>
                       </div>
                     </div>
                     <MiniBar pct={(info.count / properties.length) * 100} color="var(--teal)" />
@@ -446,7 +446,7 @@ export default function PlatformAnalyticsPage() {
         {/* Top properties */}
         <SectionCard title="Top Earning Properties" sub="Ranked by gross monthly rent">
           {topProps.length === 0 ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No properties yet.</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>No properties yet.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {topProps.map((p, idx) => (
@@ -456,17 +456,17 @@ export default function PlatformAnalyticsPage() {
                     background: idx < 3 ? '#fef3c7' : 'var(--surface2)',
                     color: idx < 3 ? '#92400e' : 'var(--text-muted)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '0.72rem', fontWeight: 700,
+                    fontSize: '0.75rem', fontWeight: 700,
                   }}>
                     {idx + 1}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>📍 {p.location}</div>
+                    <div style={{ fontSize: '0.8125rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>📍 {p.location}</div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--teal)' }}>{formatCurrency(p.income, defaultCurrency)}</div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>fee: {formatCurrency(calcFee(p.income, serviceFee), defaultCurrency)}</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.8125rem', color: 'var(--teal)' }}>{formatCurrency(p.income, defaultCurrency)}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>fee: {formatCurrency(calcFee(p.income, serviceFee), defaultCurrency)}</div>
                     <StatusChip status={p.status} />
                   </div>
                 </div>
@@ -520,10 +520,10 @@ export default function PlatformAnalyticsPage() {
 
 const TS: Record<string, React.CSSProperties> = {
   th: {
-    padding: '10px 14px', textAlign: 'left', fontSize: '0.72rem',
+    padding: '10px 14px', textAlign: 'left', fontSize: '0.75rem',
     fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase',
     letterSpacing: '0.5px', background: 'var(--surface2)',
     borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap',
   },
-  td: { padding: '12px 14px', fontSize: '0.88rem', color: 'var(--text-secondary)', verticalAlign: 'middle' },
+  td: { padding: '12px 14px', fontSize: '0.8125rem', color: 'var(--text-secondary)', verticalAlign: 'middle' },
 };

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db, auth } from '../../services/firebase';
 import { LoadingState, StatCard } from '../../components/StateViews';
+import { useLang } from '../../contexts/LanguageContext';
 
 /**
  * Honest system health: only checks that actually run are shown.
@@ -11,6 +12,7 @@ import { LoadingState, StatCard } from '../../components/StateViews';
  * so they are labelled "Not monitored" instead of "Operational".
  */
 export const SystemHealthView: React.FC = () => {
+  const { t } = useLang();
   const [loading, setLoading] = useState(true);
   const [firestoreMs, setFirestoreMs] = useState<number | null>(null);
   const [firestoreOk, setFirestoreOk] = useState<boolean | null>(null);
@@ -33,7 +35,7 @@ export const SystemHealthView: React.FC = () => {
 
   useEffect(() => { check(); }, [check]);
 
-  if (loading) return <LoadingState label="Checking Firestore…" />;
+  if (loading) return <LoadingState label={t('checkingFirestore')} />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -43,15 +45,15 @@ export const SystemHealthView: React.FC = () => {
           value={firestoreOk ? 'Reachable' : 'Unreachable'}
           hint={firestoreMs !== null ? `platform/settings read in ${firestoreMs} ms (this browser)` : 'Read failed — check rules/network'}
         />
-        <StatCard label="Your connection" value={online ? 'Online' : 'Offline'} hint="Browser network status" />
+        <StatCard label={t('yourConnection')} value={online ? 'Online' : 'Offline'} hint="Browser network status" />
         <StatCard
-          label="Signed in as"
+          label={t('signedInAs')}
           value={auth.currentUser?.email || '—'}
           hint="Firebase Auth session in this browser"
         />
-        <StatCard label="File storage (R2)" value="Not monitored" hint="No health endpoint; uploads are the only signal" />
+        <StatCard label={t('fileStorage')} value="Not monitored" hint="No health endpoint; uploads are the only signal" />
         <StatCard label="Email (EmailJS)" value="Not monitored" hint="No health endpoint in this app" />
-        <StatCard label="Payments" value="Manual proof" hint="Rent is verified from uploaded proof; no gateway" />
+        <StatCard label={t('payments')} value="Manual proof" hint="Rent is verified from uploaded proof; no gateway" />
       </div>
       <div className="tv-actions">
         <button type="button" className="btn btn-primary" onClick={check}>Run check again</button>

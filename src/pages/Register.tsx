@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { registerUser } from '../services/authService';
 import { useLang } from '../contexts/LanguageContext';
+import { Logo } from '../components/Logo';
 import type { UserRole } from '../types';
 
 /**
@@ -44,8 +45,8 @@ export default function Register() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    if (!name.trim()) { setError('Please enter your full name.'); return; }
-    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    if (!name.trim()) { setError(t('enterFullName')); return; }
+    if (password.length < 6) { setError(t('passwordMin6')); return; }
     setError('');
     setLoading(true);
     try {
@@ -54,9 +55,9 @@ export default function Register() {
     } catch (err: any) {
       const code = err.code || '';
       if (code.includes('email-already-in-use')) {
-        setError('An account with this email already exists.');
+        setError(t('emailExists'));
       } else {
-        setError(err.message || 'Registration failed. Please try again.');
+        setError(t('registrationFailed'));
       }
     } finally {
       setLoading(false);
@@ -66,8 +67,8 @@ export default function Register() {
   const roles = [
     {
       role: 'renter' as UserRole,
-      label: 'Renter',
-      desc: 'Looking to rent a home',
+      label: t('renter'),
+      desc: t('lookingToRent'),
       icon: (
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" />
@@ -77,8 +78,8 @@ export default function Register() {
     },
     {
       role: 'owner' as UserRole,
-      label: 'Property owner',
-      desc: 'Listing homes for rent',
+      label: t('propertyOwner'),
+      desc: t('listingHomesForRent'),
       icon: (
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="2" y="7" width="20" height="14" rx="2" />
@@ -92,19 +93,20 @@ export default function Register() {
   return (
     <div className="tv-auth">
       <section className="tv-auth__panel" aria-labelledby="register-heading">
-        <h1 id="register-heading">Create your TerraViser account</h1>
-        <p className="tv-auth__sub">
-          Find a house, apartment or villa to rent — or list and manage your own properties.
-        </p>
+        <Link to="/" className="tv-auth__logo" aria-label={t('terraviserHome')}>
+          <Logo size={34} variant="white" />
+        </Link>
+        <h1 id="register-heading">{t('registerTitle')}</h1>
+        <p className="tv-auth__sub">{t('registerSub')}</p>
 
-        <div className="tv-segmented" role="group" aria-label="Account">
+        <div className="tv-segmented" role="group" aria-label={t('account')}>
           <Link to={loginTo}>{t('signIn')}</Link>
-          <Link to="/register" className="is-active" aria-current="page">Create account</Link>
+          <Link to="/register" className="is-active" aria-current="page">{t('createAccount')}</Link>
         </div>
 
         <div className="tv-auth__card">
-          <h2>Create account</h2>
-          <p className="tv-auth__card-sub">It takes a minute. No hidden fees.</p>
+          <h2>{t('createAccount')}</h2>
+          <p className="tv-auth__card-sub">{t('registerCardSub')}</p>
 
           {error && (
             <div className="tv-auth__error" role="alert">
@@ -115,35 +117,35 @@ export default function Register() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="form-group">
-              <label className="form-label" htmlFor="reg-name">Full name *</label>
+              <label className="form-label" htmlFor="reg-name">{t('fullNameRequired')}</label>
               <input id="reg-name" name="name" autoComplete="name" className="form-input" value={name} onChange={e => setName(e.target.value)} placeholder="Jane Smith" required />
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="reg-email">Email address *</label>
+              <label className="form-label" htmlFor="reg-email">{t('emailRequired')}</label>
               <input id="reg-email" name="email" inputMode="email" className="form-input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="reg-password">Password *</label>
+              <label className="form-label" htmlFor="reg-password">{t('passwordRequired')}</label>
               <div style={{ position: 'relative' }}>
                 <input
                   id="reg-password" name="password" className="form-input"
                   type={showPwd ? 'text' : 'password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  placeholder="Min. 6 characters" required
+                  placeholder={t('min6Placeholder')} required
                   style={{ paddingRight: 52 }}
                   autoComplete="new-password"
                   aria-describedby="reg-password-help"
                 />
-                <button type="button" className="tv-auth__eye" aria-label={showPwd ? 'Hide password' : 'Show password'} aria-pressed={showPwd} onClick={() => setShowPwd(v => !v)}>
+                <button type="button" className="tv-auth__eye" aria-label={showPwd ? t('hidePassword') : t('showPassword')} aria-pressed={showPwd} onClick={() => setShowPwd(v => !v)}>
                   <EyeIcon open={showPwd} />
                 </button>
               </div>
-              <p className="tv-field-help" id="reg-password-help">At least 6 characters.</p>
+              <p className="tv-field-help" id="reg-password-help">{t('atLeast6')}</p>
             </div>
 
             <fieldset className="form-group" style={{ border: 'none', padding: 0, margin: 0 }}>
-              <legend className="form-label" style={{ marginBottom: 8 }}>I am a…</legend>
+              <legend className="form-label" style={{ marginBottom: 8 }}>{t('iAmA')}</legend>
               <div className="tv-role-picker">
                 {roles.map(opt => (
                   <button
@@ -153,8 +155,8 @@ export default function Register() {
                   >
                     <span aria-hidden="true" style={{ flexShrink: 0, display: 'flex' }}>{opt.icon}</span>
                     <span>
-                      <span style={{ display: 'block', fontWeight: 700, fontSize: '.95rem' }}>{opt.label}</span>
-                      <span style={{ display: 'block', fontSize: '.85rem', color: 'var(--text-muted)', marginTop: 2 }}>{opt.desc}</span>
+                      <span style={{ display: 'block', fontWeight: 700, fontSize: '0.875rem' }}>{opt.label}</span>
+                      <span style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 2 }}>{opt.desc}</span>
                     </span>
                   </button>
                 ))}
@@ -163,14 +165,14 @@ export default function Register() {
 
             <button type="submit" disabled={loading} className="btn btn-primary tv-auth__submit">
               {loading
-                ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: '#fff' }} aria-hidden="true" /> Creating account…</>
-                : 'Create account'}
+                ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: '#fff' }} aria-hidden="true" /> {t('creatingAccount')}</>
+                : t('createAccount')}
             </button>
           </form>
         </div>
 
         <p className="tv-auth__helper">
-          Already have an account? <Link to={loginTo}>{t('signIn')}</Link>
+          {t('alreadyHaveAccount')} <Link to={loginTo}>{t('signIn')}</Link>
         </p>
       </section>
     </div>

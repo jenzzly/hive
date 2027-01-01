@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { logoutUser } from '../services/authService';
 import { normalizeUserRole, ROLE_LABELS, type UserRole } from '../types';
+import { useLang, type Translate, type TranslationKey } from '../contexts/LanguageContext';
 
 /**
  * Single source of truth for ALL navigation — public and signed-in
@@ -43,13 +44,13 @@ export const ROLE_HOME: Record<JourneyRole, string> = {
 };
 
 /** The one marketplace entry, identical in public and app menus. */
-export const BROWSE_HOMES = { id: 'browse', label: 'Browse homes', to: '/' } as const;
+export const BROWSE_HOMES = { id: 'browse', labelKey: 'browseHomes', to: '/' } as const;
 
 /** Public header/footer menu, in order. Navbar adds icons by id. */
 export const PUBLIC_NAV = [
   BROWSE_HOMES,
-  { id: 'how', label: 'How it works', to: '/work' },
-  { id: 'owners', label: 'For owners', to: '/partnership' },
+  { id: 'how', labelKey: 'howItWorks', to: '/work' },
+  { id: 'owners', labelKey: 'forOwners', to: '/partnership' },
 ] as const;
 
 /** Routes that live inside the app shell — no marketplace top bar/footer. */
@@ -73,44 +74,44 @@ const icon = (Icon: React.FC<{ size?: number }>) => <Icon size={18} />;
  * Mobile bottom nav shows the first four + More (see AppShell), so the
  * first four must be the daily jobs.
  */
-export function journeyNav(role: JourneyRole): ShellNavItem[] {
+export function journeyNav(role: JourneyRole, t: Translate): ShellNavItem[] {
   switch (role) {
     case 'owner':
       return [
-        { id: 'overview', label: 'Overview', icon: icon(HomeIcon) },
-        { id: 'inventory', label: 'Properties', icon: icon(HomeIcon) },
-        { id: 'finance', label: 'Money', icon: icon(WalletIcon) },
-        { id: 'leases', label: 'Leases', icon: icon(FileTextIcon) },
-        { id: 'maintenance', label: 'Maintenance', icon: icon(ToolsIcon) },
-        { id: 'messages', label: 'Messages', icon: icon(MessagesIcon) },
-        { id: 'analytics', label: 'Analytics', icon: icon(AnalyticsIcon) },
-        { id: BROWSE_HOMES.id, label: BROWSE_HOMES.label, icon: icon(HomeIcon) },
-        { id: 'settings', label: 'Settings', icon: icon(SettingsIcon) },
+        { id: 'overview', label: t('overview'), icon: icon(HomeIcon) },
+        { id: 'inventory', label: t('properties'), icon: icon(HomeIcon) },
+        { id: 'finance', label: t('money'), icon: icon(WalletIcon) },
+        { id: 'leases', label: t('leases'), icon: icon(FileTextIcon) },
+        { id: 'maintenance', label: t('maintenance'), icon: icon(ToolsIcon) },
+        { id: 'messages', label: t('messages'), icon: icon(MessagesIcon) },
+        { id: 'analytics', label: t('analytics'), icon: icon(AnalyticsIcon) },
+        { id: BROWSE_HOMES.id, label: t(BROWSE_HOMES.labelKey), icon: icon(HomeIcon) },
+        { id: 'settings', label: t('settings'), icon: icon(SettingsIcon) },
       ];
     case 'renter':
       return [
-        { id: 'overview', label: 'My home', icon: icon(HomeIcon) },
-        { id: 'payments', label: 'Pay rent', icon: icon(WalletIcon) },
-        { id: 'maintenance', label: 'Repair', icon: icon(ToolsIcon) },
-        { id: 'messages', label: 'Messages', icon: icon(MessagesIcon) },
-        { id: 'lease', label: 'Lease', icon: icon(FileTextIcon) },
-        { id: BROWSE_HOMES.id, label: BROWSE_HOMES.label, icon: icon(HomeIcon) },
-        { id: 'settings', label: 'Settings', icon: icon(SettingsIcon) },
+        { id: 'overview', label: t('myHome'), icon: icon(HomeIcon) },
+        { id: 'payments', label: t('payRent'), icon: icon(WalletIcon) },
+        { id: 'maintenance', label: t('repair'), icon: icon(ToolsIcon) },
+        { id: 'messages', label: t('messages'), icon: icon(MessagesIcon) },
+        { id: 'lease', label: t('lease'), icon: icon(FileTextIcon) },
+        { id: BROWSE_HOMES.id, label: t(BROWSE_HOMES.labelKey), icon: icon(HomeIcon) },
+        { id: 'settings', label: t('settings'), icon: icon(SettingsIcon) },
       ];
     case 'systemAdmin':
       // One system-admin journey: queues first (Moderation, Payment
       // reviews), then Properties, Users, Compliance, Health.
       return [
-        { id: 'overview', label: 'Overview', icon: icon(TrendingUpIcon) },
-        { id: 'moderation', label: 'Moderation', icon: icon(ShieldCheckIcon) },
-        { id: 'payments', label: 'Payment reviews', icon: icon(AlertCircleIcon) },
-        { id: 'properties', label: 'Properties', icon: icon(HomeIcon) },
-        { id: 'users', label: 'Users', icon: icon(UsersIcon) },
-        { id: 'compliance', label: 'Compliance', icon: icon(CheckCircleIcon) },
-        { id: 'system', label: 'Health', icon: icon(AlertCircleIcon) },
-        { id: 'reports', label: 'Reports', icon: icon(AnalyticsIcon) },
-        { id: BROWSE_HOMES.id, label: BROWSE_HOMES.label, icon: icon(HomeIcon) },
-        { id: 'settings', label: 'Settings', icon: icon(SettingsIcon) },
+        { id: 'overview', label: t('overview'), icon: icon(TrendingUpIcon) },
+        { id: 'moderation', label: t('moderation'), icon: icon(ShieldCheckIcon) },
+        { id: 'payments', label: t('paymentReviews'), icon: icon(AlertCircleIcon) },
+        { id: 'properties', label: t('properties'), icon: icon(HomeIcon) },
+        { id: 'users', label: t('users'), icon: icon(UsersIcon) },
+        { id: 'compliance', label: t('compliance'), icon: icon(CheckCircleIcon) },
+        { id: 'system', label: t('health'), icon: icon(AlertCircleIcon) },
+        { id: 'reports', label: t('reports'), icon: icon(AnalyticsIcon) },
+        { id: BROWSE_HOMES.id, label: t(BROWSE_HOMES.labelKey), icon: icon(HomeIcon) },
+        { id: 'settings', label: t('settings'), icon: icon(SettingsIcon) },
       ];
   }
 }
@@ -160,6 +161,7 @@ export const RoleAppShell: React.FC<{
   children: React.ReactNode;
 }> = ({ active, title, children }) => {
   const { userProfile } = useAuth();
+  const { t } = useLang();
   const navigate = useNavigate();
   const location = useLocation();
   const role = normalizeJourneyRole(userProfile?.role) ?? 'renter';
@@ -169,10 +171,10 @@ export const RoleAppShell: React.FC<{
   return (
     <AppShell
       title={title}
-      roleLabel={ROLE_LABEL[role]}
+      roleLabel={t(role === 'systemAdmin' ? 'systemAdmin' : role)}
       userName={userProfile?.name}
       homePath={ROLE_HOME[role]}
-      nav={journeyNav(role)}
+      nav={journeyNav(role, t)}
       active={activeId}
       onNavigate={id => navigateJourney(navigate, role, id)}
       onLogout={async () => { await logoutUser(); navigate('/login'); }}

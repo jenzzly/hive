@@ -4,6 +4,7 @@ import type { PlatformSettings } from '../../types';
 import { LoadingState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
+import { useLang } from '../../contexts/LanguageContext';
 
 /**
  * Platform settings (system admin). Grouped fee/defaults sections
@@ -11,6 +12,7 @@ import { useToast } from '../../hooks/useToast';
  * Firestore rules allow only the system admin to write platform/*.
  */
 export const PlatformSettingsView: React.FC = () => {
+  const { t } = useLang();
   const { userProfile } = useAuth();
   const { show, ToastContainer } = useToast();
   const [config, setConfig] = useState<PlatformSettings | null>(null);
@@ -28,7 +30,7 @@ export const PlatformSettingsView: React.FC = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <LoadingState label="Loading platform settings…" />;
+  if (loading) return <LoadingState label={t('loadingPlatformSettings')} />;
   if (error || !config) return <ErrorState message={error || 'No settings found.'} onRetry={load} />;
 
   const save = async (e: React.FormEvent) => {
@@ -52,7 +54,7 @@ export const PlatformSettingsView: React.FC = () => {
   return (
     <form className="tv-settings__detail" onSubmit={save} style={{ maxWidth: 720 }}>
       <ToastContainer />
-      <h3>Platform settings</h3>
+      <h3>{t('platformSettings')}</h3>
       <p className="tv-settings__detail-sub">
         Service fee and defaults applied across TerraViser.
         {config.updatedAt ? ` Last updated ${String(config.updatedAt).slice(0, 10)}.` : ''}

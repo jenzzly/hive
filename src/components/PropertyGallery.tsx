@@ -15,7 +15,7 @@ export default function PropertyGallery({ images, title }: Props) {
         <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
         <path d="M21 15l-5-5L5 21"/>
       </svg>
-      <p style={{ color: 'var(--text-muted)', marginTop: 12, fontSize: '0.9rem' }}>No images available</p>
+      <p style={{ color: 'var(--text-muted)', marginTop: 12, fontSize: '0.875rem' }}>No images available</p>
     </div>
   );
 
@@ -97,7 +97,7 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '50%',
     width: 36,
     height: 36,
-    fontSize: '1.4rem',
+    fontSize: '1.0625rem',
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
@@ -109,7 +109,7 @@ const styles: Record<string, React.CSSProperties> = {
     right: 12,
     background: 'rgba(0,0,0,0.55)',
     color: '#fff',
-    fontSize: '0.78rem',
+    fontSize: '0.75rem',
     padding: '3px 10px',
     borderRadius: 20,
   },
@@ -119,7 +119,7 @@ const styles: Record<string, React.CSSProperties> = {
     left: 12,
     background: 'rgba(0,0,0,0.45)',
     color: '#fff',
-    fontSize: '0.72rem',
+    fontSize: '0.75rem',
     padding: '3px 10px',
     borderRadius: 20,
     opacity: 0.8,
@@ -166,7 +166,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'rgba(255,255,255,0.15)',
     border: 'none',
     color: '#fff',
-    fontSize: '1.1rem',
+    fontSize: '0.9375rem',
     width: 40,
     height: 40,
     borderRadius: '50%',
@@ -188,7 +188,7 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '50%',
     width: 48,
     height: 48,
-    fontSize: '1.8rem',
+    fontSize: '1.25rem',
     cursor: 'pointer',
   },
 };

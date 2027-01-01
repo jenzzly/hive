@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { loginUser } from '../services/authService';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LanguageContext';
+import { Logo } from '../components/Logo';
 
 /**
  * Sign in (1 Jan 2027 redesign): centred gradient hero panel, white
@@ -49,11 +50,11 @@ export default function Login() {
     } catch (err: any) {
       const code = err.code || '';
       if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
-        setError('Invalid email or password. Please try again.');
+        setError(t('invalidCredentials'));
       } else if (code.includes('too-many-requests')) {
-        setError('Too many attempts. Please try again later.');
+        setError(t('tooManyAttempts'));
       } else {
-        setError(err.message || 'Login failed. Please try again.');
+        setError(t('loginFailed'));
       }
     } finally {
       setLoading(false);
@@ -63,19 +64,20 @@ export default function Login() {
   return (
     <div className="tv-auth">
       <section className="tv-auth__panel" aria-labelledby="login-heading">
-        <h1 id="login-heading">Welcome back to TerraViser</h1>
-        <p className="tv-auth__sub">
-          Sign in to manage your home, rent payments, repairs and messages in one place.
-        </p>
+        <Link to="/" className="tv-auth__logo" aria-label={t('terraviserHome')}>
+          <Logo size={34} variant="white" />
+        </Link>
+        <h1 id="login-heading">{t('welcomeBack')}</h1>
+        <p className="tv-auth__sub">{t('loginSub')}</p>
 
-        <div className="tv-segmented" role="group" aria-label="Account">
+        <div className="tv-segmented" role="group" aria-label={t('account')}>
           <Link to="/login" className="is-active" aria-current="page">{t('signIn')}</Link>
-          <Link to={registerTo}>Create account</Link>
+          <Link to={registerTo}>{t('createAccount')}</Link>
         </div>
 
         <div className="tv-auth__card">
           <h2>{t('signIn')}</h2>
-          <p className="tv-auth__card-sub">Use the email and password for your TerraViser account.</p>
+          <p className="tv-auth__card-sub">{t('loginCardSub')}</p>
 
           {error && (
             <div className="tv-auth__error" role="alert">
@@ -86,7 +88,7 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }} noValidate={false}>
             <div className="form-group">
-              <label className="form-label" htmlFor="login-email">Email address</label>
+              <label className="form-label" htmlFor="login-email">{t('emailAddress')}</label>
               <input
                 id="login-email" name="email" inputMode="email"
                 className="form-input" type="email" value={email}
@@ -96,7 +98,7 @@ export default function Login() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="login-password">Password</label>
+              <label className="form-label" htmlFor="login-password">{t('password')}</label>
               <div style={{ position: 'relative' }}>
                 <input
                   id="login-password" name="password"
@@ -111,7 +113,7 @@ export default function Login() {
                 />
                 <button
                   type="button" className="tv-auth__eye"
-                  aria-label={showPwd ? 'Hide password' : 'Show password'}
+                  aria-label={showPwd ? t('hidePassword') : t('showPassword')}
                   aria-pressed={showPwd}
                   onClick={() => setShowPwd(v => !v)}
                 >
@@ -119,7 +121,7 @@ export default function Login() {
                 </button>
               </div>
               <div style={{ textAlign: 'right', marginTop: 4 }}>
-                <Link to="/forgot-password" style={{ fontWeight: 600, fontSize: '.9rem', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+                <Link to="/forgot-password" style={{ fontWeight: 600, fontSize: '0.875rem', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
                   {t('forgotPassword')}
                 </Link>
               </div>
@@ -127,14 +129,14 @@ export default function Login() {
 
             <button type="submit" disabled={loading} className="btn btn-primary tv-auth__submit">
               {loading
-                ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: '#fff' }} aria-hidden="true" /> Signing in…</>
+                ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: '#fff' }} aria-hidden="true" /> {t('signingIn')}</>
                 : t('signIn')}
             </button>
           </form>
         </div>
 
         <p className="tv-auth__helper">
-          New to TerraViser? <Link to={registerTo}>{t('getStarted')} — it&rsquo;s free</Link>
+          {t('newToTerraviser')} <Link to={registerTo}>{t('getStartedFree', { action: t('getStarted') })}</Link>
         </p>
       </section>
     </div>

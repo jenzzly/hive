@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
-import { BrandLogo, MailIcon, PhoneIcon, BugIcon } from './Icons';
+import { MailIcon, PhoneIcon, BugIcon } from './Icons';
+import { Logo } from './Logo';
 import { BROWSE_HOMES } from './JourneyNav';
+import { useLang } from '../contexts/LanguageContext';
 
 /**
  * Pale-lavender footer: marketplace links + contact. Browse homes
@@ -9,41 +11,38 @@ import { BROWSE_HOMES } from './JourneyNav';
  * rentals as an owner or renter.
  */
 export default function Footer() {
+  const { t } = useLang();
   return (
     <footer className="app-footer tv-footer">
       <div className="tv-footer__inner">
         <div>
           <div className="footer-brand tv-footer__brand">
-            <BrandLogo size={28} />
-            <span>TerraViser</span>
+            <Logo size={28} />
           </div>
-          <p className="tv-footer__tagline">
-            Find a house, apartment or villa to rent — and manage your
-            rentals in one place.
-          </p>
+          <p className="tv-footer__tagline">{t('footerTagline')}</p>
         </div>
 
-        <nav aria-label="Marketplace">
-          <h2 className="tv-footer__heading">Marketplace</h2>
+        <nav aria-label={t('marketplace')}>
+          <h2 className="tv-footer__heading">{t('marketplace')}</h2>
           <ul className="tv-footer__links footer-links">
-            <li><Link to={BROWSE_HOMES.to}>{BROWSE_HOMES.label}</Link></li>
-            <li><Link to="/work">How it Works</Link></li>
-            <li><Link to="/about">About Us</Link></li>
-            <li><Link to="/partnership">Partnership</Link></li>
-            <li><Link to="/careers">Careers</Link></li>
+            <li><Link to={BROWSE_HOMES.to}>{t(BROWSE_HOMES.labelKey)}</Link></li>
+            <li><Link to="/work">{t('howItWorks')}</Link></li>
+            <li><Link to="/about">{t('aboutUs')}</Link></li>
+            <li><Link to="/partnership">{t('partnership')}</Link></li>
+            <li><Link to="/careers">{t('careers')}</Link></li>
           </ul>
         </nav>
 
-        <nav aria-label="Legal">
-          <h2 className="tv-footer__heading">Legal</h2>
+        <nav aria-label={t('legal')}>
+          <h2 className="tv-footer__heading">{t('legal')}</h2>
           <ul className="tv-footer__links footer-links">
-            <li><Link to="/privacy">Privacy Policy</Link></li>
-            <li><Link to="/terms">Terms of Service</Link></li>
+            <li><Link to="/privacy">{t('privacyPolicy')}</Link></li>
+            <li><Link to="/terms">{t('termsOfService')}</Link></li>
           </ul>
         </nav>
 
         <div>
-          <h2 className="tv-footer__heading">Contact</h2>
+          <h2 className="tv-footer__heading">{t('contact')}</h2>
           <address className="footer-contact tv-footer__contact">
             <a href="mailto:info@terraviser.com">
               <MailIcon size={16} />
@@ -58,14 +57,14 @@ export default function Footer() {
               className="tv-footer__bug"
             >
               <BugIcon size={15} />
-              Report a bug / Support
+              {t('reportBug')}
             </a>
           </address>
         </div>
       </div>
 
       <div className="footer-copy tv-footer__copy">
-        © {new Date().getFullYear()} TerraViser. All rights reserved.
+        {t('allRightsReserved', { year: new Date().getFullYear() })}
       </div>
     </footer>
   );
