@@ -30,6 +30,17 @@ import type {
  * id is the slug and rules only let its ownerId write it, so a
  * second owner claiming the same string still cannot publish —
  * they get slug-taken and the claim is rolled back.
+ *
+ * Slug-taken false positive (2 Jan 2027, live main 2101920): the
+ * deployed read rule dereferenced resource.data, which errors for
+ * a NONEXISTENT mirror — so getDoc on a free slug was denied, and
+ * assertSlugAvailable mapped that denial to slug-taken. Owner with
+ * no mirror + no publicSlug saving 'janvier' could never proceed.
+ * Fixed both layers: rules now `allow get: if resource == null ||
+ * ...` (list unchanged), and the client no longer treats a denied
+ * read as taken on its own — see assertSlugAvailable. Either layer
+ * alone unblocks the save; together the error stays accurate
+ * before and after the rules publish.
  */
 
 const PUBLIC_COL = 'publicProfiles';
@@ -144,9 +155,55 @@ export async function saveOwnerPrivateContact(
   }, { merge: true });
 }
 
-/** Friendly pre-check: throws slug-taken when another owner holds
- * the mirror. A denied read (mirror exists but disabled, caller is
- * not its owner) also means taken. Rules deny the write too. */
+/**
+ * Can this caller read a mirror doc that certainly does not exist?
+ * The probe id contains underscores, which validSlug() in rules
+ * rejects on create — no client can ever create it, so it is
+ * guaranteed missing. Under current rules (`allow get: if
+ * resource == null || ...`) the probe succeeds with exists=false;
+ * under the previous rules it is denied, exactly like a get on any
+ * other missing mirror. That distinguishes the two meanings of a
+ * denied read on a real slug:
+ *   probe readable -> denial means the mirror EXISTS but is
+ *                     disabled and owned by someone else = taken.
+ *   probe denied   -> old rules; missing and disabled-other are
+ *                     indistinguishable, so availability is unknown
+ *                     and the claim + create must arbitrate.
+ */
+async function missingMirrorReadable(): Promise<boolean> {
+  try {
+    await getDoc(doc(db, PUBLIC_COL, '__missing_probe__'));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True only when another owner demonstrably holds the mirror:
+ * readable doc with a different ownerId, or (current rules) a
+ * denied read, which then proves a disabled other-owned mirror.
+ * Unknown (old rules, denied read) returns false — proceed and let
+ * the mirror write decide; rules deny overwriting another owner. */
+async function mirrorHeldByOther(uid: string, slug: string): Promise<boolean> {
+  try {
+    const existing = await getDoc(doc(db, PUBLIC_COL, slug));
+    return existing.exists() && existing.data().ownerId !== uid;
+  } catch (err) {
+    if (firestoreCode(err) === 'permission-denied') {
+      return missingMirrorReadable();
+    }
+    return false;
+  }
+}
+
+/** Friendly pre-check: throws slug-taken only when another owner
+ * demonstrably holds the mirror (ownerId mismatch on a readable
+ * doc, or a denied read under rules that allow reading missing
+ * docs). A denied read under the old rules is NOT taken — it is
+ * also what a free slug returns — so proceed: claimPublicSlug
+ * writes the claim, then the mirror create is the atomic arbiter
+ * (doc id = slug; a racer or disabled other-owner makes it an
+ * update, which rules deny on ownerId mismatch). */
 export async function assertSlugAvailable(uid: string, slug: string): Promise<void> {
   const clean = cleanSlug(slug);
   if (!clean) throw new PublicProfileError('slug-empty');
@@ -155,7 +212,10 @@ export async function assertSlugAvailable(uid: string, slug: string): Promise<vo
     existing = await getDoc(doc(db, PUBLIC_COL, clean));
   } catch (err) {
     if (firestoreCode(err) === 'permission-denied') {
-      throw new PublicProfileError('slug-taken', 'permission-denied');
+      if (await missingMirrorReadable()) {
+        throw new PublicProfileError('slug-taken', 'permission-denied');
+      }
+      return; // unknown under old rules — claim + create decides
     }
     throw new PublicProfileError('publish-failed', firestoreCode(err));
   }
@@ -273,6 +333,15 @@ export async function publishPublicProfile(input: PublishInput): Promise<string>
       }).catch(() => undefined);
     }
     const code = firestoreCode(err);
+    // A denied mirror write is slug-taken only if another owner
+    // demonstrably holds the doc (readable ownerId mismatch, or a
+    // disabled other-owned mirror under current rules — e.g. lost
+    // a create race after the pre-check). Otherwise it is a real
+    // publish problem (claim/payload/role), reported as such —
+    // never relabelled taken, which was the 2 Jan false positive.
+    if (code === 'permission-denied' && await mirrorHeldByOther(input.uid, slug)) {
+      throw new PublicProfileError('slug-taken', code);
+    }
     throw new PublicProfileError(
       code === 'permission-denied' ? 'publish-denied' : 'publish-failed', code,
     );
