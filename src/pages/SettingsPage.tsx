@@ -20,10 +20,12 @@ import {
 } from '../types';
 import OwnerPublicView from '../components/OwnerPublicView';
 import {
-  FONTS, LAYOUTS, THEMES, cleanList, cleanSlug, resolvePublicPage,
+  FONTS, LAYOUTS, THEMES, cleanList, cleanSlug, deriveOwnerSlug,
+  resolvePublicPage,
 } from '../features/owner-public/presets';
 import {
-  getOwnerPrivateContact, publishPublicProfile, saveOwnerPrivateContact,
+  PublicProfileError, assertSlugAvailable, getOwnerPrivateContact,
+  publishPublicProfile, saveOwnerPrivateContact,
 } from '../services/publicProfileService';
 import { getOwnerPublicProperties } from '../services/propertyService';
 
@@ -138,8 +140,12 @@ export default function SettingsPage() {
 
   // Owner public page + customizer (ownerSettings.publicPage)
   const [ownerEnabled, setOwnerEnabled] = useState(!!userProfile?.ownerSettings?.enabled);
-  const [ownerSlug, setOwnerSlug] = useState(userProfile?.ownerSettings?.slug || '');
-  const [ownerDisplayName, setOwnerDisplayName] = useState(userProfile?.ownerSettings?.displayName || '');
+  // Legacy owners have no slug fields: derive (publicSlug > ownerSlug
+  // > ownerSettings.slug > first name, e.g. "janvier") so the form
+  // renders a claimable address instead of an unpublishable blank.
+  const [ownerSlug, setOwnerSlug] = useState(() => deriveOwnerSlug(userProfile));
+  const [ownerDisplayName, setOwnerDisplayName] = useState(
+    userProfile?.ownerSettings?.displayName || userProfile?.name || '');
   const [ownerBio, setOwnerBio] = useState(userProfile?.ownerSettings?.bio || '');
   const [pageCfg, setPageCfg] = useState<OwnerPublicPageSettings>(
     () => resolvePublicPage(userProfile?.ownerSettings, userProfile),
@@ -225,7 +231,7 @@ export default function SettingsPage() {
 
   const handleSaveOwner = async (e: React.FormEvent) => {
     e.preventDefault();
-    const slug = cleanSlug(ownerSlug);
+    const slug = cleanSlug(ownerSlug) || deriveOwnerSlug(userProfile);
     if (ownerEnabled && !slug) {
       setOwnerState('error'); setOwnerError(t('opSlugRequired')); return;
     }
@@ -241,10 +247,17 @@ export default function SettingsPage() {
       areas: cleanList(areasText.split(',')),
     };
     try {
-      // 1) Canonical copy on the user doc (legacy fields kept in
-      //    sync so older readers still work). Contact VALUES are
+      // 0) Fail before touching anything if another owner holds the
+      //    slug (mirror doc id = slug; rules deny the write too).
+      if (slug) await assertSlugAvailable(userProfile.id, slug);
+      // 1) Canonical copy on the user doc, INCLUDING the publicSlug
+      //    claim: live rules only allow publicProfiles/{slug}
+      //    create/update when slug == users/{uid}.publicSlug, which
+      //    legacy owners lack — omitting it made every save fail at
+      //    step 3 and left /p/:slug unpublished. Contact VALUES are
       //    not stored here — see private contact below.
       await updateUserProfile(userProfile.id, {
+        ...(slug ? { publicSlug: slug } : {}),
         ownerSettings: {
           ...(userProfile.ownerSettings ?? { template: 'residential' as const }),
           enabled: ownerEnabled,
@@ -277,13 +290,21 @@ export default function SettingsPage() {
           page: publicPage,
         });
       }
+      if (slug) setOwnerSlug(slug);
       await refreshProfile();
       setOwnerState('saved');
       show(t('ownerPageSaved'));
     } catch (err: any) {
       setOwnerState('error');
-      setOwnerError(err?.message === 'slug-taken' ? t('opSlugTaken') : t('failed'));
-      show(t('failed'), 'error');
+      // Clear error codes, never a bare "Failed": localized text for
+      // the known cases + the machine code for diagnosis/support.
+      const code = err instanceof PublicProfileError ? err.code
+        : typeof err?.code === 'string' ? err.code : '';
+      const base = code === 'slug-taken' ? t('opSlugTaken')
+        : code === 'slug-empty' ? t('opSlugRequired')
+        : t('failed');
+      setOwnerError(code ? `${base} (${code})` : base);
+      show(code ? `${t('failed')} (${code})` : t('failed'), 'error');
     }
   };
 

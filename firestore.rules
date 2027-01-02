@@ -39,6 +39,17 @@ service cloud.firestore {
       return !(field in resource.data) || !changedKeys().hasAny([field]);
     }
 
+    function validSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 40
+             && slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
+    }
+    // The slug this owner has claimed on their user doc ('' if
+    // legacy/unclaimed). Mirror writes must match it exactly, so
+    // nobody publishes under a slug they have not claimed first.
+    function claimedSlug() {
+      return get(/databases/$(database)/documents/users/$(uid()))
+               .data.get('publicSlug', '');
+    }
     function changedKeys() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
@@ -77,12 +88,25 @@ service cloud.firestore {
       allow create: if authed() && uid() == userId
                     && request.resource.data.role in ['tenant', 'renter', 'owner']
                     && request.resource.data.get('email', '') == request.auth.token.email
-                    && !('platformFee' in request.resource.data);
+                    && !('platformFee' in request.resource.data)
+                    // Slug is claimed by update after registration,
+                    // never squatted at account creation.
+                    && !('publicSlug' in request.resource.data);
       // Self-edit cannot touch role or other privileged fields.
       // Only a system admin may grant/change a privileged role.
+      // publicSlug claim (2 Jan 2027 save-fail fix): an owner may
+      // set/change/remove their OWN claim, well-formed only. Rules
+      // cannot query other users' claims, so uniqueness is enforced
+      // where it matters — publicProfiles/{slug} doc id + ownerId
+      // write lock below: a duplicate claim string publishes
+      // nothing. Renters cannot claim.
       allow update: if authed() && (
                       (uid() == userId
-                        && immutable(['role', 'email', 'id', 'createdAt', 'platformFee']))
+                        && immutable(['role', 'email', 'id', 'createdAt', 'platformFee'])
+                        && (!changedKeys().hasAny(['publicSlug'])
+                            || (isOwner()
+                                && (!('publicSlug' in request.resource.data)
+                                    || validSlug(request.resource.data.publicSlug)))))
                       || (isPriv()
                         && (immutable(['role']) || isSystemAdmin()))
                     );
@@ -110,7 +134,7 @@ service cloud.firestore {
                'bio', 'location', 'coverImage', 'logoImage',
                'memberSince', 'services', 'areas', 'publicPage', 'verified',
                'responseLabel', 'reviews', 'updatedAt'])
-             && data.slug == slug
+             && data.slug == slug && validSlug(slug)
              && data.enabled is bool
              && data.displayName is string && data.displayName.size() <= 80
              && data.get('bio', '') is string && data.get('bio', '').size() <= 1200
@@ -138,6 +162,10 @@ service cloud.firestore {
                     || isPriv();
       allow create: if isOwner()
                     && request.resource.data.ownerId == uid()
+                    // Claim-first: client writes users.publicSlug
+                    // before publishing (legacy owners lacked it,
+                    // which denied every customizer save).
+                    && slug == claimedSlug()
                     && publicPageValid(request.resource.data, slug)
                     && !('verified' in request.resource.data)
                     && !('reviews' in request.resource.data)
@@ -145,6 +173,7 @@ service cloud.firestore {
       allow update: if isOwner()
                     && resource.data.get('ownerId', '') == uid()
                     && request.resource.data.ownerId == uid()
+                    && slug == claimedSlug()
                     && publicPageValid(request.resource.data, slug)
                     && immutable(['verified', 'reviews', 'responseLabel']);
       allow delete: if isPriv()

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "migrate:roles": "node scripts/migrate-roles.mjs",
     "backfill:party-names": "node scripts/backfill-party-names.mjs",
-    "migrate:private-location": "node scripts/migrate-private-location.mjs"
+    "migrate:private-location": "node scripts/migrate-private-location.mjs",
+    "backfill:public-profiles": "node scripts/backfill-public-profiles.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1018.0",
