@@ -26,10 +26,11 @@ export default function Footer() {
           <h2 className="tv-footer__heading">{t('marketplace')}</h2>
           <ul className="tv-footer__links footer-links">
             <li><Link to={BROWSE_HOMES.to}>{t(BROWSE_HOMES.labelKey)}</Link></li>
-            <li><Link to="/work">{t('howItWorks')}</Link></li>
             <li><Link to="/about">{t('aboutUs')}</Link></li>
             <li><Link to="/partnership">{t('partnership')}</Link></li>
-            <li><Link to="/careers">{t('careers')}</Link></li>
+            <li><Link to="/pricing">{t('pgPricing')}</Link></li>
+            <li><Link to="/work">{t('careers')}</Link></li>
+            <li><Link to="/help">{t('pgHelp')}</Link></li>
           </ul>
         </nav>
 

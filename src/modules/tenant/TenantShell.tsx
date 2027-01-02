@@ -37,7 +37,7 @@ export const TenantShell: React.FC = () => {
       onNavigate={id => navigateJourney(navigate, 'renter', id, v => setParams({ view: v }))}
       onLogout={async () => { await logoutUser(); navigate('/login'); }}
       primaryAction={view === 'overview'
-        ? { label: 'payRent', onClick: () => setParams({ view: 'payments' }) }
+        ? { label: t('payRent'), onClick: () => setParams({ view: 'payments' }) }
         : undefined}
     >
       {view === 'overview' && <TenantOverview />}

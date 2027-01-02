@@ -394,6 +394,12 @@ export type TranslationKey =
   | "getDirections"
   | "directionsHint"
   | "afterBookingNote"
+  | "approxAreaOnly"
+  | "exactLocationLockedTitle"
+  | "exactLocationLockedBody"
+  | "messageViaPlatform"
+  | "exactAddress"
+  | "directionsNote"
   | "welcomeName"
   | "dueThisMonth"
   | "noActiveLease"
@@ -656,7 +662,154 @@ export type TranslationKey =
   | "loadingPlatformSettings"
   | "loadingUsers"
   | "noUsersGroup"
-  | "searchPropertiesPlaceholder";
+  | "searchPropertiesPlaceholder"
+  | "invSub"
+  | "invAddProperty"
+  | "invAddUnit"
+  | "invUnits"
+  | "invOccupancy"
+  | "invVacant"
+  | "invVacancy"
+  | "invPropertiesStat"
+  | "invRentPotential"
+  | "invSearchPh"
+  | "invAllStatuses"
+  | "invAllOccupancy"
+  | "invPartial"
+  | "invFull"
+  | "invNoUnits"
+  | "invTableView"
+  | "invCardsView"
+  | "invPropertyCol"
+  | "invRentCol"
+  | "invLeaseCol"
+  | "invActionsCol"
+  | "invManageUnits"
+  | "invEditProperty"
+  | "invArchiveProperty"
+  | "invRestoreProperty"
+  | "invViewPublic"
+  | "invFinance"
+  | "invNoResults"
+  | "invClearSearch"
+  | "invShowing"
+  | "invSelected"
+  | "invBulkArchive"
+  | "invExportCsv"
+  | "invClearSelection"
+  | "invSelectProperty"
+  | "invSelectAll"
+  | "invArchiveConfirm"
+  | "invBulkArchiveConfirm"
+  | "invArchivedToast"
+  | "invRestoredToast"
+  | "invArchiveFailed"
+  | "invLoadError"
+  | "invUnitsLoadWarn"
+  | "invEmptySub"
+  | "invUnitCount"
+  | "invNoLease"
+  | "invLeaseActive"
+  | "invLeaseNotice"
+  | "invRentPaid"
+  | "invRentOverdue"
+  | "invRentPending"
+  | "invRentDue"
+  | "invReserved"
+  | "invDraft"
+  | "invMaintenanceHold"
+  | "invVacating"
+  | "invEditUnit"
+  | "invArchiveUnit"
+  | "invUnitArchived"
+  | "invAddFirstUnit"
+  | "invUnitsOf"
+  | "invSortNewest"
+  | "invSortName"
+  | "invSortRent"
+  | "invSortVacancy"
+  | "invPublic"
+  | "invPrivate"
+  | "invSortBy"
+  | "invStatusFilter"
+  | "invOccupancyFilter"
+  | "invViewMode"
+  | "pgPricing"
+  | "pgHelp"
+  | "pgAboutTitle"
+  | "pgAboutSub"
+  | "pgAboutWhat"
+  | "pgAboutFind"
+  | "pgAboutFindText"
+  | "pgAboutManage"
+  | "pgAboutManageText"
+  | "pgAboutTrust"
+  | "pgAboutTrustText"
+  | "pgAboutCta"
+  | "pgWorkTitle"
+  | "pgWorkSub"
+  | "pgWorkRoles"
+  | "pgWorkRoleEng"
+  | "pgWorkRoleEngText"
+  | "pgWorkRoleOps"
+  | "pgWorkRoleOpsText"
+  | "pgWorkRoleSupport"
+  | "pgWorkRoleSupportText"
+  | "pgWorkCulture"
+  | "pgWorkCulture1"
+  | "pgWorkCulture2"
+  | "pgWorkCulture3"
+  | "pgWorkApply"
+  | "pgWorkApplyText"
+  | "pgPartnerTitle"
+  | "pgPartnerSub"
+  | "pgPartnerAgents"
+  | "pgPartnerAgentsText"
+  | "pgPartnerOwners"
+  | "pgPartnerOwnersText"
+  | "pgPartnerDevs"
+  | "pgPartnerDevsText"
+  | "pgPartnerBanks"
+  | "pgPartnerBanksText"
+  | "pgPartnerBenefits"
+  | "pgPartnerBenefit1"
+  | "pgPartnerBenefit2"
+  | "pgPartnerBenefit3"
+  | "pgPartnerProcess"
+  | "pgPartnerStep1"
+  | "pgPartnerStep2"
+  | "pgPartnerStep3"
+  | "pgPartnerForm"
+  | "pgPartnerName"
+  | "pgPartnerType"
+  | "pgPartnerMsg"
+  | "pgPartnerSend"
+  | "pgPartnerMailNote"
+  | "pgPricingTitle"
+  | "pgPricingSub"
+  | "pgPriceRenter"
+  | "pgPriceRenterText"
+  | "pgPriceOwner"
+  | "pgPriceOwnerText"
+  | "pgPricePartner"
+  | "pgPricePartnerText"
+  | "pgPriceFree"
+  | "pgPriceAsk"
+  | "pgHelpTitle"
+  | "pgHelpSub"
+  | "pgHelpQ1"
+  | "pgHelpA1"
+  | "pgHelpQ2"
+  | "pgHelpA2"
+  | "pgHelpQ3"
+  | "pgHelpA3"
+  | "pgHelpQ4"
+  | "pgHelpA4"
+  | "pgHelpQ5"
+  | "pgHelpA5"
+  | "pgContactUs"
+  | "pgEmailUs"
+  | "pgCallUs";
 
 export const LOCALES: Record<Language, string> = { en: 'en-RW', fr: 'fr-RW', rw: 'rw-RW' };
 
@@ -1042,8 +1195,14 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     backToUnits: "← Back to property units",
     availableUnits: "Available units ({count})",
     getDirections: "Get directions",
-    directionsHint: "Open this address in your preferred maps app for exact directions.",
-    afterBookingNote: "After booking, all of the property's details — including telephone and address — are provided in your booking confirmation and your account.",
+    directionsHint: "Open the exact address in your preferred maps app for directions.",
+    afterBookingNote: "For your safety and the owner's, contact stays on Terraviser. The exact address and directions unlock in your account once your contract is active.",
+    approxAreaOnly: "Approximate area only",
+    exactLocationLockedTitle: "Exact address shared after your contract is active",
+    exactLocationLockedBody: "To protect owners and keep every booking covered by Terraviser, the exact address, map pin and directions are shown only to the owner and to tenants with an active contract for this home. Message or book through Terraviser and the owner will arrange your visit here.",
+    messageViaPlatform: "Message via Terraviser",
+    exactAddress: "Exact address",
+    directionsNote: "Directions note",
     welcomeName: "Welcome, {name}",
     dueThisMonth: "Due this month",
     noActiveLease: "No active lease",
@@ -1138,7 +1297,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     opServicesPh: "Property management, Maintenance, Rent collection",
     opAreasPh: "Kacyiru, Kimironko, Gisozi",
     opContactPrivacy: "Contact & privacy",
-    opContactPrivacyHint: "Your number and email stay private unless you switch them on. Only switched-on details appear on the public page.",
+    opContactPrivacyHint: "Your number and email stay private and are never shown on your public page. Renters contact you through Terraviser messages and bookings, so every deal stays covered.",
     opPhone: "Phone number",
     opWhatsAppNumber: "WhatsApp number",
     opDisplayEmail: "Public email (optional)",
@@ -1307,6 +1466,153 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     loadingUsers: "Loading users…",
     noUsersGroup: "No users in this group",
     searchPropertiesPlaceholder: "Search properties by name or location…",
+    invSub: "Properties, units, occupancy and rent status in one place.",
+    invAddProperty: "Add property",
+    invAddUnit: "Add unit",
+    invUnits: "Units",
+    invOccupancy: "Occupancy",
+    invVacant: "Vacant",
+    invVacancy: "Vacancy",
+    invPropertiesStat: "Properties",
+    invRentPotential: "Monthly rent potential",
+    invSearchPh: "Search property, unit, area or tenant…",
+    invAllStatuses: "All statuses",
+    invAllOccupancy: "All occupancy",
+    invPartial: "Partially occupied",
+    invFull: "Fully occupied",
+    invNoUnits: "No units yet",
+    invTableView: "Table",
+    invCardsView: "Cards",
+    invPropertyCol: "Property",
+    invRentCol: "Rent / month",
+    invLeaseCol: "Lease & rent",
+    invActionsCol: "Actions",
+    invManageUnits: "Manage units",
+    invEditProperty: "Edit property",
+    invArchiveProperty: "Archive property",
+    invRestoreProperty: "Restore property",
+    invViewPublic: "View public page",
+    invFinance: "Money & rent roll",
+    invNoResults: "No properties match your search or filters.",
+    invClearSearch: "Clear search & filters",
+    invShowing: "Showing {shown} of {total}",
+    invSelected: "{count} selected",
+    invBulkArchive: "Archive selected",
+    invExportCsv: "Export CSV",
+    invClearSelection: "Clear selection",
+    invSelectProperty: "Select {name}",
+    invSelectAll: "Select all shown",
+    invArchiveConfirm: "Archive {name} and its units, leases and payments? You can restore the property later.",
+    invBulkArchiveConfirm: "Archive {count} selected properties and their related records?",
+    invArchivedToast: "Property archived",
+    invRestoredToast: "Property restored",
+    invArchiveFailed: "Archive failed. Try again.",
+    invLoadError: "Your inventory could not be loaded.",
+    invUnitsLoadWarn: "Some units could not be loaded; counts may be incomplete.",
+    invEmptySub: "Add your first property, then add its units to track occupancy, leases and rent.",
+    invUnitCount: "{occupied} of {total} units occupied",
+    invNoLease: "No active lease",
+    invLeaseActive: "Lease active",
+    invLeaseNotice: "Lease on notice",
+    invRentPaid: "Rent paid this month",
+    invRentOverdue: "Rent overdue",
+    invRentPending: "Payment proof to verify",
+    invRentDue: "Rent due this month",
+    invReserved: "Reserved",
+    invDraft: "Draft",
+    invMaintenanceHold: "Maintenance hold",
+    invVacating: "Vacating",
+    invEditUnit: "Edit unit",
+    invArchiveUnit: "Archive unit",
+    invUnitArchived: "Unit archived",
+    invAddFirstUnit: "Add your first unit",
+    invUnitsOf: "Units in {name}",
+    invSortNewest: "Newest first",
+    invSortName: "Name A–Z",
+    invSortRent: "Rent high–low",
+    invSortVacancy: "Most vacant first",
+    invPublic: "Public",
+    invPrivate: "Not public",
+    invSortBy: "Sort by",
+    invStatusFilter: "Status filter",
+    invOccupancyFilter: "Occupancy filter",
+    invViewMode: "View mode",
+    pgPricing: "Pricing",
+    pgHelp: "Help",
+    pgAboutTitle: "Renting in Rwanda, made clear and managed",
+    pgAboutSub: "TerraViser helps renters find a house, apartment or villa, and helps owners manage units, leases, rent payments and repairs in one place.",
+    pgAboutWhat: "What TerraViser does",
+    pgAboutFind: "Find a home",
+    pgAboutFindText: "Browse public listings, compare rent and location, then message or reserve with the owner.",
+    pgAboutManage: "Manage rentals",
+    pgAboutManageText: "Owners track properties and units, occupancy, leases, rent proof and maintenance requests from one dashboard.",
+    pgAboutTrust: "Keep records",
+    pgAboutTrustText: "Messages, contracts, payment proof and receipts stay attached to the rental, so both sides can check what happened.",
+    pgAboutCta: "Start with a home search or list a property you own.",
+    pgWorkTitle: "Work with TerraViser",
+    pgWorkSub: "We are a small Rwanda-based team building rental tools for renters and owners. There are no open roles listed right now — introduce yourself and we will keep your note for the next opening.",
+    pgWorkRoles: "Roles we hire for",
+    pgWorkRoleEng: "Engineering",
+    pgWorkRoleEngText: "Web and mobile product work: listings, owner tools, payments proof and messaging.",
+    pgWorkRoleOps: "Property operations",
+    pgWorkRoleOpsText: "Listing quality, owner onboarding and checking that homes match their descriptions.",
+    pgWorkRoleSupport: "Customer success",
+    pgWorkRoleSupportText: "Helping renters and owners in English, French and Kinyarwanda, and turning repeated problems into product fixes.",
+    pgWorkCulture: "How we work",
+    pgWorkCulture1: "Small team, direct feedback, decisions close to the customer.",
+    pgWorkCulture2: "Ship, verify with real users, then improve — no announcement before proof.",
+    pgWorkCulture3: "Rwanda first: prices, languages and payment habits that fit how people here rent.",
+    pgWorkApply: "Apply by email",
+    pgWorkApplyText: "Send your CV and a short note on the role you want and what you have built or managed.",
+    pgPartnerTitle: "Partner with TerraViser",
+    pgPartnerSub: "Bring homes, buildings or services to renters and owners who already manage their rentals here. Tell us what you offer; we agree terms in writing before anything is charged or promised.",
+    pgPartnerAgents: "Agents & brokers",
+    pgPartnerAgentsText: "List and manage homes for your clients, keep enquiries and reservations in one inbox.",
+    pgPartnerOwners: "Owners & managers",
+    pgPartnerOwnersText: "Run units, occupancy, leases, rent proof and repairs from the owner dashboard, with a public owner page.",
+    pgPartnerDevs: "Developers & estates",
+    pgPartnerDevsText: "Bring a building or estate online unit by unit, so vacant homes can be found and reserved.",
+    pgPartnerBanks: "Banks & services",
+    pgPartnerBanksText: "Mortgage, insurance, maintenance and utility services that renters and owners ask for at move-in.",
+    pgPartnerBenefits: "What you get",
+    pgPartnerBenefit1: "A public listing or owner page renters can find and share.",
+    pgPartnerBenefit2: "One place for messages, reservations, leases and payment proof.",
+    pgPartnerBenefit3: "Terms agreed in writing first — no surprise commission or listing fee.",
+    pgPartnerProcess: "How it starts",
+    pgPartnerStep1: "Tell us who you are and what you want to list or offer.",
+    pgPartnerStep2: "We reply with the fit, the terms and any fee in writing.",
+    pgPartnerStep3: "You approve, we set up your listings or page, and you start receiving enquiries.",
+    pgPartnerForm: "Partner enquiry",
+    pgPartnerName: "Your name",
+    pgPartnerType: "Partner type",
+    pgPartnerMsg: "What do you want to list or offer?",
+    pgPartnerSend: "Send enquiry",
+    pgPartnerMailNote: "This opens your email app addressed to our partnerships inbox.",
+    pgPricingTitle: "Simple pricing, agreed before you pay",
+    pgPricingSub: "Browsing and creating an account are free. If a fee ever applies to your rental, it is shown to you and agreed in writing first — never added after the fact.",
+    pgPriceRenter: "Renters",
+    pgPriceRenterText: "Search homes, message owners and reserve. Rent and any deposit are agreed with the owner in your lease.",
+    pgPriceOwner: "Owners",
+    pgPriceOwnerText: "List properties and units and use the owner dashboard. Any platform fee for your account is shown in Settings before it applies.",
+    pgPricePartner: "Partners",
+    pgPricePartnerText: "Agent, developer and service partnerships are priced case by case and agreed in writing before launch.",
+    pgPriceFree: "Free to start",
+    pgPriceAsk: "Ask about pricing",
+    pgHelpTitle: "Help & contact",
+    pgHelpSub: "Answers for renters and owners. Still stuck? Email or call us and include the property or account email involved.",
+    pgHelpQ1: "How do I reserve a home?",
+    pgHelpA1: "Open the listing, choose a move-in date and stay length, and send the reservation. The owner confirms in messages before any lease or payment.",
+    pgHelpQ2: "How do I list my property?",
+    pgHelpA2: "Create an owner account, add the property and its units from the dashboard inventory, add photos and rent, then make it public.",
+    pgHelpQ3: "How is rent paid and proved?",
+    pgHelpA3: "Renters submit payment proof in the app; owners verify it in the rent roll and an EBM receipt can be attached to the record.",
+    pgHelpQ4: "I forgot my password.",
+    pgHelpA4: "Use the forgot-password link on the sign-in page; a reset email is sent to your account address.",
+    pgHelpQ5: "A listing looks wrong or unsafe.",
+    pgHelpA5: "Do not pay outside a confirmed lease. Report it to us by email with the listing link and we will review it.",
+    pgContactUs: "Contact us",
+    pgEmailUs: "Email us",
+    pgCallUs: "Call us",
   },
   fr: {
     browse: "Parcourir",
@@ -1686,8 +1992,14 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     backToUnits: "← Retour aux unités",
     availableUnits: "Unités disponibles ({count})",
     getDirections: "Obtenir l'itinéraire",
-    directionsHint: "Ouvrez cette adresse dans votre application de cartes préférée pour l'itinéraire exact.",
-    afterBookingNote: "Après réservation, tous les détails du bien — y compris téléphone et adresse — sont fournis dans votre confirmation et votre compte.",
+    directionsHint: "Ouvrez l'adresse exacte dans votre application de cartes préférée pour l'itinéraire.",
+    afterBookingNote: "Pour votre sécurité et celle du propriétaire, les échanges restent sur Terraviser. L'adresse exacte et l'itinéraire se débloquent dans votre compte une fois votre contrat actif.",
+    approxAreaOnly: "Zone approximative uniquement",
+    exactLocationLockedTitle: "Adresse exacte partagée une fois votre contrat actif",
+    exactLocationLockedBody: "Pour protéger les propriétaires et garder chaque réservation couverte par Terraviser, l'adresse exacte, le repère sur la carte et l'itinéraire ne sont montrés qu'au propriétaire et aux locataires ayant un contrat actif pour ce logement. Écrivez ou réservez via Terraviser et le propriétaire organisera votre visite ici.",
+    messageViaPlatform: "Écrire via Terraviser",
+    exactAddress: "Adresse exacte",
+    directionsNote: "Note d'itinéraire",
     welcomeName: "Bienvenue, {name}",
     dueThisMonth: "Dû ce mois-ci",
     noActiveLease: "Aucun bail actif",
@@ -1782,7 +2094,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     opServicesPh: "Gestion immobilière, Maintenance, Collecte des loyers",
     opAreasPh: "Kacyiru, Kimironko, Gisozi",
     opContactPrivacy: "Contact et confidentialité",
-    opContactPrivacyHint: "Votre numéro et e-mail restent privés sauf si vous les activez. Seuls les détails activés apparaissent sur la page publique.",
+    opContactPrivacyHint: "Votre numéro et e-mail restent privés et ne sont jamais affichés sur votre page publique. Les locataires vous contactent via les messages et réservations Terraviser, pour que chaque accord reste couvert.",
     opPhone: "Numéro de téléphone",
     opWhatsAppNumber: "Numéro WhatsApp",
     opDisplayEmail: "E-mail public (optionnel)",
@@ -1951,6 +2263,153 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     loadingUsers: "Chargement des utilisateurs…",
     noUsersGroup: "Aucun utilisateur dans ce groupe",
     searchPropertiesPlaceholder: "Rechercher des biens par nom ou emplacement…",
+    invSub: "Biens, unités, occupation et état des loyers au même endroit.",
+    invAddProperty: "Ajouter un bien",
+    invAddUnit: "Ajouter une unité",
+    invUnits: "Unités",
+    invOccupancy: "Occupation",
+    invVacant: "Vacant",
+    invVacancy: "Vacance",
+    invPropertiesStat: "Biens",
+    invRentPotential: "Loyer mensuel potentiel",
+    invSearchPh: "Rechercher un bien, une unité, un quartier ou un locataire…",
+    invAllStatuses: "Tous les statuts",
+    invAllOccupancy: "Toute occupation",
+    invPartial: "Partiellement occupé",
+    invFull: "Entièrement occupé",
+    invNoUnits: "Aucune unité",
+    invTableView: "Tableau",
+    invCardsView: "Cartes",
+    invPropertyCol: "Bien",
+    invRentCol: "Loyer / mois",
+    invLeaseCol: "Bail et loyer",
+    invActionsCol: "Actions",
+    invManageUnits: "Gérer les unités",
+    invEditProperty: "Modifier le bien",
+    invArchiveProperty: "Archiver le bien",
+    invRestoreProperty: "Restaurer le bien",
+    invViewPublic: "Voir la page publique",
+    invFinance: "Argent et loyers",
+    invNoResults: "Aucun bien ne correspond à votre recherche ou à vos filtres.",
+    invClearSearch: "Effacer la recherche et les filtres",
+    invShowing: "Affichage de {shown} sur {total}",
+    invSelected: "{count} sélectionné(s)",
+    invBulkArchive: "Archiver la sélection",
+    invExportCsv: "Exporter CSV",
+    invClearSelection: "Effacer la sélection",
+    invSelectProperty: "Sélectionner {name}",
+    invSelectAll: "Tout sélectionner",
+    invArchiveConfirm: "Archiver {name} ainsi que ses unités, baux et paiements ? Vous pourrez restaurer le bien plus tard.",
+    invBulkArchiveConfirm: "Archiver les {count} biens sélectionnés et leurs dossiers liés ?",
+    invArchivedToast: "Bien archivé",
+    invRestoredToast: "Bien restauré",
+    invArchiveFailed: "Échec de l'archivage. Réessayez.",
+    invLoadError: "Votre inventaire n'a pas pu être chargé.",
+    invUnitsLoadWarn: "Certaines unités n'ont pas pu être chargées ; les totaux peuvent être incomplets.",
+    invEmptySub: "Ajoutez votre premier bien, puis ses unités pour suivre l'occupation, les baux et les loyers.",
+    invUnitCount: "{occupied} unités occupées sur {total}",
+    invNoLease: "Aucun bail actif",
+    invLeaseActive: "Bail actif",
+    invLeaseNotice: "Bail en préavis",
+    invRentPaid: "Loyer payé ce mois",
+    invRentOverdue: "Loyer en retard",
+    invRentPending: "Preuve de paiement à vérifier",
+    invRentDue: "Loyer dû ce mois",
+    invReserved: "Réservé",
+    invDraft: "Brouillon",
+    invMaintenanceHold: "En maintenance",
+    invVacating: "En départ",
+    invEditUnit: "Modifier l'unité",
+    invArchiveUnit: "Archiver l'unité",
+    invUnitArchived: "Unité archivée",
+    invAddFirstUnit: "Ajouter votre première unité",
+    invUnitsOf: "Unités de {name}",
+    invSortNewest: "Plus récents d'abord",
+    invSortName: "Nom A–Z",
+    invSortRent: "Loyer décroissant",
+    invSortVacancy: "Plus vacants d'abord",
+    invPublic: "Public",
+    invPrivate: "Non public",
+    invSortBy: "Trier par",
+    invStatusFilter: "Filtre de statut",
+    invOccupancyFilter: "Filtre d'occupation",
+    invViewMode: "Mode d'affichage",
+    pgPricing: "Tarifs",
+    pgHelp: "Aide",
+    pgAboutTitle: "La location au Rwanda, claire et gérée",
+    pgAboutSub: "TerraViser aide les locataires à trouver une maison, un appartement ou une villa, et aide les propriétaires à gérer unités, baux, loyers et réparations au même endroit.",
+    pgAboutWhat: "Ce que fait TerraViser",
+    pgAboutFind: "Trouver un logement",
+    pgAboutFindText: "Parcourez les annonces publiques, comparez loyer et emplacement, puis écrivez au propriétaire ou réservez.",
+    pgAboutManage: "Gérer les locations",
+    pgAboutManageText: "Les propriétaires suivent biens et unités, occupation, baux, preuves de loyer et demandes de réparation depuis un seul tableau de bord.",
+    pgAboutTrust: "Garder les traces",
+    pgAboutTrustText: "Messages, contrats, preuves de paiement et reçus restent liés à la location, pour que chaque partie puisse vérifier.",
+    pgAboutCta: "Commencez par chercher un logement ou publiez un bien que vous possédez.",
+    pgWorkTitle: "Travailler avec TerraViser",
+    pgWorkSub: "Nous sommes une petite équipe basée au Rwanda qui crée des outils de location pour locataires et propriétaires. Aucun poste n'est ouvert pour le moment — présentez-vous et nous garderons votre message pour la prochaine ouverture.",
+    pgWorkRoles: "Postes que nous recrutons",
+    pgWorkRoleEng: "Ingénierie",
+    pgWorkRoleEngText: "Produit web et mobile : annonces, outils propriétaires, preuves de paiement et messagerie.",
+    pgWorkRoleOps: "Opérations immobilières",
+    pgWorkRoleOpsText: "Qualité des annonces, accueil des propriétaires et vérification des logements.",
+    pgWorkRoleSupport: "Réussite client",
+    pgWorkRoleSupportText: "Aider locataires et propriétaires en anglais, français et kinyarwanda, et transformer les problèmes répétés en corrections produit.",
+    pgWorkCulture: "Notre façon de travailler",
+    pgWorkCulture1: "Petite équipe, retours directs, décisions proches du client.",
+    pgWorkCulture2: "Livrer, vérifier avec de vrais utilisateurs, puis améliorer — aucune annonce avant la preuve.",
+    pgWorkCulture3: "Le Rwanda d'abord : prix, langues et habitudes de paiement adaptés à la location ici.",
+    pgWorkApply: "Postuler par e-mail",
+    pgWorkApplyText: "Envoyez votre CV et une courte note sur le poste visé et ce que vous avez construit ou géré.",
+    pgPartnerTitle: "Devenir partenaire de TerraViser",
+    pgPartnerSub: "Apportez des logements, des bâtiments ou des services aux locataires et propriétaires qui gèrent déjà leurs locations ici. Dites-nous ce que vous proposez ; nous convenons des conditions par écrit avant tout frais ou promesse.",
+    pgPartnerAgents: "Agents et courtiers",
+    pgPartnerAgentsText: "Publiez et gérez les logements de vos clients, gardez demandes et réservations dans une seule boîte.",
+    pgPartnerOwners: "Propriétaires et gestionnaires",
+    pgPartnerOwnersText: "Gérez unités, occupation, baux, preuves de loyer et réparations depuis le tableau de bord propriétaire, avec une page publique.",
+    pgPartnerDevs: "Promoteurs et résidences",
+    pgPartnerDevsText: "Mettez un bâtiment ou une résidence en ligne unité par unité, pour que les logements vacants soient trouvés et réservés.",
+    pgPartnerBanks: "Banques et services",
+    pgPartnerBanksText: "Crédit, assurance, maintenance et services demandés par locataires et propriétaires à l'emménagement.",
+    pgPartnerBenefits: "Ce que vous obtenez",
+    pgPartnerBenefit1: "Une annonce publique ou une page propriétaire que les locataires peuvent trouver et partager.",
+    pgPartnerBenefit2: "Un seul endroit pour messages, réservations, baux et preuves de paiement.",
+    pgPartnerBenefit3: "Conditions convenues par écrit d'abord — aucune commission ni frais surprise.",
+    pgPartnerProcess: "Comment ça commence",
+    pgPartnerStep1: "Dites-nous qui vous êtes et ce que vous voulez publier ou proposer.",
+    pgPartnerStep2: "Nous répondons avec l'adéquation, les conditions et les éventuels frais par écrit.",
+    pgPartnerStep3: "Vous approuvez, nous créons vos annonces ou votre page, et vous commencez à recevoir des demandes.",
+    pgPartnerForm: "Demande de partenariat",
+    pgPartnerName: "Votre nom",
+    pgPartnerType: "Type de partenaire",
+    pgPartnerMsg: "Que voulez-vous publier ou proposer ?",
+    pgPartnerSend: "Envoyer la demande",
+    pgPartnerMailNote: "Ceci ouvre votre application e-mail vers notre boîte partenariats.",
+    pgPricingTitle: "Des tarifs simples, convenus avant de payer",
+    pgPricingSub: "La consultation et la création de compte sont gratuites. Si des frais s'appliquent un jour à votre location, ils vous sont montrés et convenus par écrit d'abord — jamais ajoutés après coup.",
+    pgPriceRenter: "Locataires",
+    pgPriceRenterText: "Cherchez un logement, écrivez aux propriétaires et réservez. Le loyer et la caution sont convenus avec le propriétaire dans votre bail.",
+    pgPriceOwner: "Propriétaires",
+    pgPriceOwnerText: "Publiez biens et unités et utilisez le tableau de bord propriétaire. Tous frais de plateforme pour votre compte sont affichés dans les Paramètres avant de s'appliquer.",
+    pgPricePartner: "Partenaires",
+    pgPricePartnerText: "Les partenariats agents, promoteurs et services sont tarifés au cas par cas et convenus par écrit avant le lancement.",
+    pgPriceFree: "Gratuit pour commencer",
+    pgPriceAsk: "Demander les tarifs",
+    pgHelpTitle: "Aide et contact",
+    pgHelpSub: "Réponses pour locataires et propriétaires. Toujours bloqué ? Écrivez-nous ou appelez-nous en indiquant le bien ou l'e-mail du compte concerné.",
+    pgHelpQ1: "Comment réserver un logement ?",
+    pgHelpA1: "Ouvrez l'annonce, choisissez une date d'emménagement et une durée, puis envoyez la réservation. Le propriétaire confirme par message avant tout bail ou paiement.",
+    pgHelpQ2: "Comment publier mon bien ?",
+    pgHelpA2: "Créez un compte propriétaire, ajoutez le bien et ses unités depuis l'inventaire du tableau de bord, ajoutez photos et loyer, puis rendez-le public.",
+    pgHelpQ3: "Comment le loyer est-il payé et prouvé ?",
+    pgHelpA3: "Les locataires envoient la preuve de paiement dans l'app ; les propriétaires la vérifient dans le registre des loyers et un reçu EBM peut être joint.",
+    pgHelpQ4: "J'ai oublié mon mot de passe.",
+    pgHelpA4: "Utilisez le lien mot de passe oublié sur la page de connexion ; un e-mail de réinitialisation est envoyé à votre adresse.",
+    pgHelpQ5: "Une annonce semble fausse ou dangereuse.",
+    pgHelpA5: "Ne payez pas en dehors d'un bail confirmé. Signalez-la par e-mail avec le lien de l'annonce et nous l'examinerons.",
+    pgContactUs: "Contactez-nous",
+    pgEmailUs: "Écrivez-nous",
+    pgCallUs: "Appelez-nous",
   },
   rw: {
     browse: "Reba",
@@ -2330,8 +2789,14 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     backToUnits: "← Subira ku bice by'inzu",
     availableUnits: "Ibice biboneka ({count})",
     getDirections: "Reba inzira",
-    directionsHint: "Fungura iyi aderesi muri porogaramu y'amakarita ukunda kugira ngo ubone inzira nyayo.",
-    afterBookingNote: "Nyuma yo gufata, ibisobanuro byose by'inzu — harimo telefoni n'aderesi — bitangwa mu kwemeza kwawe no kuri konti yawe.",
+    directionsHint: "Fungura aderesi nyayo muri porogaramu y'amakarita ukunda kugira ngo ubone inzira.",
+    afterBookingNote: "Ku bw'umutekano wawe n'uwa nyir'inzu, itumanaho riguma kuri Terraviser. Aderesi nyayo n'inzira bifunguka kuri konti yawe iyo amasezerano yawe amaze gukora.",
+    approxAreaOnly: "Agace hafi gusa",
+    exactLocationLockedTitle: "Aderesi nyayo itangwa nyuma y'uko amasezerano yawe akora",
+    exactLocationLockedBody: "Kugira ngo turinde ba nyir'inzu kandi buri gufata inzu bikomeze kurindwa na Terraviser, aderesi nyayo, ikimenyetso ku ikarita n'inzira byerekanwa gusa nyir'inzu n'abakodesha bafite amasezerano akora kuri iyi nzu. Andika cyangwa ufate inzu unyuze kuri Terraviser, nyir'inzu azategura gusura kwawe hano.",
+    messageViaPlatform: "Andika unyuze kuri Terraviser",
+    exactAddress: "Aderesi nyayo",
+    directionsNote: "Ibisobanuro by'inzira",
     welcomeName: "Murakaza neza, {name}",
     dueThisMonth: "Ibigomba kwishyurwa uku kwezi",
     noActiveLease: "Nta masezerano akora",
@@ -2426,7 +2891,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     opServicesPh: "Gucunga inzu, Gusana, Kwakira ubukode",
     opAreasPh: "Kacyiru, Kimironko, Gisozi",
     opContactPrivacy: "Kuvugana n'ibanga",
-    opContactPrivacyHint: "Nomero yawe n'imeyili bikomeza kuba ibanga keretse ubifunguye. Ibifunguwe gusa ni byo bigaragara ku rupapuro rusange.",
+    opContactPrivacyHint: "Nomero yawe n'imeyili bikomeza kuba ibanga kandi ntibigaragara ku rupapuro rwawe rusange. Abakodesha baguvugisha banyuze mu butumwa no gufata inzu kuri Terraviser, kugira ngo buri masezerano arindwe.",
     opPhone: "Nomero ya telefoni",
     opWhatsAppNumber: "Nomero ya WhatsApp",
     opDisplayEmail: "Imeyili igaragara (si ngombwa)",
@@ -2595,6 +3060,153 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     loadingUsers: "Abakoresha barimo kuzanwa…",
     noUsersGroup: "Nta bakoresha muri iri tsinda",
     searchPropertiesPlaceholder: "Shakisha inzu ukurikije izina cyangwa aho iherereye…",
+    invSub: "Inzu, ibice, uko byuzuye n'uko ubukode buhagaze ahantu hamwe.",
+    invAddProperty: "Ongeraho inzu",
+    invAddUnit: "Ongeraho igice",
+    invUnits: "Ibice",
+    invOccupancy: "Uko byuzuye",
+    invVacant: "Birimo ubusa",
+    invVacancy: "Ubwanya butagira umukode",
+    invPropertiesStat: "Inzu",
+    invRentPotential: "Ubukode bw'ukwezi bushoboka",
+    invSearchPh: "Shakisha inzu, igice, agace cyangwa umukode…",
+    invAllStatuses: "Imimerere yose",
+    invAllOccupancy: "Uko byuzuye kwose",
+    invPartial: "Byuzuye igice",
+    invFull: "Byuzuye byose",
+    invNoUnits: "Nta bice birahari",
+    invTableView: "Imbonerahamwe",
+    invCardsView: "Amakarita",
+    invPropertyCol: "Inzu",
+    invRentCol: "Ubukode / ukwezi",
+    invLeaseCol: "Amasezerano n'ubukode",
+    invActionsCol: "Ibikorwa",
+    invManageUnits: "Cunga ibice",
+    invEditProperty: "Hindura inzu",
+    invArchiveProperty: "Bika inzu mu bubiko",
+    invRestoreProperty: "Subiza inzu",
+    invViewPublic: "Reba urupapuro rusange",
+    invFinance: "Amafaranga n'ubukode",
+    invNoResults: "Nta nzu ihuye n'ibyo washakishije cyangwa amafirita.",
+    invClearSearch: "Siba ubushakashatsi n'amafirita",
+    invShowing: "Hagaragara {shown} kuri {total}",
+    invSelected: "{count} byahiswemo",
+    invBulkArchive: "Bika ibyahiswemo",
+    invExportCsv: "Ohereza CSV",
+    invClearSelection: "Siba ibyahiswemo",
+    invSelectProperty: "Hitamo {name}",
+    invSelectAll: "Hitamo byose bigaragara",
+    invArchiveConfirm: "Ubike {name} n'ibice byayo, amasezerano n'ubwishyu? Ushobora kuyisubiza nyuma.",
+    invBulkArchiveConfirm: "Ubike inzu {count} zahiswemo n'inyandiko zijyanye nazo?",
+    invArchivedToast: "Inzu yabikiwe",
+    invRestoredToast: "Inzu yasubijwe",
+    invArchiveFailed: "Kubika byanze. Ongera ugerageze.",
+    invLoadError: "Ibintu byawe ntibyabashije gupakirwa.",
+    invUnitsLoadWarn: "Ibice bimwe ntibyapakiwe; imibare ishobora kutuzura.",
+    invEmptySub: "Ongeraho inzu yawe ya mbere, hanyuma ibice byayo kugira ngo ukurikirane uko byuzuye, amasezerano n'ubukode.",
+    invUnitCount: "Ibice {occupied} kuri {total} byuzuye",
+    invNoLease: "Nta masezerano akora",
+    invLeaseActive: "Amasezerano arakora",
+    invLeaseNotice: "Amasezerano ari mu gihe cyo kuva",
+    invRentPaid: "Ubukode bw'uku kwezi bwishyuwe",
+    invRentOverdue: "Ubukode bwatindijwe",
+    invRentPending: "Icyemezo cy'ubwishyu cyo kugenzura",
+    invRentDue: "Ubukode bw'uku kwezi bugomba kwishyurwa",
+    invReserved: "Byabitswe",
+    invDraft: "Ibyateguwe",
+    invMaintenanceHold: "Biri mu isanwa",
+    invVacating: "Bava mu nzu",
+    invEditUnit: "Hindura igice",
+    invArchiveUnit: "Bika igice",
+    invUnitArchived: "Igice cyabikiwe",
+    invAddFirstUnit: "Ongeraho igice cyawe cya mbere",
+    invUnitsOf: "Ibice byo muri {name}",
+    invSortNewest: "Ibya vuba mbere",
+    invSortName: "Izina A–Z",
+    invSortRent: "Ubukode buhanitse mbere",
+    invSortVacancy: "Ibirimo ubusa byinshi mbere",
+    invPublic: "Rusange",
+    invPrivate: "Si rusange",
+    invSortBy: "Shyira ku murongo ukurikije",
+    invStatusFilter: "Ifirita y'imiterere",
+    invOccupancyFilter: "Ifirita y'uko byuzuye",
+    invViewMode: "Uburyo bwo kureba",
+    pgPricing: "Ibiciro",
+    pgHelp: "Ubufasha",
+    pgAboutTitle: "Gukodesha mu Rwanda, bisobanutse kandi bicungwa",
+    pgAboutSub: "TerraViser ifasha abakode kubona inzu, apartama cyangwa villa, ikanafasha ba nyir'inzu gucunga ibice, amasezerano, ubwishyu bw'ubukode n'isanwa ahantu hamwe.",
+    pgAboutWhat: "Icyo TerraViser ikora",
+    pgAboutFind: "Shaka inzu",
+    pgAboutFindText: "Reba inzu ziri ku mugaragaro, ugereranye ubukode n'aho ziherereye, hanyuma wandikire nyir'inzu cyangwa ubike.",
+    pgAboutManage: "Cunga ubukode",
+    pgAboutManageText: "Ba nyir'inzu bakurikirana inzu n'ibice, uko byuzuye, amasezerano, icyemezo cy'ubwishyu n'ibisabwa byo gusanwa kuri dashboard imwe.",
+    pgAboutTrust: "Bika inyandiko",
+    pgAboutTrustText: "Ubutumwa, amasezerano, icyemezo cy'ubwishyu na resi biguma bifitanye isano n'ubukode, kugira ngo impande zombi zibigenzure.",
+    pgAboutCta: "Tangira ushakisha inzu cyangwa ushyireho inzu yawe.",
+    pgWorkTitle: "Kora na TerraViser",
+    pgWorkSub: "Turi itsinda rito ryo mu Rwanda ryubaka ibikoresho by'ubukode ku bakode na ba nyir'inzu. Nta mirimo ifunguye ubu — twiyerekane tuzabika ubutumwa bwawe ku mwanya utaha.",
+    pgWorkRoles: "Imirimo dukeneye",
+    pgWorkRoleEng: "Ubwubatsi bwa tekinoloji",
+    pgWorkRoleEngText: "Ibikorwa bya web na telefoni: inzu zigaragara, ibikoresho bya ba nyir'inzu, icyemezo cy'ubwishyu n'ubutumwa.",
+    pgWorkRoleOps: "Ibikorwa by'inzu",
+    pgWorkRoleOpsText: "Ubwiza bw'inzu zigaragara, kwakira ba nyir'inzu no kugenzura ko inzu zihuye n'ibisobanuro.",
+    pgWorkRoleSupport: "Gufasha abakiriya",
+    pgWorkRoleSupportText: "Gufasha abakode na ba nyir'inzu mu Cyongereza, Igifaransa n'Ikinyarwanda, no guhindura ibibazo bisubiramo mu isanwa ry'igicuruzwa.",
+    pgWorkCulture: "Uko dukora",
+    pgWorkCulture1: "Itsinda rito, ibitekerezo bitaziguye, ibyemezo byegereye umukiriya.",
+    pgWorkCulture2: "Ohereza, genzura ku bakoresha nyabo, hanyuma unonosore — nta tangazo mbere y'icyemezo.",
+    pgWorkCulture3: "Rwanda mbere: ibiciro, indimi n'uburyo bwo kwishyura bijyanye n'uko abantu hano bakodesha.",
+    pgWorkApply: "Saba akazi ukoresheje imeyili",
+    pgWorkApplyText: "Ohereza CV yawe n'ubutumwa bugufi ku murimo ushaka n'icyo wubatse cyangwa wacungiye.",
+    pgPartnerTitle: "Fatanya na TerraViser",
+    pgPartnerSub: "Zana inzu, inyubako cyangwa serivisi ku bakode na ba nyir'inzu basanzwe bacunga ubukode bwabo hano. Tubwire icyo utanga; twemeranya amategeko mu nyandiko mbere y'ikiguzi cyangwa isezerano iryo ari ryo ryose.",
+    pgPartnerAgents: "Abahuza",
+    pgPartnerAgentsText: "Shyiraho kandi ucunge inzu z'abakiriya bawe, ubike ibibazo n'ububiko ahantu hamwe.",
+    pgPartnerOwners: "Ba nyir'inzu n'abacunga inzu",
+    pgPartnerOwnersText: "Cunga ibice, uko byuzuye, amasezerano, icyemezo cy'ubwishyu n'isanwa kuri dashboard ya nyir'inzu, ufite n'urupapuro rusange.",
+    pgPartnerDevs: "Abubaka inzu",
+    pgPartnerDevsText: "Shyira inyubako cyangwa umudugudu ku murongo igice ku kindi, kugira ngo inzu zirimo ubusa ziboneke kandi zibikwe.",
+    pgPartnerBanks: "Amabanki na serivisi",
+    pgPartnerBanksText: "Inguzanyo, ubwishingizi, isanwa na serivisi abakode na ba nyir'inzu basaba binjira mu nzu.",
+    pgPartnerBenefits: "Icyo ubona",
+    pgPartnerBenefit1: "Inzu igaragara cyangwa urupapuro rwa nyir'inzu abakode bashobora kubona no gusangiza abandi.",
+    pgPartnerBenefit2: "Ahantu hamwe h'ubutumwa, ububiko, amasezerano n'icyemezo cy'ubwishyu.",
+    pgPartnerBenefit3: "Amategeko yemeranyijwe mu nyandiko mbere — nta komisiyo cyangwa ikiguzi gitunguranye.",
+    pgPartnerProcess: "Uko bitangira",
+    pgPartnerStep1: "Tubwire uwo uri we n'icyo ushaka gushyiraho cyangwa gutanga.",
+    pgPartnerStep2: "Tuzasubiza twerekana uko bihuye, amategeko n'ikiguzi cyose mu nyandiko.",
+    pgPartnerStep3: "Wemera, dushyiraho inzu zawe cyangwa urupapuro rwawe, utangire kwakira ibibazo.",
+    pgPartnerForm: "Ibisabwa by'ubufatanye",
+    pgPartnerName: "Izina ryawe",
+    pgPartnerType: "Ubwoko bw'umufatanyabikorwa",
+    pgPartnerMsg: "Ni iki ushaka gushyiraho cyangwa gutanga?",
+    pgPartnerSend: "Ohereza icyifuzo",
+    pgPartnerMailNote: "Ibi bifungura porogaramu yawe y'imeyili ijya ku bubiko bwacu bw'ubufatanye.",
+    pgPricingTitle: "Ibiciro byoroshye, byemeranyijwe mbere yo kwishyura",
+    pgPricingSub: "Kureba no gufungura konti ni ubuntu. Niba ikiguzi cyigeze gikoreshwa ku bukode bwawe, kigaragazwa kandi kikemeranywa mu nyandiko mbere — ntikizongerwaho nyuma.",
+    pgPriceRenter: "Abakode",
+    pgPriceRenterText: "Shakisha inzu, wandikire ba nyir'inzu kandi ubike. Ubukode n'ingwate byemeranywa na nyir'inzu mu masezerano yawe.",
+    pgPriceOwner: "Ba nyir'inzu",
+    pgPriceOwnerText: "Shyiraho inzu n'ibice ukoreshe dashboard ya nyir'inzu. Ikiguzi cyose cya platform kuri konti yawe kigaragazwa muri Settings mbere yo gukoreshwa.",
+    pgPricePartner: "Abafatanyabikorwa",
+    pgPricePartnerText: "Ubufatanye bw'abahuza, abubaka inzu na serivisi bugena igiciro hakurikijwe buri kibazo kandi bukemeranywa mu nyandiko mbere yo gutangira.",
+    pgPriceFree: "Ubuntu gutangira",
+    pgPriceAsk: "Baza ibiciro",
+    pgHelpTitle: "Ubufasha n'aho watwandikira",
+    pgHelpSub: "Ibisubizo ku bakode na ba nyir'inzu. Uracyafite ikibazo? Twandikire cyangwa uduhamagare ushyiremo inzu cyangwa imeyili ya konti bireba.",
+    pgHelpQ1: "Nabika nte inzu?",
+    pgHelpA1: "Fungura inzu igaragara, hitamo itariki yo kwinjira n'igihe uzamaramo, wohereze ububiko. Nyir'inzu yemeza mu butumwa mbere y'amasezerano cyangwa ubwishyu ubwo ari bwo bwose.",
+    pgHelpQ2: "Nashyiraho nte inzu yanjye?",
+    pgHelpA2: "Fungura konti ya nyir'inzu, ongeraho inzu n'ibice byayo mu bubiko bwa dashboard, ongeraho amafoto n'ubukode, hanyuma uyishyire ku mugaragaro.",
+    pgHelpQ3: "Ubukode bwishyurwa kandi bukemezwa bute?",
+    pgHelpA3: "Abakode bohereza icyemezo cy'ubwishyu muri porogaramu; ba nyir'inzu bakigenzura mu gitabo cy'ubukode kandi resi ya EBM ishobora guhuzwa n'inyandiko.",
+    pgHelpQ4: "Nibagiwe ijambo ry'ibanga.",
+    pgHelpA4: "Koresha ihuza ryo kwibagirwa ijambo ry'ibanga ku rupapuro rwo kwinjira; imeyili yo guhindura yoherezwa kuri aderesi ya konti yawe.",
+    pgHelpQ5: "Inzu igaragara isa n'itari yo cyangwa itekanye.",
+    pgHelpA5: "Nt wishyure hanze y'amasezerano yemejwe. Tubimenyeshe ukoresheje imeyili ushyiremo ihuza ry'inzu tuzabigenzura.",
+    pgContactUs: "Twandikire",
+    pgEmailUs: "Twandikire imeyili",
+    pgCallUs: "Duhamagare",
   },
 };
 

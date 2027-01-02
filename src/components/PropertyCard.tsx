@@ -4,6 +4,7 @@ import { useLang, type TranslationKey } from '../contexts/LanguageContext';
 import { formatCurrency } from '../utils/format';
 import { WhatsAppIcon, FacebookIcon, CopyIcon, PinIcon } from './Icons';
 import type { Property, Currency } from '../types';
+import { approxArea } from '../features/properties/locationPrivacy';
 
 /* Stored taxonomy values are English; map known ones to i18n keys so
  * listing badges follow the UI language. Unknown values (owner-entered)
@@ -173,22 +174,21 @@ export default function PropertyCard({ property, showActions, onEdit, onDelete, 
           </Link>
         </h3>
 
-        {/* Location */}
-        <a
-          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.location)}`}
-          target="_blank" rel="noreferrer"
-          aria-label={t('onGoogleMaps', { location: property.location })}
+        {/* Approximate area only (anti-bypass): no exact address and
+            no maps/directions link on cards for any viewer; the
+            exact location unlocks on the detail page for the owner
+            and active-contract tenants only. */}
+        <p
           style={{
             display: 'flex', alignItems: 'center', gap: 6, minHeight: 44,
-            textDecoration: 'none', marginTop: -8, marginBottom: -8,
+            margin: '-8px 0',
           }}
-          onClick={e => e.stopPropagation()}
         >
           <PinIcon size={14} color="var(--blue-600)" />
           <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-            {property.location}
+            {approxArea(property)} · {t('approxAreaOnly')}
           </span>
-        </a>
+        </p>
 
         {/* Price */}
         <p style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>

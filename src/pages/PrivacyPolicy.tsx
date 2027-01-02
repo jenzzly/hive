@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 export default function PrivacyPolicy() {
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   return (
-    <div className="container" style={{ paddingBlock: 80, maxWidth: 800, marginInline: 'auto' }}>
+    <div className="container" style={{ paddingBlock: 36, maxWidth: 800, marginInline: 'auto' }}>
       <h1 className="page-title">Privacy Policy</h1>
       <p className="page-subtitle">Last Updated: March 19, 2026</p>
       
-      <div className="card" style={{ marginTop: 40, padding: 40, lineHeight: '1.8' }}>
+      <div className="card" style={{ marginTop: 24, padding: 24, lineHeight: '1.8' }}>
         <section style={{ marginBottom: 30 }}>
           <h2 style={{ fontSize: '1.0625rem', marginBottom: 15, color: 'var(--slate-800)' }}>1. Information We Collect</h2>
           <p>We collect information you provide directly to us when you create an account, list a property, or communicate with other users. This may include your name, email address, phone number, and property details.</p>

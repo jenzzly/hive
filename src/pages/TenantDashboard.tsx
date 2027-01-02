@@ -121,7 +121,7 @@ export default function TenantDashboard() {
         show('Request submitted!');
         const prop = properties.find(p => p.id === data.propertyId);
         if (prop) {
-          const owner = await getUserById(prop.ownerId);
+          const owner = await getUserById(prop.ownerId).catch(() => null);
           if (owner?.email) {
             notifyMaintenanceCreated(owner.email, owner.name, data.title, prop.title);
           }
@@ -277,7 +277,7 @@ export default function TenantDashboard() {
       if (contract && userProfile) {
         const prop = properties.find(p => p.id === contract.propertyId);
         if (prop) {
-          const owner = await getUserById(prop.ownerId);
+          const owner = await getUserById(prop.ownerId).catch(() => null);
           if (owner?.email) {
             notifyNoticePeriod(owner.email, owner.name, userProfile.name, prop.title);
           }

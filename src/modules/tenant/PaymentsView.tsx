@@ -98,11 +98,13 @@ export const PaymentsView: React.FC = () => {
   const latest = payments[0];
   const thisMonth = currentMonthKey();
   const monthPays = payments.filter(p => p.month === thisMonth);
-  const paidThisMonth = monthPays.filter(p => p.status === 'verified').reduce((a, p) => a + p.amount, 0);
-  const pendingThisMonth = monthPays.filter(p => p.status === 'pending').reduce((a, p) => a + p.amount, 0);
+  // Balance is in the contract currency; payments in another
+  // currency must not silently offset it.
+  const paidThisMonth = monthPays.filter(p => p.status === 'verified' && (!contract || p.currency === contract.currency)).reduce((a, p) => a + p.amount, 0);
+  const pendingThisMonth = monthPays.filter(p => p.status === 'pending' && (!contract || p.currency === contract.currency)).reduce((a, p) => a + p.amount, 0);
   const balance = contract ? Math.max(0, contract.rentAmount - paidThisMonth) : 0;
   const grace = contract && typeof contract.lateFeeGraceDays === 'number' ? contract.lateFeeGraceDays : 5;
-  const dueLabel = contract ? `${thisMonth}-${String(1 + grace).padStart(2, '0')}` : '—';
+  const dueLabel = contract ? `${thisMonth}-${String(Math.min(28, 1 + grace)).padStart(2, '0')}` : '—';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

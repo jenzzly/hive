@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getTenantContracts, updateContract } from '../../services/contractService';
-import type { Contract } from '../../types';
+import type { BookingRequest, Contract } from '../../types';
+import { getTenantBookings } from '../../services/bookingService';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../utils/format';
 import { LoadingState, ErrorState, EmptyState, StatCard } from '../../components/StateViews';
@@ -18,6 +19,7 @@ export const LeaseView: React.FC = () => {
   const navigate = useNavigate();
   const { show, ToastContainer } = useToast();
   const [contract, setContract] = useState<Contract | null>(null);
+  const [bookings, setBookings] = useState<BookingRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,11 @@ export const LeaseView: React.FC = () => {
     if (!userProfile?.id) return;
     setLoading(true); setError(null);
     try {
-      const contracts = await getTenantContracts(userProfile.id);
+      const [contracts, myBookings] = await Promise.all([
+        getTenantContracts(userProfile.id),
+        getTenantBookings(userProfile.id).catch(() => [] as BookingRequest[]),
+      ]);
+      setBookings(myBookings);
       setContract(contracts.find(c => c.status === 'active' || c.status === 'on_notice') ?? null);
     } catch (err) {
       console.error(err);
@@ -38,14 +44,27 @@ export const LeaseView: React.FC = () => {
 
   if (loading) return <LoadingState label={t('loadingYourLease')} />;
   if (error) return <ErrorState message={error} onRetry={load} />;
+  const bookingList = bookings.length > 0 && (
+    <section className="tv-card" aria-label="My booking requests" style={{ marginTop: 16 }}>
+      <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>My booking requests</h2>
+      {bookings.map(b => (
+        <p key={b.id} style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '6px 0' }}>
+          {b.moveInDate ? `Move-in ${b.moveInDate} · ` : ''}<strong style={{ textTransform: 'capitalize' }}>{b.status}</strong>
+        </p>
+      ))}
+    </section>
+  );
   if (!contract) {
     return (
-      <EmptyState
-        title={t('noActiveLease')}
-        message="When an owner assigns you a home, your agreement will appear here."
-        actionLabel="Browse properties"
-        onAction={() => navigate('/')}
-      />
+      <div>
+        <EmptyState
+          title={t('noActiveLease')}
+          message="When an owner assigns you a home, your agreement will appear here."
+          actionLabel="Browse properties"
+          onAction={() => navigate('/')}
+        />
+        {bookingList}
+      </div>
     );
   }
 
@@ -101,6 +120,7 @@ export const LeaseView: React.FC = () => {
           No signed agreement file is attached to this lease yet. Ask your owner to upload it.
         </p>
       )}
+      {bookingList}
     </div>
   );
 };

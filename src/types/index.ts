@@ -110,6 +110,10 @@ export interface PublicProfile {
   memberSince?: string;
   services?: string[];
   areas?: string[];
+  /** @deprecated Anti-bypass (2 Jan 2027): direct owner contact and
+   * socials are no longer published or rendered; contact goes
+   * through platform messages/booking. Kept optional only so legacy
+   * mirror docs still type-check until the scrub migration runs. */
   socialLinks?: OwnerPublicPageSettings['socialLinks'];
   phone?: string;
   whatsapp?: string;
@@ -172,7 +176,16 @@ export interface Property {
   subcategory: PropertySubcategory;
   price: number;
   currency: Currency;            // USD or RWF
+  /** Public-safe approximate area (sector/neighbourhood/city).
+   * The exact address lives ONLY in properties/{id}/private/location
+   * (anti-bypass, 2 Jan 2027). `location` mirrors publicArea after
+   * the migration scrub; legacy docs may still hold exact text here,
+   * so public UI must render approxArea(), never location raw. */
+  publicArea?: string;
   location: string;
+  /** Denormalized owner display name (owner user doc is no longer
+   * readable by other users — it carries email/contact). */
+  ownerName?: string;
   amenities: string[];
   images: string[];
   ownerId: string;
@@ -197,6 +210,18 @@ export interface Unit {
 }
 
 export type ContractStatus = 'active' | 'expired' | 'on_notice' | 'archived';
+
+/** Exact location: properties/{id}/private/location. Readable only
+ * by the owner, a systemAdmin, or a renter with an ACTIVE contract
+ * for the property (rules re-check the contract via the access
+ * grant). Never copy these fields onto the public property doc. */
+export interface PrivateLocation {
+  exactAddress?: string;
+  lat?: number;
+  lng?: number;
+  directionsNote?: string;
+  updatedAt?: unknown;
+}
 
 export interface Contract extends PartyNames {
   id: string;

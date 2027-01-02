@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { getOwnerProperties, createProperty, updateProperty, deleteProperty, archiveProperty } from '../services/propertyService';
+import { getPrivateLocation } from '../services/locationAccessService';
 import { getOwnerContracts, createContract, deleteContract, updateContract } from '../services/contractService';
 import { getOwnerRequests, updateMaintenanceRequest } from '../services/maintenanceService';
 import { getOwnerBookings, updateBookingStatus, deleteBooking } from '../services/bookingService';
@@ -64,7 +65,7 @@ const EMPTY_FORM = {
   type: '', subcategory: '',
   price: '',
   currency: 'USD' as Currency,
-  location: '', amenities: '',
+  location: '', exactAddress: '', amenities: '',
   status: 'available' as PropertyStatus, isPublic: true,
 };
 
@@ -460,7 +461,12 @@ export default function OwnerDashboard() {
         category: form.category, type: form.type as any, subcategory: form.subcategory,
         price: Number(form.price),
         currency: form.currency,
+        // Anti-bypass split: form.location is the public area;
+        // exactAddress goes to the private subdoc via the service.
+        publicArea: form.location,
         location: form.location,
+        exactAddress: form.exactAddress,
+        ownerName: userProfile.name,
         amenities: form.amenities.split(',').map(a => a.trim()).filter(Boolean),
         status: form.status, isPublic: form.isPublic,
         ownerId: userProfile.id, images,
@@ -484,14 +490,18 @@ export default function OwnerDashboard() {
     finally { setSaving(false); }
   };
 
-  const handleEdit = (p: Property) => {
+  const handleEdit = async (p: Property) => {
     setEditingId(p.id);
+    // Exact address lives in the private subdoc (owner-readable).
+    const priv = await getPrivateLocation(p.id).catch(() => null);
     setForm({
       title: p.title, description: p.description,
       category: p.category, type: p.type, subcategory: p.subcategory,
       price: String(p.price),
       currency: (p as any).currency ?? 'USD',
-      location: p.location,
+      location: p.publicArea || p.location,
+      exactAddress: priv?.exactAddress
+        || (p.location && p.location !== (p.publicArea || '') ? p.location : ''),
       amenities: p.amenities.join(', '),
       status: p.status, isPublic: p.isPublic,
     });
@@ -666,7 +676,7 @@ export default function OwnerDashboard() {
       
       // Notify Tenant if resolved or progress
       if (status === 'resolved' || status === 'in_progress' || status === 'closed') {
-        const tenant = await getUserById(req.tenantId);
+        const tenant = await getUserById(req.tenantId).catch(() => null);
         if (tenant?.email) {
           notifyMaintenanceResolved(tenant.email, tenant.name, req.title);
         }
@@ -809,7 +819,8 @@ export default function OwnerDashboard() {
           </h2>
           <form onSubmit={handleSave} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
             <div className="form-group"><label className="form-label">Title *</label><input className="form-input" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} required /></div>
-            <div className="form-group"><label className="form-label">Location *</label><input className="form-input" value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} required /></div>
+            <div className="form-group"><label className="form-label">Public area (sector, city) *</label><input className="form-input" value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="e.g. Kimihurura, Kigali" required /><p className="tv-field-help">Shown to everyone. Keep it approximate — no street or plot.</p></div>
+            <div className="form-group"><label className="form-label">Exact address (private)</label><input className="form-input" value={form.exactAddress} onChange={e => setForm(f => ({ ...f, exactAddress: e.target.value }))} placeholder="e.g. KG 11 Ave, Kimihurura" /><p className="tv-field-help">Only you and tenants with an active contract see this, with directions.</p></div>
             <div className="form-group"><label className="form-label">Type</label><PropertyTypeSelector category={form.category} type={form.type} subcategory={form.subcategory} onChange={(field: any, value: string) => setForm(f => ({ ...f, [field]: value }))} /></div>
             <div className="form-group"><label className="form-label">Listing Currency *</label><CurrencyToggle value={form.currency} onChange={c => setForm(f => ({ ...f, currency: c }))} /></div>
             <div className="form-group">

@@ -16,6 +16,7 @@ import type { Contract } from '../types';
 
 import { cleanData } from '../utils/db';
 import { resolvePartyNames } from './partyNames';
+import { syncLocationAccessGrant } from './locationAccessService';
 
 const COL = 'contracts';
 
@@ -29,6 +30,8 @@ export const createContract = async (
     ownerName: names.ownerName,
     createdAt: serverTimestamp(),
   }));
+  // Anti-bypass: active contract grants exact-location access.
+  await syncLocationAccessGrant({ id: ref.id, ...data });
   return ref.id;
 };
 
@@ -45,6 +48,13 @@ export const updateContract = async (
   await updateDoc(doc(db, COL, id), cleanData({
     ...data, tenantName: names.tenantName, ownerName: names.ownerName,
   } as any));
+  // Status/parties in payload: keep the location grant in sync
+  // (activation grants, on_notice/expired/archived revokes).
+  if (data.propertyId && data.tenantId && data.status) {
+    await syncLocationAccessGrant({
+      id, propertyId: data.propertyId, tenantId: data.tenantId, status: data.status,
+    });
+  }
 };
 
 export const deleteContract = async (id: string): Promise<void> => {

@@ -241,7 +241,7 @@ export default function UnitManager({ property, onClose }: Props) {
                           >
                             <div style={{ display: 'flex', gap: 16 }}>
                               <img 
-                                src={unit.images[0] || 'https://via.placeholder.com/100x100?text=No+Image'} 
+                                src={unit.images?.[0] || ''} onError={e => { (e.target as HTMLImageElement).style.visibility = 'hidden'; }} 
                                 alt={unit.title} 
                                 style={S.unitThumb}
                               />

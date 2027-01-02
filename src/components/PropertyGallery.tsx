@@ -6,7 +6,9 @@ interface Props {
 }
 
 export default function PropertyGallery({ images, title }: Props) {
-  const [active, setActive] = useState(0);
+  const [activeRaw, setActive] = useState(0);
+  // Clamp: switching to a unit with fewer images kept a stale index.
+  const active = Math.min(activeRaw, Math.max(0, images.length - 1));
   const [lightbox, setLightbox] = useState(false);
 
   if (!images.length) return (

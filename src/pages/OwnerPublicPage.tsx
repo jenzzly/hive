@@ -4,7 +4,7 @@ import { useLang } from '../contexts/LanguageContext';
 import { getPublicProfile } from '../services/publicProfileService';
 import { getUserBySlug } from '../services/userService';
 import { getOwnerPublicProperties } from '../services/propertyService';
-import { phoneDigits, resolvePublicPage } from '../features/owner-public/presets';
+import { resolvePublicPage } from '../features/owner-public/presets';
 import OwnerPublicView from '../components/OwnerPublicView';
 import { ErrorState } from '../components/StateViews';
 import { LogoMark } from '../components/Logo';
@@ -17,8 +17,8 @@ import type { Property, PublicProfile } from '../types';
  * before the mirror existed fall back to the legacy users-doc read,
  * which still needs sign-in — the owner re-saving in Settings
  * publishes the mirror and makes the page public for everyone.
- * Legacy fallback never exposes email/phone: only a WhatsApp number
- * the owner already published in socialLinks is carried over.
+ * Legacy fallback never exposes direct contact or socials
+ * (anti-bypass): renters reach the owner via platform messages.
  */
 export default function OwnerPublicPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -54,10 +54,8 @@ export default function OwnerPublicPage() {
               memberSince: user.createdAt || undefined,
               services: page.services,
               areas: page.areas,
-              socialLinks: page.socialLinks,
-              whatsapp: page.showWhatsApp
-                ? phoneDigits(user.ownerSettings.socialLinks?.whatsapp) || undefined
-                : undefined,
+              // Anti-bypass: legacy fallback carries no direct
+              // contact or socials; platform messages only.
               publicPage: page,
             };
           } else if (user) {

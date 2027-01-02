@@ -66,8 +66,12 @@ service cloud.firestore {
 
     // ── USERS ──
     match /users/{userId} {
-      allow read: if authed() && (uid() == userId || isPriv()
-                    || resource.data.get('role', '') == 'owner');
+      // Anti-bypass (2 Jan 2027): owner docs are NO longer readable
+      // by other signed-in users — they carry email and legacy
+      // socialLinks.whatsapp, i.e. a direct-contact bypass. Display
+      // names are denormalized (property.ownerName, partyNames);
+      // public owner pages read the sanitized publicProfiles mirror.
+      allow read: if authed() && (uid() == userId || isPriv());
       // Self-registration may only claim renter/tenant or owner, with the
       // auth email. Nobody can self-register as admin/systemAdmin.
       allow create: if authed() && uid() == userId
@@ -96,7 +100,7 @@ service cloud.firestore {
     // publicProfiles/{slug}: the ONLY owner data a signed-out
     // visitor can read, and only while enabled. Owner writes own
     // page (doc id = slug, so slug uniqueness is structural);
-    // contact values may exist only when their show* toggle is on;
+    // direct contact/socials are never published (anti-bypass);
     // verified/reviews/responseLabel are platform-set — owners can
     // neither create nor change them. Field whitelist + size caps
     // keep the mirror from becoming a second user doc.
@@ -104,8 +108,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
                'slug', 'ownerId', 'enabled', 'displayName', 'headline',
                'bio', 'location', 'coverImage', 'logoImage',
-               'memberSince', 'services', 'areas', 'socialLinks',
-               'phone', 'whatsapp', 'email', 'publicPage', 'verified',
+               'memberSince', 'services', 'areas', 'publicPage', 'verified',
                'responseLabel', 'reviews', 'updatedAt'])
              && data.slug == slug
              && data.enabled is bool
@@ -119,10 +122,15 @@ service cloud.firestore {
              && data.publicPage.get('layout', '') in
                   ['classic', 'gallery', 'minimal', 'bold']
              && data.publicPage.get('font', '') in ['inter', 'serif', 'rounded']
-             // Hidden contact must be ABSENT, not just unrendered.
-             && (data.publicPage.get('showPhone', false) == true || !('phone' in data))
-             && (data.publicPage.get('showWhatsApp', false) == true || !('whatsapp' in data))
-             && (data.publicPage.get('showEmail', false) == true || !('email' in data));
+             // Anti-bypass: direct contact/socials must be ABSENT
+             // from the public mirror, whatever legacy toggles say.
+             // (hasOnly above already excludes the keys; explicit
+             // here so the intent survives whitelist edits.)
+             && !('phone' in data) && !('whatsapp' in data)
+             && !('email' in data) && !('socialLinks' in data)
+             && data.publicPage.get('showPhone', false) == false
+             && data.publicPage.get('showWhatsApp', false) == false
+             && data.publicPage.get('showEmail', false) == false;
     }
     match /publicProfiles/{slug} {
       allow read: if resource.data.get('enabled', false) == true
@@ -155,18 +163,66 @@ service cloud.firestore {
     }
 
     // ── PROPERTIES ──
+    // Anti-bypass location split (2 Jan 2027): the public property
+    // doc carries only the approximate area (publicArea/location).
+    // Exact address/coords/owner contact must never be written to
+    // it — they live in properties/{id}/private/location. Deleting
+    // legacy exact fields is allowed (migration scrub); adding or
+    // changing them is not.
+    function exactLocationFields() {
+      return ['exactAddress', 'address', 'coordinates', 'lat', 'lng',
+              'latitude', 'longitude', 'ownerPhone', 'ownerWhatsApp',
+              'ownerEmail'];
+    }
+    function noExactLocationWrite() {
+      return !request.resource.data.keys().hasAny(exactLocationFields());
+    }
+    function noExactLocationChange() {
+      return !changedKeys().hasAny(exactLocationFields())
+             || request.resource.data.keys().hasAny(exactLocationFields()) == false;
+    }
+    // Active-contract check for the private location: rules cannot
+    // query contracts, so access goes through a grant doc
+    // properties/{id}/access/{uid} naming the contract; the contract
+    // itself is re-read and must still be status 'active' with
+    // matching tenant/property on EVERY private read. Expiry,
+    // on_notice or archive therefore revokes access immediately,
+    // and a forged/stale grant alone unlocks nothing.
+    function grantContract(propertyId) {
+      return get(/databases/$(database)/documents/properties/$(propertyId)/access/$(uid())).data;
+    }
+    function hasActiveContractGrant(propertyId) {
+      return authed()
+        && exists(/databases/$(database)/documents/properties/$(propertyId)/access/$(uid()))
+        && 'contractId' in grantContract(propertyId)
+        && exists(/databases/$(database)/documents/contracts/$(grantContract(propertyId).contractId))
+        && get(/databases/$(database)/documents/contracts/$(grantContract(propertyId).contractId)).data.get('status', '') == 'active'
+        && get(/databases/$(database)/documents/contracts/$(grantContract(propertyId).contractId)).data.get('tenantId', '') == uid()
+        && get(/databases/$(database)/documents/contracts/$(grantContract(propertyId).contractId)).data.get('propertyId', '') == propertyId;
+    }
+    function grantValid(propertyId, grantUid) {
+      return request.resource.data.get('tenantId', '') == grantUid
+        && request.resource.data.get('propertyId', '') == propertyId
+        && 'contractId' in request.resource.data
+        && exists(/databases/$(database)/documents/contracts/$(request.resource.data.contractId))
+        && get(/databases/$(database)/documents/contracts/$(request.resource.data.contractId)).data.get('status', '') == 'active'
+        && get(/databases/$(database)/documents/contracts/$(request.resource.data.contractId)).data.get('tenantId', '') == grantUid
+        && get(/databases/$(database)/documents/contracts/$(request.resource.data.contractId)).data.get('propertyId', '') == propertyId;
+    }
     match /properties/{propertyId} {
       allow read: if isPriv()
                     || (resource.data.get('isPublic', false) == true
                         && resource.data.get('status', '') == 'available')
                     || (authed() && (resource.data.get('ownerId', '') == uid()
                                      || resource.data.get('tenantId', '') == uid()));
-      allow create: if isPriv()
-                    || (isOwner() && request.resource.data.ownerId == uid());
+      allow create: if (isPriv()
+                    || (isOwner() && request.resource.data.ownerId == uid()))
+                    && noExactLocationWrite();
       // Owner may edit own property but may not transfer ownership.
-      allow update: if isPriv()
+      allow update: if (isPriv()
                     || (isOwner() && resource.data.get('ownerId', '') == uid()
-                        && immutable(['ownerId']));
+                        && immutable(['ownerId'])))
+                    && noExactLocationChange();
       allow delete: if isPriv()
                     || (isOwner() && resource.data.get('ownerId', '') == uid());
 
@@ -174,6 +230,26 @@ service cloud.firestore {
       // (UnitOperations/UnitForm/useUnitManagement, payload has no
       // ownerId). Previously no match existed, so every owner save was
       // permission-denied; only the super-admin wildcard passed.
+      // Exact location (anti-bypass): owner, systemAdmin, or renter
+      // with an ACTIVE contract for this property (grant-checked).
+      // Approved booking / on_notice / expired do NOT unlock.
+      match /private/{docId} {
+        allow read: if isPriv() || ownsProperty(propertyId)
+                      || hasActiveContractGrant(propertyId);
+        allow write: if isPriv() || ownsProperty(propertyId);
+      }
+
+      // Location access grants: written by the property owner (or
+      // systemAdmin / migration) when a contract activates; rules
+      // validate the named contract. Tenant may read own grant.
+      match /access/{grantUid} {
+        allow read: if isPriv() || ownsProperty(propertyId)
+                      || (authed() && uid() == grantUid);
+        allow create, update: if (isPriv() || ownsProperty(propertyId))
+                      && grantValid(propertyId, grantUid);
+        allow delete: if isPriv() || ownsProperty(propertyId);
+      }
+
       match /units/{unitId} {
         allow read: if isPriv() || ownsProperty(propertyId)
                       || (get(/databases/$(database)/documents/properties/$(propertyId)).data.get('isPublic', false) == true

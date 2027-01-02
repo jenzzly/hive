@@ -26,6 +26,10 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
 import TenantAnalyticsPage from './pages/TenantAnalyticsPage';
 import Company from './pages/Company';
+import Work from './pages/Work';
+import Partnership from './pages/Partnership';
+import Pricing from './pages/Pricing';
+import Help from './pages/Help';
 import { normalizeUserRole, type UserRole } from './types';
 import OwnerPublicPage from './pages/OwnerPublicPage';
 
@@ -39,8 +43,12 @@ export function normalizeRole(role: string): UserRole {
 
 function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
   const { userProfile, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <div className="loading-center"><div className="spinner" /></div>;
-  if (!userProfile) return <Navigate to="/login" replace />;
+  if (!userProfile) {
+    const back = `${location.pathname}${location.search}`;
+    return <Navigate to={`/login?redirect=${encodeURIComponent(back)}`} replace />;
+  }
   if (roles && !roles.includes(normalizeRole(userProfile.role))) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
@@ -53,7 +61,11 @@ function NotFound() {
         <LogoMark size={44} className="tv-notfound__logo" />
         <h1>{t('pageNotFound')}</h1>
         <p>{t('pageNotFoundSub')}</p>
-        <p style={{ marginTop: 16 }}><a className="btn btn-primary" href="/">{t('browseHomes')}</a></p>
+        <p style={{ marginTop: 16, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <a className="btn btn-primary" href="/">{t('browseHomes')}</a>
+          <a className="btn btn-ghost" href="/help">{t('pgHelp')}</a>
+          <a className="btn btn-ghost" href="/pricing">{t('pgPricing')}</a>
+        </p>
       </div>
     </div>
   );
@@ -77,7 +89,7 @@ function LanguageProfileSync() {
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { userProfile, loading } = useAuth();
-  if (loading) return null; // or spinner
+  if (loading) return <div className="loading-center"><div className="spinner" /></div>;
   if (userProfile) {
     const role = normalizeRole(userProfile.role);
     if (role === 'systemAdmin') return <Navigate to="/system-admin" replace />;
@@ -108,9 +120,17 @@ function AppRoutes() {
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/about" element={<Company />} />
-          <Route path="/work" element={<Company />} />
-          <Route path="/careers" element={<Company />} />
-          <Route path="/partnership" element={<Company />} />
+          <Route path="/work" element={<Work />} />
+          <Route path="/careers" element={<Work />} />
+          <Route path="/partnership" element={<Partnership />} />
+          <Route path="/partners" element={<Navigate to="/partnership" replace />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/help" element={<Help />} />
+          <Route path="/faq" element={<Navigate to="/help" replace />} />
+          <Route path="/contact" element={<Navigate to="/help" replace />} />
+          <Route path="/how-it-works" element={<Navigate to="/about" replace />} />
+          <Route path="/properties" element={<Navigate to="/" replace />} />
+          <Route path="/list-property" element={<Navigate to="/register" replace />} />
           <Route path="/p/:slug" element={<OwnerPublicPage />} />
 
 
@@ -119,12 +139,12 @@ function AppRoutes() {
 
           {/* Owner + above */}
           <Route path="/dashboard" element={
-            <ProtectedRoute roles={['owner', 'systemAdmin']}>
+            <ProtectedRoute roles={['owner']}>
               <OwnerShell />
             </ProtectedRoute>
           } />
           <Route path="/analytics" element={
-            <ProtectedRoute roles={['owner', 'systemAdmin']}>
+            <ProtectedRoute roles={['owner']}>
               <RoleAppShell active="analytics" title={t('analytics')}><OwnerAnalyticsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
@@ -164,7 +184,9 @@ function AppRoutes() {
 
           {/* Friendly aliases — /owner 404'd live; land on the dashboard */}
           <Route path="/owner" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/landlord" element={<Navigate to="/dashboard" replace />} />
           <Route path="/renter" element={<Navigate to="/my-rent" replace />} />
+          <Route path="/tenant" element={<Navigate to="/my-rent" replace />} />
 
           {/* Renter — my-rent replaces my-property */}
           <Route path="/my-property" element={<Navigate to="/my-rent" replace />} />
@@ -176,7 +198,7 @@ function AppRoutes() {
 
           <Route path="/renter-analytics" element={
             <ProtectedRoute roles={['renter']}>
-              <RoleAppShell active="overview" title={t('myHome')}><TenantAnalyticsPage /></RoleAppShell>
+              <RoleAppShell active="renter-analytics" title={t('analytics')}><TenantAnalyticsPage /></RoleAppShell>
             </ProtectedRoute>
           } />
           <Route path="/tenant-analytics" element={<Navigate to="/renter-analytics" replace />} />

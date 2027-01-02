@@ -320,7 +320,7 @@ export default function SuperAdminReportsPage() {
         <KpiCard label="Occupancy" value={`${occupancyRate}%`} sub={`${occupied.length} / ${filteredProps.length} units`} color={occupancyRate >= 75 ? 'var(--teal)' : '#f59e0b'} icon={<HomeIcon size={20} color={occupancyRate >= 75 ? 'var(--teal)' : '#f59e0b'} />} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: 24 }}>
         {/* Projection Chart */}
         <div className="card" style={{ padding: 24 }}>
           <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem', marginBottom: 24 }}>Income Projection (6 Months)</h3>

@@ -4,15 +4,14 @@ import { useLang } from '../contexts/LanguageContext';
 import { formatCurrency } from '../utils/format';
 import { Logo, LogoMark } from './Logo';
 import {
-  CheckCircleIcon, CopyIcon, FacebookIcon, HomeIcon, InstagramIcon,
-  MailIcon, MessagesIcon, PhoneIcon, PinIcon, ShareIcon, StarIcon,
-  TwitterIcon, WhatsAppIcon,
+  CheckCircleIcon, CopyIcon, HomeIcon,
+  MessagesIcon, PinIcon, ShareIcon, StarIcon,
 } from './Icons';
 import {
-  BUTTON_RADII, FONT_STACKS, phoneDigits, resolvePublicPage, safeAccent,
-  safeUrl, themeById,
+  BUTTON_RADII, FONT_STACKS, resolvePublicPage, safeAccent, themeById,
 } from '../features/owner-public/presets';
 import type { Property, PublicProfile } from '../types';
+import { approxArea } from '../features/properties/locationPrivacy';
 
 /**
  * Presentational owner public page (2 Jan 2027) — rendered by
@@ -54,9 +53,9 @@ export default function OwnerPublicView({
   const accent = safeAccent(page.accentColor, theme.accent);
   const fonts = FONT_STACKS[page.font];
   const url = pageUrl ?? (typeof window !== 'undefined' ? window.location.href : '');
-  const phone = phoneDigits(profile.phone);
-  const whatsapp = phoneDigits(profile.whatsapp);
-  const email = profile.email?.trim() ?? '';
+  // Anti-bypass (2 Jan 2027): direct owner contact is never
+  // rendered here, even if a legacy mirror doc still carries it.
+  // Contact is platform messages/booking only.
   const memberYear = profile.memberSince ? new Date(profile.memberSince).getFullYear() : NaN;
   const reviews = Array.isArray(profile.reviews) ? profile.reviews.filter(r => r?.text) : [];
   const avgRating = reviews.length
@@ -90,34 +89,19 @@ export default function OwnerPublicView({
 
   const ctas = (
     <div className="op-ctas">
-      {whatsapp && (
-        <a className="op-btn op-btn--primary" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">
-          <WhatsAppIcon size={17} /> WhatsApp
-        </a>
+      {/* Conversations are property-scoped; /messages?ownerId= created
+          no thread (dead CTA). Message via a real listing instead,
+          and hide the button when the owner has no public listing.
+          Anti-bypass: this platform message is the only contact CTA. */}
+      {properties[0] && (
+        <Link className="op-btn op-btn--primary" to={preview ? '#' : `/property/${properties[0].id}`}
+          onClick={preview ? e => e.preventDefault() : undefined}>
+          <MessagesIcon size={16} /> {t('messageViaPlatform')}
+        </Link>
       )}
-      {phone && (
-        <a className="op-btn" href={`tel:+${phone}`}>
-          <PhoneIcon size={16} /> {t('opCall')}
-        </a>
-      )}
-      {email && (
-        <a className="op-btn" href={`mailto:${email}`}>
-          <MailIcon size={16} /> {t('opEmailOwner')}
-        </a>
-      )}
-      <Link className="op-btn" to={preview ? '#' : `/messages?ownerId=${profile.ownerId}`}
-        onClick={preview ? e => e.preventDefault() : undefined}>
-        <MessagesIcon size={16} /> {t('sendMessage')}
-      </Link>
     </div>
   );
 
-  const socials = [
-    { href: safeUrl(page.socialLinks?.facebook), label: 'Facebook', icon: <FacebookIcon size={18} /> },
-    { href: safeUrl(page.socialLinks?.instagram), label: 'Instagram', icon: <InstagramIcon size={18} /> },
-    { href: safeUrl(page.socialLinks?.twitter), label: 'X', icon: <TwitterIcon size={18} /> },
-    { href: safeUrl(page.socialLinks?.website), label: 'Website', icon: <ShareIcon size={16} /> },
-  ].filter(s => s.href);
 
   return (
     <article className={`op${preview ? ' op--preview' : ''}`} data-layout={page.layout} style={style}>
@@ -169,7 +153,7 @@ export default function OwnerPublicView({
 
         {ctas}
 
-        {(profile.bio || page.services?.length || page.areas?.length || socials.length > 0) && (
+        {(profile.bio || page.services?.length || page.areas?.length) && (
           <section className="op-about">
             {profile.bio && (
               <>
@@ -190,13 +174,6 @@ export default function OwnerPublicView({
                   {page.areas.map(a => <li key={a}><PinIcon size={12} /> {a}</li>)}
                 </ul>
               </>
-            )}
-            {socials.length > 0 && (
-              <div className="op-socials">
-                {socials.map(s => (
-                  <a key={s.label} href={s.href} target="_blank" rel="noreferrer" aria-label={s.label}>{s.icon}</a>
-                ))}
-              </div>
             )}
           </section>
         )}
@@ -230,7 +207,7 @@ export default function OwnerPublicView({
                         {formatCurrency(p.price, p.currency, language)}<small> / {t('perMonth')}</small>
                       </strong>
                       <span className="op-card__title">{p.title}</span>
-                      <span className="op-card__loc"><PinIcon size={12} /> {p.location}</span>
+                      <span className="op-card__loc"><PinIcon size={12} /> {approxArea(p)}</span>
                       <span className="op-card__tags">
                         {p.category && <em>{p.category}</em>}
                         {p.type && <em>{p.type}</em>}

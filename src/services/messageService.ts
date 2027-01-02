@@ -187,7 +187,9 @@ export const subscribeToMessages = (
   const q = query(
     collection(db, MSGS),
     where('conversationId', '==', conversationId),
-    orderBy('createdAt', 'asc'),
+    // Newest 300 (asc+limit hid every message after #300, including
+    // the one just sent); reversed below for chronological display.
+    orderBy('createdAt', 'desc'),
     limit(300),
   );
   return onSnapshot(q, snap => {
@@ -198,7 +200,7 @@ export const subscribeToMessages = (
         id: d.id,
         createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? data.createdAt ?? '',
       } as Message & { deleted?: boolean };
-    });
+    }).reverse();
     callback(msgs);
   }, err => {
     console.error('[subscribeToMessages]', err);

@@ -121,3 +121,10 @@ function normalize(snap: any): MaintenanceRequest {
     resolvedAt: data.resolvedAt?.toDate?.()?.toISOString?.() ?? data.resolvedAt,
   } as MaintenanceRequest;
 }
+
+/** Privileged only (systemAdmin): whole-collection list denies for
+ *  owner/renter. Bounded, newest first. */
+export const getAllRequests = async (max = 500): Promise<MaintenanceRequest[]> => {
+  const snap = await getDocs(query(collection(db, COL), orderBy('createdAt', 'desc'), limit(max)));
+  return snap.docs.map(normalize);
+};

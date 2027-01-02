@@ -6,7 +6,7 @@ import { useLang } from '../contexts/LanguageContext';
 import { logoutUser } from '../services/authService';
 import { subscribeToConversations } from '../services/messageService';
 import type { Conversation } from '../types';
-import { ClipboardIcon, HomeIcon, SignOutIcon, UserIcon, WalletIcon } from './Icons';
+import { ClipboardIcon, HomeIcon, MessagesIcon, SignOutIcon, UserIcon, WalletIcon } from './Icons';
 import { Logo } from './Logo';
 import LanguageSelect from './LanguageSelect';
 import { PUBLIC_NAV, ROLE_HOME, isAppRoute, normalizeJourneyRole } from './JourneyNav';
@@ -78,8 +78,10 @@ export default function Navbar() {
 
   const navIcons: Record<string, ReactNode> = {
     browse: <HomeIcon size={18} />,
-    how: <ClipboardIcon size={18} />,
     owners: <WalletIcon size={18} />,
+    pricing: <WalletIcon size={18} />,
+    work: <ClipboardIcon size={18} />,
+    help: <MessagesIcon size={18} />,
   };
   const discoveryLinks = PUBLIC_NAV;
 

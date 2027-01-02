@@ -763,19 +763,8 @@ export default function SettingsPage() {
                       placeholder={t('opAreasPh')} aria-describedby="set-owner-areas-help" />
                     <p className="tv-field-help" id="set-owner-areas-help">{t('opCommaHint')}</p>
                   </div>
-                  <div className="form-group">
-                    <span className="form-label">{t('opSocialLinks')}</span>
-                    <div className="op-social-grid">
-                      {(['facebook', 'instagram', 'twitter', 'website'] as const).map(net => (
-                        <input key={net} className="form-input" aria-label={net}
-                          value={pageCfg.socialLinks?.[net] ?? ''}
-                          onChange={e => patchPage({
-                            socialLinks: { ...pageCfg.socialLinks, [net]: e.target.value },
-                          })}
-                          placeholder={net === 'website' ? 'https://…' : `${net}.com/…`} inputMode="url" />
-                      ))}
-                    </div>
-                  </div>
+                  {/* Anti-bypass: no social links on the public page;
+                      renters contact the owner via Terraviser. */}
                 </div>
 
                 <div className="op-custom__group">
@@ -802,9 +791,6 @@ export default function SettingsPage() {
                     <p className="tv-field-help" id="set-owner-email-help">{t('opDisplayEmailHint')}</p>
                   </div>
                   {([
-                    ['showPhone', t('opShowPhone')],
-                    ['showWhatsApp', t('opShowWhatsApp')],
-                    ['showEmail', t('opShowEmail')],
                     ['showStats', t('opShowStats')],
                     ['showListings', t('opShowListings')],
                   ] as const).map(([key, label]) => (
@@ -846,10 +832,6 @@ export default function SettingsPage() {
                     memberSince: userProfile.createdAt || undefined,
                     services: cleanList(servicesText.split(',')),
                     areas: cleanList(areasText.split(',')),
-                    socialLinks: pageCfg.socialLinks,
-                    phone: pageCfg.showPhone ? contact.phone : undefined,
-                    whatsapp: pageCfg.showWhatsApp ? (contact.whatsapp || contact.phone) : undefined,
-                    email: pageCfg.showEmail ? (contact.email || userProfile.email) : undefined,
                     publicPage: pageCfg,
                   }}
                 />
