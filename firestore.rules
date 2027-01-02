@@ -157,7 +157,20 @@ service cloud.firestore {
              && data.publicPage.get('showEmail', false) == false;
     }
     match /publicProfiles/{slug} {
-      allow read: if resource.data.get('enabled', false) == true
+      // get vs list split (2 Jan 2027, slug-taken false positive):
+      // for a NONEXISTENT doc resource is null, so dereferencing
+      // resource.data errored and the get was DENIED — the client
+      // read that denial as "slug taken" and a legacy owner with no
+      // mirror could never save slug 'janvier'. Allow get on a
+      // missing doc (returns exists=false, leaks nothing beyond
+      // "no enabled page here"); list keeps the old condition, so
+      // enumerating mirrors is no easier than before. A disabled
+      // mirror still denies get to everyone but its owner/priv.
+      allow get: if resource == null
+                    || resource.data.get('enabled', false) == true
+                    || (authed() && resource.data.get('ownerId', '') == uid())
+                    || isPriv();
+      allow list: if resource.data.get('enabled', false) == true
                     || (authed() && resource.data.get('ownerId', '') == uid())
                     || isPriv();
       allow create: if isOwner()
