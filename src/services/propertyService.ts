@@ -1,7 +1,10 @@
 import {
-  collection, doc, addDoc, updateDoc, deleteDoc,
+  collection, doc, addDoc, updateDoc, deleteDoc, deleteField,
   getDoc, getDocs, query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
+import { approxArea, derivePublicArea, EXACT_LOCATION_FIELDS } from '../features/properties/locationPrivacy';
+import { savePrivateLocation } from './locationAccessService';
+import type { PrivateLocation } from '../types';
 import { db } from './firebase';
 import type { Property } from '../types';
 import { resolveFileUrl } from '../utils/contentsUpload';
@@ -10,9 +13,16 @@ const COL = 'properties';
 
 // ─── helpers ────────────────────────────────────────────────────────
 function normalize(snap: any): Property {
-  const d = snap.data();
+  const d = { ...snap.data() };
+  // Anti-bypass defense in depth: exact-location/contact fields are
+  // stripped from every client-side property object, even if a
+  // legacy doc still carries them. (Rules + migration remove them
+  // from storage; `location` legacy exact text is handled by
+  // approxArea() at render and scrubbed by the migration.)
+  for (const f of EXACT_LOCATION_FIELDS) delete d[f];
   return {
     ...d,
+    publicArea: d.publicArea || derivePublicArea(d.location),
     id: snap.id,
     images: (d.images || []).map(resolveFileUrl),
     contractTemplate: d.contractTemplate ? resolveFileUrl(d.contractTemplate) : undefined,
@@ -109,19 +119,50 @@ export const getAllProperties = async (max = 500): Promise<Property[]> => {
 import { cleanData } from '../utils/db';
 
 // ─── write ──────────────────────────────────────────────────────────
+/** Write payload may carry the exact location; it is split into
+ * properties/{id}/private/location and NEVER stored on the public
+ * doc. Public doc gets publicArea, with `location` mirroring it
+ * (backward compat for old clients/search). */
+export type PropertyWrite = Partial<Property> & PrivateLocation & {
+  exactAddress?: string;
+};
+
+function splitLocation(data: PropertyWrite): {
+  publicData: Record<string, unknown>; exact: PrivateLocation | null;
+} {
+  const { exactAddress, lat, lng, directionsNote, ...rest } = data as any;
+  const publicData: Record<string, unknown> = { ...rest };
+  for (const f of EXACT_LOCATION_FIELDS) delete publicData[f];
+  const area = (rest.publicArea?.trim())
+    || derivePublicArea(exactAddress || rest.location);
+  if (area) { publicData.publicArea = area; publicData.location = area; }
+  const exact: PrivateLocation | null =
+    (exactAddress?.trim() || typeof lat === 'number' || directionsNote?.trim())
+      ? { exactAddress, lat, lng, directionsNote } : null;
+  return { publicData, exact };
+}
+
 export const createProperty = async (
-  data: Omit<Property, 'id' | 'createdAt'>,
+  data: Omit<Property, 'id' | 'createdAt'> & PrivateLocation,
 ): Promise<string> => {
+  const { publicData, exact } = splitLocation(data);
   const ref = await addDoc(collection(db, COL), cleanData({
-    ...data,
+    ...publicData,
     createdAt: serverTimestamp(),
   }));
+  if (exact) await savePrivateLocation(ref.id, exact);
   return ref.id;
 };
 
-export const updateProperty = async (id: string, data: Partial<Property>): Promise<void> => {
-  await updateDoc(doc(db, COL, id), cleanData(data as any));
+export const updateProperty = async (id: string, data: PropertyWrite): Promise<void> => {
+  const { publicData, exact } = splitLocation(data);
+  // Scrub any legacy exact fields still on the public doc.
+  for (const f of EXACT_LOCATION_FIELDS) publicData[f] = deleteField();
+  await updateDoc(doc(db, COL, id), cleanData(publicData as any));
+  if (exact) await savePrivateLocation(id, exact);
 };
+
+export { approxArea };
 
 export const deleteProperty = async (id: string): Promise<void> => {
   await deleteDoc(doc(db, COL, id));

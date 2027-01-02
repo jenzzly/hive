@@ -92,7 +92,7 @@ export const subscribeToAuthState = (
 
 export const resetPassword = async (email: string): Promise<void> => {
   await sendPasswordResetEmail(auth, email, {
-    url: 'http://terraviser.com/account_reset',
+    url: 'https://terraviser.com/account_reset',
   });
 };
 

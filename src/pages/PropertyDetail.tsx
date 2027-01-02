@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getProperty } from '../services/propertyService';
-import { getUserProfile } from '../services/authService';
-// FIX: import from services/ (the single canonical email file), not utils/
-import { notifyOwnerContact, notifyOwnerBookingRequest } from '../services/emailService';
 import { createBookingRequest } from '../services/bookingService';
-import { getOrCreateConversation } from '../services/messageService';
+import { getOrCreateConversation, sendMessage } from '../services/messageService';
+import { approxArea, directionsUrl } from '../features/properties/locationPrivacy';
+import {
+  getLocationEntitlement, getPrivateLocation, type LocationEntitlement,
+} from '../services/locationAccessService';
+import type { PrivateLocation } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LanguageContext';
 import PropertyGallery from '../components/PropertyGallery';
 import { useSettings } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/format';
-import type { Property, User, Unit } from '../types';
+import type { Property, Unit } from '../types';
 import { getPropertyUnits } from '../services/unitService';
 import { ErrorState, EmptyState } from '../components/StateViews';
 
@@ -32,7 +34,6 @@ export default function PropertyDetail() {
   const { defaultCurrency } = useSettings();
 
   const [property, setProperty] = useState<Property | null>(null);
-  const [owner, setOwner] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [contactMsg, setContactMsg] = useState('');
   const [bookingMsg, setBookingMsg] = useState('');
@@ -76,33 +77,46 @@ export default function PropertyDetail() {
     });
   }, [id, t]);
 
-  // FIX: Load owner profile in a separate effect that re-runs whenever
-  // firebaseUser changes. Previously this was nested inside the property
-  // fetch and ran only once — if auth resolved after the property loaded
-  // (very common on first paint), owner stayed null and emails were never sent.
+  // Anti-bypass entitlement: exact address/directions only for the
+  // owner, a systemAdmin, or a renter with an ACTIVE contract for
+  // this property. Approved booking alone does not unlock (strict).
+  // The owner user doc is never read here (it carries email/contact;
+  // rules no longer allow other users to read it) — the display name
+  // is denormalized on the property as ownerName.
+  const [entitlement, setEntitlement] = useState<LocationEntitlement>(null);
+  const [privateLocation, setPrivateLocation] = useState<PrivateLocation | null>(null);
   useEffect(() => {
     if (!property) return;
-    getUserProfile(property.ownerId)
-      .then(ownerData => setOwner(ownerData))
-      .catch(() => setOwner(null));
-  }, [property, firebaseUser]); // re-run when user signs in/out
+    let cancelled = false;
+    setEntitlement(null); setPrivateLocation(null);
+    getLocationEntitlement(property, firebaseUser?.uid, userProfile?.role)
+      .then(async ent => {
+        if (cancelled) return;
+        setEntitlement(ent);
+        if (ent) {
+          const priv = await getPrivateLocation(property.id).catch(() => null);
+          if (!cancelled) setPrivateLocation(priv);
+        }
+      })
+      .catch(() => { if (!cancelled) setEntitlement(null); });
+    return () => { cancelled = true; };
+  }, [property, firebaseUser, userProfile?.role]);
 
   const handleContact = async () => {
-    if (!owner || !userProfile || !property || sending) return;
+    if (!userProfile || !property || sending) return;
     if (!contactMsg.trim()) { setContactError(t('writeMessageToOwner')); return; }
     setSending(true); setContactError('');
     try {
-      await notifyOwnerContact(
-        owner.email,
-        owner.name,
-        userProfile.name,
-        property.title,
-        contactMsg,
+      // Platform message only — never direct email/phone/WhatsApp.
+      const convId = await getOrCreateConversation(
+        property.id, property.title, property.ownerId, userProfile.id,
+        { tenantName: userProfile.name, ownerName: property.ownerName },
       );
+      await sendMessage(convId, userProfile.id, userProfile.name, contactMsg.trim(), 'owner');
       setSent(true);
       setContactMsg('');
     } catch (err: any) {
-      console.error('Contact email failed:', err);
+      console.error('Contact message failed:', err);
       setContactError(t('messageSendFailed'));
     } finally { setSending(false); }
   };
@@ -127,7 +141,7 @@ export default function PropertyDetail() {
         ownerId: property.ownerId,
         // Denormalized: owner cannot read the renter user doc.
         tenantName: userProfile.name,
-        ownerName: owner?.name,
+        ownerName: property.ownerName,
         message: fullMessage,
         moveInDate,
         durationMonths: Number(durationMonths),
@@ -142,18 +156,10 @@ export default function PropertyDetail() {
         property.title + (selectedUnit ? ` - ${selectedUnit.title}` : ''),
         property.ownerId,
         userProfile.id,
-        { tenantName: userProfile.name, ownerName: owner?.name },
+        { tenantName: userProfile.name, ownerName: property.ownerName },
       );
-      // Email notification to owner (fire-and-forget)
-      if (owner) {
-        notifyOwnerBookingRequest(
-          owner.email,
-          owner.name,
-          userProfile.name,
-          property.title + (selectedUnit ? ` - ${selectedUnit.title}` : ''),
-          fullMessage,
-        );
-      }
+      // No client-side owner email: the owner address is private
+      // (anti-bypass); the booking + conversation notify in-app.
       setBooked(true);
       setBookingMsg('');
     } catch (e: any) {
@@ -172,12 +178,26 @@ export default function PropertyDetail() {
     </div>
   );
 
-  const isAvailable = property.status === 'available' || (property as any).lifecycleStatus === 'active';
+  const isOwnProperty = !!userProfile && userProfile.id === property.ownerId;
+  const isAvailable = !isOwnProperty
+    && (property.status === 'available' || (property as any).lifecycleStatus === 'active')
+    && (!selectedUnit || selectedUnit.status === 'available');
   const rawType = (property as any).subcategory || (property as any).type || (property as any).propertyType || '';
   const typeKey = TYPE_LABEL_KEYS[String(rawType).toLowerCase()];
   const displayType = typeKey ? t(typeKey) : rawType;
   const categoryKey = TYPE_LABEL_KEYS[String((property as any).category || '').trim().toLowerCase()];
   const displayCategory = categoryKey ? t(categoryKey) : ((property as any).category || '');
+  const area = approxArea(property);
+  // Legacy fallback: before the migration, exact text may still sit
+  // in property.location. Only surface it to entitled viewers, and
+  // only when it carries more detail than the approximate area.
+  const exactAddress = entitlement
+    ? (privateLocation?.exactAddress
+       || (property.location && property.location !== area ? property.location : ''))
+    : '';
+  const exactDirections = entitlement
+    ? directionsUrl({ exactAddress, lat: privateLocation?.lat, lng: privateLocation?.lng })
+    : null;
 
   // The action card content
   const ActionCard = (
@@ -196,7 +216,7 @@ export default function PropertyDetail() {
         <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}> {t('perMonth')} </span>
       </div>
       < div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 5 }}>
-        📍 {property.location}
+        📍 {area} · {t('approxAreaOnly')}
       </div>
 
       {/* Status */}
@@ -347,11 +367,11 @@ export default function PropertyDetail() {
 
       {/* Owner info */}
       {
-        owner && (
+        property.ownerName && (
           <div style={S.ownerRow}>
-            <div style={S.ownerAvatar}> {owner.name.charAt(0).toUpperCase()} </div>
+            <div style={S.ownerAvatar}> {property.ownerName.charAt(0).toUpperCase()} </div>
             < div >
-              <div style={{ fontWeight: 600, fontSize: '0.8125rem', color: 'var(--text-primary)' }}> {owner.name} </div>
+              <div style={{ fontWeight: 600, fontSize: '0.8125rem', color: 'var(--text-primary)' }}> {property.ownerName} </div>
               < div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }
               }> {t('propertyOwner')} </div>
             </div>
@@ -362,7 +382,7 @@ export default function PropertyDetail() {
 
   return (
     <div className="container page" >
-      <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)} style={{ marginBottom: 20 }}>
+      <button className="btn btn-ghost btn-sm" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} style={{ marginBottom: 20 }}>
         {t('back')}
       </button>
 
@@ -406,27 +426,26 @@ export default function PropertyDetail() {
                 <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', marginBottom: 16 }}>
                   {t('availableUnits', { count: units.length })}
                 </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(200px, 100%), 1fr))', gap: 16 }}>
                   {units.map(unit => (
                     <div 
                       key={unit.id} 
                       className="card" 
                       style={{ 
-                        padding: 16, 
-                        cursor: 'pointer', 
+                        padding: 16,
+                        cursor: unit.status === 'available' ? 'pointer' : 'not-allowed', opacity: unit.status === 'available' ? 1 : 0.65,
                         transition: 'transform 0.2s',
                         border: '1px solid var(--border)'
                       }}
-                      onClick={() => setSelectedUnit(unit)}
+                      onClick={() => { if (unit.status === 'available') setSelectedUnit(unit); }}
                       onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'}
                       onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
                     >
-                      <div style={{ height: 120, borderRadius: 8, overflow: 'hidden', marginBottom: 12 }}>
-                        <img 
-                          src={unit.images[0] || 'https://via.placeholder.com/300x200?text=No+Image'} 
-                          alt={unit.title}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
+                      <div style={{ height: 120, borderRadius: 8, overflow: 'hidden', marginBottom: 12, background: 'var(--violet-100, #ede9fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--violet-600, #6d28d9)', fontWeight: 700 }}>
+                        {unit.images?.[0]
+                          ? <img src={unit.images[0]} alt={unit.title} loading="lazy"
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          : <span>{unit.title}</span>}
                       </div>
                       <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: 4 }}>{unit.title}</div>
                       <div style={{ color: 'var(--teal)', fontWeight: 700, fontSize: '0.9375rem' }}>
@@ -456,31 +475,65 @@ export default function PropertyDetail() {
                 </div>
               )}
 
-            {/* Property Location Section */}
+            {/* Property Location Section — anti-bypass: approximate
+                area for everyone; exact address + directions only
+                for owner / systemAdmin / active-contract tenant. */}
             <div style={{ marginTop: 32, borderTop: '1px solid var(--border)', paddingTop: 24 }}>
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9375rem', marginBottom: 16 }}>📍 {t('propertyLocation')}</h3>
-              
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '24px 20px', textAlign: 'center' }}>
-                <div style={{ fontSize: '1rem', fontWeight: 700, color: '#1a1a1a', marginBottom: 8 }}>{property.location}</div>
-                <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: 20 }}>{t('directionsHint')}</p>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.location)}`}
-                  target="_blank" rel="noreferrer"
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 10,
-                    background: '#5b21b6', color: '#fff', padding: '12px 24px',
-                    borderRadius: 8, fontWeight: 700, textDecoration: 'none',
-                    fontSize: '0.875rem', transition: 'all 0.15s',
-                    boxShadow: '0 4px 12px rgba(0,53,128,0.2)'
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = '#4c1d95'}
-                  onMouseLeave={e => e.currentTarget.style.background = '#5b21b6'}
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                  {t('getDirections')}
-                </a>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: '#1a1a1a', marginBottom: 8 }}>{area}</div>
+                <p style={{ fontSize: '0.8125rem', color: '#64748b', marginBottom: 16 }}>{t('approxAreaOnly')}</p>
+                {entitlement && (exactAddress || exactDirections) ? (
+                  <>
+                    {exactAddress && (
+                      <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#1a1a1a', marginBottom: 8 }}>
+                        {t('exactAddress')}: {exactAddress}
+                      </div>
+                    )}
+                    {privateLocation?.directionsNote && (
+                      <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: 16 }}>
+                        {t('directionsNote')}: {privateLocation.directionsNote}
+                      </p>
+                    )}
+                    <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: 20 }}>{t('directionsHint')}</p>
+                    {exactDirections && (
+                      <a
+                        href={exactDirections}
+                        target="_blank" rel="noreferrer"
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 10,
+                          background: '#5b21b6', color: '#fff', padding: '12px 24px',
+                          borderRadius: 8, fontWeight: 700, textDecoration: 'none',
+                          fontSize: '0.875rem', transition: 'all 0.15s',
+                          boxShadow: '0 4px 12px rgba(0,53,128,0.2)'
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#4c1d95'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#5b21b6'}
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                        {t('getDirections')}
+                      </a>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div style={{ fontWeight: 700, color: '#1a1a1a', marginBottom: 8 }}>🔒 {t('exactLocationLockedTitle')}</div>
+                    <p style={{ fontSize: '0.875rem', color: '#64748b', lineHeight: 1.6, marginBottom: 20 }}>{t('exactLocationLockedBody')}</p>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ minHeight: 48, padding: '12px 24px' }}
+                      onClick={() => {
+                        setPanel('contact');
+                        document.getElementById('contact-message')?.focus();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    >
+                      {t('messageViaPlatform')}
+                    </button>
+                  </>
+                )}
               </div>
-
               <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 12, lineHeight: 1.6, padding: '10px 14px', background: 'var(--surface2)', borderRadius: 8 }}>
                 {t('afterBookingNote')}
               </p>

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { subscribeToAuthState, getUserProfile } from '../services/authService';
+import { auth } from '../services/firebase';
 import { updateUserProfile } from '../services/userService';
 import type { User } from '../types';
 
@@ -31,18 +32,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refreshProfile = async () => {
-    if (firebaseUser) await loadProfile(firebaseUser);
+    // After loginUser() the state closure may still hold
+    // firebaseUser=null; auth.currentUser is already set.
+    const user = firebaseUser ?? auth.currentUser;
+    if (user) await loadProfile(user);
   };
 
   useEffect(() => {
     const unsub = subscribeToAuthState(async (user) => {
       setFirebaseUser(user);
-      if (user) {
-        await loadProfile(user);
-      } else {
+      try {
+        if (user) {
+          await loadProfile(user);
+        } else {
+          setUserProfile(null);
+        }
+      } catch (err) {
+        // A profile-read failure must not hang the app on a spinner.
+        console.error('Profile load failed', err);
         setUserProfile(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
     return unsub;
   }, []);

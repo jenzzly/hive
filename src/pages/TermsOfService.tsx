@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 export default function TermsOfService() {
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   return (
-    <div className="container" style={{ paddingBlock: 80, maxWidth: 800, marginInline: 'auto' }}>
+    <div className="container" style={{ paddingBlock: 36, maxWidth: 800, marginInline: 'auto' }}>
       <h1 className="page-title">Terms of Service</h1>
       <p className="page-subtitle">Last Updated: March 19, 2026</p>
 
-      <div className="card" style={{ marginTop: 40, padding: 40, lineHeight: '1.8' }}>
+      <div className="card" style={{ marginTop: 24, padding: 24, lineHeight: '1.8' }}>
         <section style={{ marginBottom: 30 }}>
           <h2 style={{ fontSize: '1.0625rem', marginBottom: 15, color: 'var(--slate-800)' }}>1. Acceptance of Terms</h2>
-          <p>By accessing or using Terrra (the 'Service'), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.</p>
+          <p>By accessing or using TerraViser (the 'Service'), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.</p>
         </section>
 
         <section style={{ marginBottom: 30 }}>
@@ -24,12 +25,12 @@ export default function TermsOfService() {
 
         <section style={{ marginBottom: 30 }}>
           <h2 style={{ fontSize: '1.0625rem', marginBottom: 15, color: 'var(--slate-800)' }}>4. Property Listings</h2>
-          <p>Property owners are solely responsible for the accuracy of their listings. Terrra does not guarantee the condition of any property or the suitability of any tenant or owner.</p>
+          <p>Property owners are solely responsible for the accuracy of their listings. TerraViser does not guarantee the condition of any property or the suitability of any tenant or owner.</p>
         </section>
 
         <section>
           <h2 style={{ fontSize: '1.0625rem', marginBottom: 15, color: 'var(--slate-800)' }}>5. Limitation of Liability</h2>
-          <p>Terrra shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the Service.</p>
+          <p>TerraViser shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the Service.</p>
         </section>
       </div>
     </div>

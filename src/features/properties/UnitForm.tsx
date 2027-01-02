@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { db } from '../../services/firebase';
-import { collection, addDoc, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, updateDoc, doc, setDoc } from 'firebase/firestore';
+import { useAuth } from '../../contexts/AuthContext';
 import { UnitStatus } from '../lifecycle/types';
 import { Unit } from './types';
 import type { Currency } from '../../types';
@@ -13,12 +14,15 @@ interface UnitFormProps {
 }
 
 export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, onSuccess }) => {
+  const { userProfile } = useAuth();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     unitNumber: unit?.unitNumber || '',
     title: unit?.title || '',
     description: unit?.description || '',
-    baseRent: unit?.baseRent || 0,
+    baseRent: unit?.baseRent || (unit as any)?.price || 0,
+    status: (unit?.status as string) || UnitStatus.AVAILABLE,
+    imageUrl: unit?.images?.[0] || '',
     currency: (unit?.currency || 'RWF') as Currency,
     bedrooms: (unit as any)?.bedrooms || 1,
     bathrooms: (unit as any)?.bathrooms || 1,
@@ -29,24 +33,32 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
     e.preventDefault();
     setLoading(true);
     try {
+      // Canonical unit store is top-level `units` (rent roll, public
+      // detail and analytics read it). The old form wrote only
+      // properties/{id}/units, so inventory units were invisible
+      // everywhere else. Write canonical fields (price + baseRent,
+      // ownerId) there; when editing a legacy subcollection unit,
+      // mirror it to the top level under the same id and keep the
+      // subcollection copy in sync so nothing is lost.
+      const { imageUrl, ...rest } = formData;
+      const payload = {
+        ...rest,
+        price: formData.baseRent,
+        propertyId,
+        ownerId: userProfile?.id || (unit as any)?.ownerId || '',
+        images: imageUrl ? [imageUrl] : (unit?.images || []),
+        amenities: unit?.amenities || [],
+        updatedAt: serverTimestamp(),
+      };
       if (unit) {
-        // Edit existing unit
-        const unitRef = doc(db, 'properties', propertyId, 'units', unit.id);
-        await updateDoc(unitRef, {
-          ...formData,
-          updatedAt: serverTimestamp(),
-        });
+        await setDoc(doc(db, 'units', unit.id), payload, { merge: true });
+        if ((unit as any).source === 'sub') {
+          await updateDoc(doc(db, 'properties', propertyId, 'units', unit.id), payload).catch(() => {});
+        }
       } else {
-        // Add new unit
-        const unitsRef = collection(db, 'properties', propertyId, 'units');
-        await addDoc(unitsRef, {
-          ...formData,
-          propertyId,
-          status: UnitStatus.AVAILABLE,
-          images: [],
-          amenities: [],
+        await addDoc(collection(db, 'units'), {
+          ...payload,
           createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
         });
       }
       onSuccess();
@@ -133,6 +145,28 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
           </section>
 
           <section className="uf-section">
+            <label className="uf-label">Status &amp; photo</label>
+            <div className="uf-row">
+              <div className="uf-group">
+                <select className="uf-input" value={formData.status}
+                  onChange={e => setFormData({ ...formData, status: e.target.value })}>
+                  <option value="available">Available</option>
+                  <option value="occupied">Occupied</option>
+                  <option value="reserved">Reserved</option>
+                  <option value="draft">Draft</option>
+                  <option value="maintenance_hold">Maintenance hold</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
+              <div className="uf-group" style={{ flex: 2 }}>
+                <input placeholder="Photo URL (https://…)" inputMode="url" className="uf-input"
+                  value={formData.imageUrl}
+                  onChange={e => setFormData({ ...formData, imageUrl: e.target.value })} />
+              </div>
+            </div>
+          </section>
+
+          <section className="uf-section">
             <label className="uf-label">Room Configuration</label>
             <div className="uf-row">
               <div className="uf-counter-group">
@@ -184,7 +218,7 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
         .unit-form-card {
           background: white; width: 100%; max-width: 600px; border-radius: 24px;
           box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.3);
-          overflow: hidden; animation: uf-slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+          overflow-y: auto; max-height: calc(100vh - 32px); animation: uf-slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
         @keyframes uf-slide-up {
           from { transform: translateY(30px); opacity: 0; }
@@ -199,7 +233,7 @@ export const UnitForm: React.FC<UnitFormProps> = ({ propertyId, unit, onClose, o
         .uf-close { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; color: #64748b; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
         .uf-close:hover { background: #e2e8f0; color: #0f172a; transform: rotate(90deg); }
         
-        .uf-body { padding: 32px; display: flex; flex-direction: column; gap: 28px; }
+        .uf-body { padding: 20px; display: flex; flex-direction: column; gap: 28px; }
         .uf-section { display: flex; flex-direction: column; gap: 12px; }
         .uf-label { font-size: 0.75rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
         .uf-row { display: flex; gap: 16px; flex-wrap: wrap; }

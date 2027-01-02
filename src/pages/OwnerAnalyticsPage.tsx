@@ -44,16 +44,23 @@ export default function OwnerAnalyticsPage() {
   
   const [data, setData] = useState<OwnerAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (!userProfile) return;
     getOwnerAnalytics(userProfile.id)
       .then(setData)
+      .catch(err => { console.error(err); setLoadError(true); })
       .finally(() => setLoading(false));
   }, [userProfile]);
 
   if (loading) return <div className="loading-center"><div className="spinner" /></div>;
-  if (!data) return null;
+  if (loadError || !data) return (
+    <div className="container page"><div className="empty-state">
+      <h1>Analytics could not be loaded</h1>
+      <p><button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Try again</button></p>
+    </div></div>
+  );
 
   const { properties, contracts, units, payments, serviceFee } = data;
 
@@ -177,7 +184,7 @@ export default function OwnerAnalyticsPage() {
       </div>
 
       {/* Two columns */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 20, marginBottom: 24 }}>
         {/* Portfolio breakdown */}
         <div className="card" style={{ padding: 24 }}>
           <div style={S.cardTitle}>Portfolio by Category</div>

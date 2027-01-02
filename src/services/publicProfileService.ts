@@ -2,7 +2,7 @@ import {
   deleteDoc, deleteField, doc, getDoc, serverTimestamp, setDoc,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { cleanList, cleanSlug, phoneDigits, safeUrl } from '../features/owner-public/presets';
+import { cleanList, cleanSlug, safeUrl } from '../features/owner-public/presets';
 import type {
   OwnerPrivateContact, OwnerPublicPageSettings, PublicProfile,
 } from '../types';
@@ -13,9 +13,13 @@ import type {
  * Problem: /p/:slug read users/{uid}, which rules only allow when
  * signed in (and then expose the whole owner doc, email included).
  * Fix: Settings publishes a SANITIZED mirror to
- * publicProfiles/{slug} — public-readable only while enabled,
- * contact values present only when the owner toggled them on
- * (firestore.rules enforces the same). The users doc is never read
+ * publicProfiles/{slug} — public-readable only while enabled.
+ * Anti-bypass (Dev, 2 Jan 2027): direct contact values and social
+ * links are NEVER published, whatever the legacy show* toggles say;
+ * renters contact the owner via platform messages/booking only
+ * (firestore.rules rejects those fields too). Publishing deletes
+ * any legacy contact/social fields from the mirror. The users doc
+ * is never read
  * by signed-out visitors. Contact values themselves live in
  * users/{uid}/private/contact (owner-only), not in ownerSettings.
  */
@@ -78,11 +82,6 @@ export async function publishPublicProfile(input: PublishInput): Promise<string>
     throw new Error('slug-taken');
   }
   const p = input.page;
-  const phone = p.showPhone ? phoneDigits(input.contact.phone) : '';
-  const whatsapp = p.showWhatsApp
-    ? phoneDigits(input.contact.whatsapp || input.contact.phone) : '';
-  const email = p.showEmail
-    ? (input.contact.email?.trim() || input.accountEmail?.trim() || '') : '';
 
   await setDoc(ref, {
     slug,
@@ -97,24 +96,21 @@ export async function publishPublicProfile(input: PublishInput): Promise<string>
     memberSince: input.memberSince || deleteField(),
     services: cleanList(p.services),
     areas: cleanList(p.areas),
-    socialLinks: {
-      facebook: safeUrl(p.socialLinks?.facebook) || deleteField(),
-      instagram: safeUrl(p.socialLinks?.instagram) || deleteField(),
-      twitter: safeUrl(p.socialLinks?.twitter) || deleteField(),
-      website: safeUrl(p.socialLinks?.website) || deleteField(),
-    },
-    phone: phone || deleteField(),
-    whatsapp: whatsapp || deleteField(),
-    email: email || deleteField(),
+    // Anti-bypass: scrub any legacy direct-contact/social fields.
+    socialLinks: deleteField(),
+    phone: deleteField(),
+    whatsapp: deleteField(),
+    email: deleteField(),
     publicPage: {
       theme: p.theme,
       layout: p.layout,
       accentColor: p.accentColor || deleteField(),
       font: p.font,
       buttonRadius: p.buttonRadius,
-      showPhone: p.showPhone,
-      showWhatsApp: p.showWhatsApp,
-      showEmail: p.showEmail,
+      // Legacy toggles forced off: contact is platform-only now.
+      showPhone: false,
+      showWhatsApp: false,
+      showEmail: false,
       showStats: p.showStats,
       showListings: p.showListings,
     },

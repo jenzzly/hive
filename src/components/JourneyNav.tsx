@@ -49,8 +49,10 @@ export const BROWSE_HOMES = { id: 'browse', labelKey: 'browseHomes', to: '/' } a
 /** Public header/footer menu, in order. Navbar adds icons by id. */
 export const PUBLIC_NAV = [
   BROWSE_HOMES,
-  { id: 'how', labelKey: 'howItWorks', to: '/work' },
   { id: 'owners', labelKey: 'forOwners', to: '/partnership' },
+  { id: 'pricing', labelKey: 'pgPricing', to: '/pricing' },
+  { id: 'work', labelKey: 'careers', to: '/work' },
+  { id: 'help', labelKey: 'pgHelp', to: '/help' },
 ] as const;
 
 /** Routes that live inside the app shell — no marketplace top bar/footer. */
@@ -95,6 +97,7 @@ export function journeyNav(role: JourneyRole, t: Translate): ShellNavItem[] {
         { id: 'maintenance', label: t('repair'), icon: icon(ToolsIcon) },
         { id: 'messages', label: t('messages'), icon: icon(MessagesIcon) },
         { id: 'lease', label: t('lease'), icon: icon(FileTextIcon) },
+        { id: 'renter-analytics', label: t('analytics'), icon: icon(AnalyticsIcon) },
         { id: BROWSE_HOMES.id, label: t(BROWSE_HOMES.labelKey), icon: icon(HomeIcon) },
         { id: 'settings', label: t('settings'), icon: icon(SettingsIcon) },
       ];
@@ -120,6 +123,7 @@ export function journeyNav(role: JourneyRole, t: Translate): ShellNavItem[] {
 const ROUTE_IDS: Record<string, string> = {
   messages: '/messages',
   analytics: '/analytics',
+  'renter-analytics': '/renter-analytics',
   settings: '/settings',
   reports: '/reports',
   [BROWSE_HOMES.id]: BROWSE_HOMES.to,

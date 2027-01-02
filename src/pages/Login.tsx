@@ -36,7 +36,10 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const redirect = searchParams.get('redirect') || '/';
+  const rawRedirect = searchParams.get('redirect') || '/';
+  // Same-site paths only: '//evil.com' or 'https://…' must not turn
+  // sign-in into an open redirect.
+  const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
   const registerTo = `/register${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`;
 
   const handleSubmit = async (e: React.FormEvent) => {

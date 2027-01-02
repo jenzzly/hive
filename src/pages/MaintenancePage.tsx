@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { getTenantRequests, getOwnerRequests, updateMaintenanceRequest, createMaintenanceRequest, deleteMaintenanceRequest } from '../services/maintenanceService';
+import { getTenantRequests, getOwnerRequests, getAllRequests, updateMaintenanceRequest, createMaintenanceRequest, deleteMaintenanceRequest } from '../services/maintenanceService';
 import { getTenantProperty, getOwnerProperties } from '../services/propertyService';
 import { useToast } from '../hooks/useToast';
 import MaintenanceForm from '../components/MaintenanceForm';
@@ -27,6 +27,11 @@ export default function MaintenancePage() {
         ]);
         setRequests(reqs);
         setProperty(prop);
+      } else if (userProfile.role === 'systemAdmin') {
+        // Privileged whole-collection read; the owner branch below
+        // loaded the admin's own (empty) portfolio, so this page
+        // always showed zero requests for system admins.
+        setRequests(await getAllRequests());
       } else {
         const props = await getOwnerProperties(userProfile.id);
         setProperties(props);
@@ -97,9 +102,16 @@ export default function MaintenancePage() {
 
       <div style={styles.layout}>
         {/* Form area */}
-        <div style={{ width: 340, flexShrink: 0 }}>
-          {userProfile.role === 'renter' && (
+        {userProfile.role === 'renter' && (
+        <div style={{ width: 'min(340px, 100%)', flexShrink: 1 }}>
             <div className="card" style={{ padding: 24, position: 'sticky', top: 100 }}>
+              {!property && !loading ? (
+                <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                  No home is assigned to your account yet, so a repair request
+                  cannot be sent. Ask your owner to assign your lease, then
+                  come back here.
+                </p>
+              ) : (
               <MaintenanceForm
                 propertyId={property?.id || ''}
                 tenantId={userProfile.id}
@@ -107,9 +119,10 @@ export default function MaintenancePage() {
                 onSubmit={handleSubmit}
                 onCancel={editingRequest ? () => setEditingRequest(null) : undefined}
               />
+              )}
             </div>
-          )}
         </div>
+        )}
 
         {/* Requests list */}
         <div style={{ flex: 1 }}>
@@ -245,7 +258,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  layout: { display: 'flex', gap: 32, alignItems: 'flex-start' },
+  layout: { display: 'flex', gap: 32, alignItems: 'flex-start', flexWrap: 'wrap' },
   filterRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 },
   listTitle: { fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 10 },
   count: { background: 'var(--teal-light)', color: 'var(--teal-dark)', fontSize: '0.75rem', padding: '2px 8px', borderRadius: 12, fontFamily: 'var(--font-body)', fontWeight: 500 },
