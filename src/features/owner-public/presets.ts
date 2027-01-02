@@ -82,7 +82,31 @@ export function safeUrl(value: unknown): string {
 }
 
 export function cleanSlug(value: string): string {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  // Slice last, then re-trim: slicing at 40 can leave a trailing '-',
+  // which the rules slug pattern rejects.
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+}
+
+/**
+ * The owner's public slug, derived in priority order (2 Jan 2027
+ * save-fail fix): the claimed top-level `publicSlug` (what live
+ * firestore.rules compare publicProfiles/{slug} against), then the
+ * legacy top-level `ownerSlug`, then `ownerSettings.slug`, then the
+ * first name token ("Janvier Byiringiro" -> "janvier", matching the
+ * already-shared /p/janvier). Legacy owners have none of the slug
+ * fields, so Settings rendered defaults with an unpublishable page;
+ * derivation gives them a claimable slug with zero re-typing.
+ */
+export function deriveOwnerSlug(user?: {
+  publicSlug?: string; ownerSlug?: string; name?: string;
+  ownerSettings?: { slug?: string } | null;
+} | null): string {
+  if (!user) return '';
+  return cleanSlug(user.publicSlug ?? '')
+    || cleanSlug(user.ownerSlug ?? '')
+    || cleanSlug(user.ownerSettings?.slug ?? '')
+    || cleanSlug((user.name ?? '').trim().split(/\s+/)[0] ?? '');
 }
 
 export function cleanList(value: unknown, max = 12): string[] {

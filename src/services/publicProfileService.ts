@@ -1,36 +1,128 @@
 import {
-  deleteDoc, deleteField, doc, getDoc, serverTimestamp, setDoc,
+  collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit,
+  query, serverTimestamp, setDoc, updateDoc, where,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { cleanList, cleanSlug, safeUrl } from '../features/owner-public/presets';
+import {
+  cleanList, cleanSlug, deriveOwnerSlug, resolvePublicPage, safeUrl,
+} from '../features/owner-public/presets';
 import type {
-  OwnerPrivateContact, OwnerPublicPageSettings, PublicProfile,
+  OwnerPrivateContact, OwnerPublicPageSettings, PublicProfile, User,
 } from '../types';
 
 /**
  * Truly-public owner pages (2 Jan 2027).
  *
- * Problem: /p/:slug read users/{uid}, which rules only allow when
- * signed in (and then expose the whole owner doc, email included).
- * Fix: Settings publishes a SANITIZED mirror to
- * publicProfiles/{slug} — public-readable only while enabled.
- * Anti-bypass (Dev, 2 Jan 2027): direct contact values and social
- * links are NEVER published, whatever the legacy show* toggles say;
- * renters contact the owner via platform messages/booking only
- * (firestore.rules rejects those fields too). Publishing deletes
- * any legacy contact/social fields from the mirror. The users doc
- * is never read
- * by signed-out visitors. Contact values themselves live in
- * users/{uid}/private/contact (owner-only), not in ownerSettings.
+ * Settings publishes a SANITIZED mirror to publicProfiles/{slug} —
+ * public-readable only while enabled. Anti-bypass: direct contact
+ * values and social links are NEVER published; renters contact the
+ * owner via platform messages/booking only (rules reject those
+ * fields too). Contact values live in users/{uid}/private/contact.
+ *
+ * Save-fail fix (2 Jan 2027, live main 32af6e4): deployed rules only
+ * allow publicProfiles/{slug} create/update when
+ * slug == users/{uid}.publicSlug, but legacy owners have no
+ * publicSlug and the client never wrote one — every customizer save
+ * failed at the mirror step and /p/janvier stayed unpublished, on
+ * retry too. publishPublicProfile now CLAIMS the slug first
+ * (users/{uid}.publicSlug, allowed by the self-edit rule), then
+ * publishes the mirror. Uniqueness stays structural: the mirror doc
+ * id is the slug and rules only let its ownerId write it, so a
+ * second owner claiming the same string still cannot publish —
+ * they get slug-taken and the claim is rolled back.
  */
 
 const PUBLIC_COL = 'publicProfiles';
 
+/** Machine-readable save failures; UI maps code -> localized text and
+ * appends the code so a "Failed" toast is diagnosable, not opaque. */
+export type PublicProfileErrorCode =
+  | 'slug-empty' | 'slug-taken' | 'slug-claim-denied'
+  | 'publish-denied' | 'publish-failed';
+
+export class PublicProfileError extends Error {
+  code: PublicProfileErrorCode;
+  /** Underlying Firestore code, e.g. 'permission-denied'. */
+  causeCode?: string;
+  constructor(code: PublicProfileErrorCode, causeCode?: string) {
+    super(causeCode ? `${code} (${causeCode})` : code);
+    this.name = 'PublicProfileError';
+    this.code = code;
+    this.causeCode = causeCode;
+  }
+}
+
+function firestoreCode(err: unknown): string | undefined {
+  const c = (err as { code?: unknown })?.code;
+  return typeof c === 'string' ? c : undefined;
+}
+
 export async function getPublicProfile(slug: string): Promise<PublicProfile | null> {
-  const snap = await getDoc(doc(db, PUBLIC_COL, cleanSlug(slug)));
+  const clean = cleanSlug(slug);
+  if (!clean) return null;
+  let snap;
+  try {
+    snap = await getDoc(doc(db, PUBLIC_COL, clean));
+  } catch (err) {
+    // Rules deny reading a disabled mirror signed-out: that is
+    // "not published", indistinguishable from missing — not an error.
+    if (firestoreCode(err) === 'permission-denied') return null;
+    throw err;
+  }
   if (!snap.exists()) return null;
   const data = snap.data() as PublicProfile;
   return data.enabled ? { ...data, slug: snap.id } : null;
+}
+
+/**
+ * Legacy fallback (mirror absent): build the sanitized profile from
+ * the owner user doc IF the caller may read it and the requested
+ * slug matches that owner's slug fields / derived slug. Signed-out
+ * (and other signed-in users) cannot read users docs under
+ * anti-bypass rules, so this resolves only for the owner themself /
+ * systemAdmin until the mirror is published by a Settings save or
+ * scripts/backfill-public-profiles.mjs — widening users read to make
+ * it work signed-out would re-expose owner email/contact, so it is
+ * deliberately not done. Contact/socials are never carried over.
+ */
+export async function getLegacyPublicProfile(slug: string): Promise<PublicProfile | null> {
+  const clean = cleanSlug(slug);
+  if (!clean) return null;
+  for (const field of ['publicSlug', 'ownerSlug', 'ownerSettings.slug']) {
+    let snap;
+    try {
+      snap = await getDocs(query(
+        collection(db, 'users'), where(field, '==', clean), limit(1),
+      ));
+    } catch {
+      continue; // denied query = cannot see legacy page
+    }
+    if (snap.empty) continue;
+    const user = { ...snap.docs[0].data(), id: snap.docs[0].id } as User;
+    if (deriveOwnerSlug(user) !== clean
+      && cleanSlug(user.ownerSettings?.slug ?? '') !== clean) continue;
+    if (!user.ownerSettings?.enabled) return null; // exists, private
+    const page = resolvePublicPage(user.ownerSettings, user);
+    const created = user.createdAt as unknown as
+      { toDate?: () => Date } | string | undefined;
+    return {
+      slug: clean,
+      ownerId: user.id,
+      enabled: true,
+      displayName: user.ownerSettings.displayName || user.name,
+      headline: page.headline,
+      bio: user.ownerSettings.bio || undefined,
+      location: page.location,
+      coverImage: page.coverImage,
+      logoImage: page.logoImage,
+      memberSince: typeof created === 'string'
+        ? created : created?.toDate?.()?.toISOString(),
+      services: page.services,
+      areas: page.areas,
+      publicPage: { ...page, showPhone: false, showWhatsApp: false, showEmail: false },
+    };
+  }
+  return null;
 }
 
 export async function getOwnerPrivateContact(uid: string): Promise<OwnerPrivateContact> {
@@ -38,7 +130,7 @@ export async function getOwnerPrivateContact(uid: string): Promise<OwnerPrivateC
     const snap = await getDoc(doc(db, 'users', uid, 'private', 'contact'));
     return snap.exists() ? (snap.data() as OwnerPrivateContact) : {};
   } catch {
-    return {}; // pre-rules-deploy or missing doc: treat as unset
+    return {};
   }
 }
 
@@ -50,6 +142,53 @@ export async function saveOwnerPrivateContact(
     whatsapp: contact.whatsapp?.trim() || deleteField(),
     email: contact.email?.trim() || deleteField(),
   }, { merge: true });
+}
+
+/** Friendly pre-check: throws slug-taken when another owner holds
+ * the mirror. A denied read (mirror exists but disabled, caller is
+ * not its owner) also means taken. Rules deny the write too. */
+export async function assertSlugAvailable(uid: string, slug: string): Promise<void> {
+  const clean = cleanSlug(slug);
+  if (!clean) throw new PublicProfileError('slug-empty');
+  let existing;
+  try {
+    existing = await getDoc(doc(db, PUBLIC_COL, clean));
+  } catch (err) {
+    if (firestoreCode(err) === 'permission-denied') {
+      throw new PublicProfileError('slug-taken', 'permission-denied');
+    }
+    throw new PublicProfileError('publish-failed', firestoreCode(err));
+  }
+  if (existing.exists() && existing.data().ownerId !== uid) {
+    throw new PublicProfileError('slug-taken');
+  }
+}
+
+/**
+ * Claim users/{uid}.publicSlug = slug, BEFORE publishing: live rules
+ * compare the mirror slug against this field. Self-edit rules allow
+ * it (only role/email/id/createdAt/platformFee are immutable).
+ * Returns the previous claim ('' if none) for rollback. Idempotent.
+ */
+export async function claimPublicSlug(uid: string, slug: string): Promise<string> {
+  const clean = cleanSlug(slug);
+  if (!clean) throw new PublicProfileError('slug-empty');
+  await assertSlugAvailable(uid, clean);
+  let previous = '';
+  try {
+    const me = await getDoc(doc(db, 'users', uid));
+    previous = cleanSlug((me.data()?.publicSlug as string) ?? '');
+    if (previous !== clean) {
+      await updateDoc(doc(db, 'users', uid), { publicSlug: clean });
+    }
+  } catch (err) {
+    if (err instanceof PublicProfileError) throw err;
+    throw new PublicProfileError(
+      firestoreCode(err) === 'permission-denied' ? 'slug-claim-denied' : 'publish-failed',
+      firestoreCode(err),
+    );
+  }
+  return previous;
 }
 
 export interface PublishInput {
@@ -66,48 +205,38 @@ export interface PublishInput {
 }
 
 /**
- * Publish (or unpublish) the sanitized mirror. Merge-write so
- * platform-set fields (verified, reviews, responseLabel) survive;
- * hidden contact fields are explicitly deleted so toggling off
- * really removes the value from the public doc. Throws
- * Error('slug-taken') when another owner holds the slug (rules
- * deny the write too — this is the friendly pre-check).
+ * Publish (or unpublish) the sanitized mirror. Order matters:
+ * 1) claim users/{uid}.publicSlug (rules require slug == publicSlug
+ *    on mirror create/update; legacy owners lack it),
+ * 2) merge-write the mirror (platform-set verified/reviews/
+ *    responseLabel survive; legacy contact/social fields deleted on
+ *    update, omitted on create),
+ * 3) delete the previous slug's mirror after a rename succeeds.
+ * If step 2 fails, the claim is rolled back best-effort so the user
+ * doc never points at a slug this owner could not publish.
  */
 export async function publishPublicProfile(input: PublishInput): Promise<string> {
   const slug = cleanSlug(input.slug);
-  if (!slug) throw new Error('slug-empty');
+  if (!slug) throw new PublicProfileError('slug-empty');
   const ref = doc(db, PUBLIC_COL, slug);
+  const previousClaim = await claimPublicSlug(input.uid, slug);
   const existing = await getDoc(ref).catch(() => null);
-  if (existing?.exists() && existing.data().ownerId !== input.uid) {
-    throw new Error('slug-taken');
-  }
+  const isCreate = !existing?.exists();
   const p = input.page;
 
-  await setDoc(ref, {
+  const payload: Record<string, unknown> = {
     slug,
     ownerId: input.uid,
     enabled: input.enabled,
-    displayName: input.displayName.trim().slice(0, 80),
-    headline: p.headline?.trim().slice(0, 120) || deleteField(),
-    bio: input.bio?.trim().slice(0, 1200) || deleteField(),
-    location: p.location?.trim().slice(0, 80) || deleteField(),
-    coverImage: safeUrl(p.coverImage) || deleteField(),
-    logoImage: safeUrl(p.logoImage) || deleteField(),
-    memberSince: input.memberSince || deleteField(),
+    displayName: (input.displayName.trim() || 'Owner').slice(0, 80),
     services: cleanList(p.services),
     areas: cleanList(p.areas),
-    // Anti-bypass: scrub any legacy direct-contact/social fields.
-    socialLinks: deleteField(),
-    phone: deleteField(),
-    whatsapp: deleteField(),
-    email: deleteField(),
     publicPage: {
       theme: p.theme,
       layout: p.layout,
       accentColor: p.accentColor || deleteField(),
       font: p.font,
       buttonRadius: p.buttonRadius,
-      // Legacy toggles forced off: contact is platform-only now.
       showPhone: false,
       showWhatsApp: false,
       showEmail: false,
@@ -115,11 +244,42 @@ export async function publishPublicProfile(input: PublishInput): Promise<string>
       showListings: p.showListings,
     },
     updatedAt: serverTimestamp(),
-  }, { merge: true });
+  };
+  const optional: Record<string, string | undefined> = {
+    headline: p.headline?.trim().slice(0, 120) || undefined,
+    bio: input.bio?.trim().slice(0, 1200) || undefined,
+    location: p.location?.trim().slice(0, 80) || undefined,
+    coverImage: safeUrl(p.coverImage) || undefined,
+    logoImage: safeUrl(p.logoImage) || undefined,
+    memberSince: input.memberSince || undefined,
+  };
+  for (const [k, v] of Object.entries(optional)) {
+    if (v) payload[k] = v;
+    else if (!isCreate) payload[k] = deleteField();
+  }
+  if (!isCreate) {
+    payload.socialLinks = deleteField();
+    payload.phone = deleteField();
+    payload.whatsapp = deleteField();
+    payload.email = deleteField();
+  }
+
+  try {
+    await setDoc(ref, payload, { merge: true });
+  } catch (err) {
+    if (previousClaim !== slug) {
+      await updateDoc(doc(db, 'users', input.uid), {
+        publicSlug: previousClaim || deleteField(),
+      }).catch(() => undefined);
+    }
+    const code = firestoreCode(err);
+    throw new PublicProfileError(
+      code === 'permission-denied' ? 'publish-denied' : 'publish-failed', code,
+    );
+  }
 
   const prev = input.previousSlug ? cleanSlug(input.previousSlug) : '';
   if (prev && prev !== slug) {
-    // Best-effort: rules only let the owner delete their own doc.
     await deleteDoc(doc(db, PUBLIC_COL, prev)).catch(() => undefined);
   }
   return slug;

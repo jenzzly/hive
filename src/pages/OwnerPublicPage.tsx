@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLang } from '../contexts/LanguageContext';
-import { getPublicProfile } from '../services/publicProfileService';
-import { getUserBySlug } from '../services/userService';
+import {
+  getLegacyPublicProfile, getPublicProfile,
+} from '../services/publicProfileService';
 import { getOwnerPublicProperties } from '../services/propertyService';
-import { resolvePublicPage } from '../features/owner-public/presets';
 import OwnerPublicView from '../components/OwnerPublicView';
 import { ErrorState } from '../components/StateViews';
 import { LogoMark } from '../components/Logo';
@@ -34,34 +34,16 @@ export default function OwnerPublicPage() {
     setState('loading');
     (async () => {
       try {
-        let found = await getPublicProfile(slug.toLowerCase()).catch(() => null);
+        let found = await getPublicProfile(slug).catch(() => null);
         if (!found) {
-          // Legacy page (no mirror yet). Signed-out this read is
-          // denied by rules — that means "not published", not error.
-          const user = await getUserBySlug(slug.toLowerCase()).catch(() => null);
-          if (user?.ownerSettings?.enabled) {
-            const page = resolvePublicPage(user.ownerSettings, user);
-            found = {
-              slug: slug.toLowerCase(),
-              ownerId: user.id,
-              enabled: true,
-              displayName: user.ownerSettings.displayName || user.name,
-              headline: page.headline,
-              bio: user.ownerSettings.bio || undefined,
-              location: page.location,
-              coverImage: page.coverImage,
-              logoImage: page.logoImage,
-              memberSince: user.createdAt || undefined,
-              services: page.services,
-              areas: page.areas,
-              // Anti-bypass: legacy fallback carries no direct
-              // contact or socials; platform messages only.
-              publicPage: page,
-            };
-          } else if (user) {
-            if (!cancelled) setState('private');
-            return;
-          }
+          // Legacy page (no mirror yet): fall back to the owner doc
+          // when the slug matches that owner's slug fields and the
+          // caller may read it (owner themself / systemAdmin).
+          // Signed-out this is denied by anti-bypass rules — that
+          // means "not published yet" (owner re-save or backfill
+          // publishes the mirror), not an error. Fallback profile
+          // is sanitized: no direct contact or socials.
+          found = await getLegacyPublicProfile(slug).catch(() => null);
         }
         if (cancelled) return;
         if (!found) { setState('missing'); return; }

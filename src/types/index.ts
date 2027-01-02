@@ -145,6 +145,15 @@ export interface User {
   services?: string[]; // Array of services e.g. ['Legal', 'Maintenance', 'Tax']
   photoURL?: string;
   createdAt: string;
+  /** Claimed public-page slug (/p/:slug). Live firestore.rules only
+   * allow publicProfiles/{slug} create/update when slug equals this
+   * field, so it must be written BEFORE publishing the mirror.
+   * Legacy owners lack it — derive + claim on save (deriveOwnerSlug /
+   * claimPublicSlug), or backfill (scripts/backfill-public-profiles.mjs). */
+  publicSlug?: string;
+  /** @deprecated Legacy top-level slug some owner docs carry; read as
+   * a derivation fallback only, never written. */
+  ownerSlug?: string;
   ownerSettings?: OwnerPublicSettings;
 }
 

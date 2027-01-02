@@ -34,6 +34,12 @@ import type {
   Currency, User, Unit,
 } from '../types';
 import { formatCurrency } from '../utils/format';
+import {
+  cleanSlug, deriveOwnerSlug, resolvePublicPage,
+} from '../features/owner-public/presets';
+import {
+  PublicProfileError, publishPublicProfile,
+} from '../services/publicProfileService';
 
 type Tab = 'properties' | 'finance' | 'maintenance' | 'bookings' | 'contracts' | 'public-page';
 const CURRENCIES: Currency[] = ['USD', 'RWF'];
@@ -343,14 +349,16 @@ export default function OwnerDashboard() {
   // Public Page State
   const [ownerSettings, setOwnerSettings] = useState({
     enabled: false,
-    slug: '',
     displayName: userProfile?.name || '',
     bio: '',
     template: 'both' as const,
     socialLinks: { whatsapp: '', facebook: '', instagram: '', twitter: '', website: '' },
     fontFamily: 'Inter',
     primaryColor: '#3b82f6',
-    ...(userProfile?.ownerSettings || {})
+    ...(userProfile?.ownerSettings || {}),
+    // Legacy owners: derived slug (publicSlug > ownerSlug >
+    // ownerSettings.slug > first name) instead of a blank field.
+    slug: deriveOwnerSlug(userProfile),
   });
   const [savingSettings, setSavingSettings] = useState(false);
 
@@ -1279,13 +1287,37 @@ export default function OwnerDashboard() {
               <button className="btn btn-primary btn-lg" style={{ marginTop: 10, justifyContent: 'center' }}
                 disabled={savingSettings}
                 onClick={async () => {
-                  if (!ownerSettings.slug) return show('Please set a slug first', 'error');
+                  const slug = cleanSlug(ownerSettings.slug)
+                    || deriveOwnerSlug(userProfile);
+                  if (!slug) return show('Please set a slug first (slug-empty)', 'error');
+                  if (!userProfile) return;
                   setSavingSettings(true);
                   try {
-                    await updateProfile({ ownerSettings });
-                    show('Settings saved to Firebase!');
+                    const next = { ...ownerSettings, slug };
+                    // Claim publicSlug with the canonical copy: live
+                    // rules require slug == users.publicSlug before
+                    // the publicProfiles mirror can be written, and
+                    // legacy owners have no publicSlug (save-fail).
+                    await updateProfile({ publicSlug: slug, ownerSettings: next });
+                    await publishPublicProfile({
+                      uid: userProfile.id,
+                      slug,
+                      previousSlug: userProfile.ownerSettings?.slug,
+                      enabled: next.enabled,
+                      displayName: next.displayName || userProfile.name,
+                      bio: next.bio,
+                      memberSince: userProfile.createdAt || undefined,
+                      contact: {},
+                      page: resolvePublicPage(next as any, userProfile),
+                    });
+                    setOwnerSettings(next);
+                    show('Settings saved & page published!');
                   } catch (err: any) {
-                    show(err.message || 'Error saving settings', 'error');
+                    const code = err instanceof PublicProfileError ? err.code
+                      : typeof err?.code === 'string' ? err.code : '';
+                    show(code === 'slug-taken'
+                      ? 'That page address is taken. Try another. (slug-taken)'
+                      : `Error saving settings${code ? ` (${code})` : ''}`, 'error');
                   } finally {
                     setSavingSettings(false);
                   }
