@@ -1,13 +1,18 @@
 import {
   collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit,
   query, serverTimestamp, setDoc, updateDoc, where,
+  type UpdateData,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import {
-  cleanList, cleanSlug, deriveOwnerSlug, resolvePublicPage, safeUrl,
+  cleanSlug, deriveOwnerSlug, resolvePublicPage,
 } from '../features/owner-public/presets';
+import {
+  buildPrivateContactPayload, buildPublicProfilePayload,
+  type PublicProfilePublishInput,
+} from '../features/owner-public/payloads';
 import type {
-  OwnerPrivateContact, OwnerPublicPageSettings, PublicProfile, User,
+  OwnerPrivateContact, PublicProfile, User,
 } from '../types';
 
 /**
@@ -41,6 +46,20 @@ import type {
  * read as taken on its own — see assertSlugAvailable. Either layer
  * alone unblocks the save; together the error stays accurate
  * before and after the rules publish.
+ *
+ * Invalid-argument (2 Jan 2027, live main 6d1e574, rules deployed):
+ * saving slug 'janvier' on defaults (accent #255db6) failed twice
+ * with invalid-argument and no mirror. That is a client payload
+ * rejection, not rules: the Settings users-doc write carried
+ * nested undefined optionals (ownerSettings.headerImage,
+ * publicPage.headline/socialLinks.*, ...) and cleanData stripped
+ * only the top level, so updateDoc threw before the claim, private
+ * contact or mirror. Fixes: cleanData/stripUndefined recurses
+ * (utils/db), and every write of the save is built by the pure,
+ * unit-tested builders in features/owner-public/payloads — no
+ * undefined at any depth, no deleteField on create or nested in a
+ * map (dotted-path deletes on update), accent hex-validated,
+ * payload checked against the rules whitelist/size caps.
  */
 
 const PUBLIC_COL = 'publicProfiles';
@@ -148,11 +167,16 @@ export async function getOwnerPrivateContact(uid: string): Promise<OwnerPrivateC
 export async function saveOwnerPrivateContact(
   uid: string, contact: OwnerPrivateContact,
 ): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'private', 'contact'), {
-    phone: contact.phone?.trim() || deleteField(),
-    whatsapp: contact.whatsapp?.trim() || deleteField(),
-    email: contact.email?.trim() || deleteField(),
-  }, { merge: true });
+  const ref = doc(db, 'users', uid, 'private', 'contact');
+  // Existence decides deleteField: empty fields are omitted on
+  // create (no delete sentinel on a doc that may not exist) and
+  // deleted on update so clearing a field actually clears it.
+  const existing = await getDoc(ref);
+  const payload = buildPrivateContactPayload(contact, existing.exists(), {
+    deleteFieldValue: deleteField(),
+  });
+  if (Object.keys(payload).length === 0) return; // nothing to create
+  await setDoc(ref, payload, { merge: true });
 }
 
 /**
@@ -251,18 +275,7 @@ export async function claimPublicSlug(uid: string, slug: string): Promise<string
   return previous;
 }
 
-export interface PublishInput {
-  uid: string;
-  slug: string;
-  previousSlug?: string;
-  enabled: boolean;
-  displayName: string;
-  bio?: string;
-  memberSince?: string;
-  accountEmail?: string;
-  contact: OwnerPrivateContact;
-  page: OwnerPublicPageSettings;
-}
+export type PublishInput = PublicProfilePublishInput;
 
 /**
  * Publish (or unpublish) the sanitized mirror. Order matters:
@@ -282,50 +295,42 @@ export async function publishPublicProfile(input: PublishInput): Promise<string>
   const previousClaim = await claimPublicSlug(input.uid, slug);
   const existing = await getDoc(ref).catch(() => null);
   const isCreate = !existing?.exists();
-  const p = input.page;
-
-  const payload: Record<string, unknown> = {
-    slug,
-    ownerId: input.uid,
-    enabled: input.enabled,
-    displayName: (input.displayName.trim() || 'Owner').slice(0, 80),
-    services: cleanList(p.services),
-    areas: cleanList(p.areas),
-    publicPage: {
-      theme: p.theme,
-      layout: p.layout,
-      accentColor: p.accentColor || deleteField(),
-      font: p.font,
-      buttonRadius: p.buttonRadius,
-      showPhone: false,
-      showWhatsApp: false,
-      showEmail: false,
-      showStats: p.showStats,
-      showListings: p.showListings,
-    },
-    updatedAt: serverTimestamp(),
+  const existingData = existing?.exists() ? existing.data() : undefined;
+  const sentinels = {
+    deleteFieldValue: deleteField(),
+    updatedAtValue: serverTimestamp(),
   };
-  const optional: Record<string, string | undefined> = {
-    headline: p.headline?.trim().slice(0, 120) || undefined,
-    bio: input.bio?.trim().slice(0, 1200) || undefined,
-    location: p.location?.trim().slice(0, 80) || undefined,
-    coverImage: safeUrl(p.coverImage) || undefined,
-    logoImage: safeUrl(p.logoImage) || undefined,
-    memberSince: input.memberSince || undefined,
-  };
-  for (const [k, v] of Object.entries(optional)) {
-    if (v) payload[k] = v;
-    else if (!isCreate) payload[k] = deleteField();
-  }
-  if (!isCreate) {
-    payload.socialLinks = deleteField();
-    payload.phone = deleteField();
-    payload.whatsapp = deleteField();
-    payload.email = deleteField();
-  }
+  // Builder guarantees: no undefined at any depth, no deleteField
+  // on create or nested in a map, accent #rrggbb only, keys/sizes
+  // inside the firestore.rules whitelist (see payloads.ts).
+  const payload = buildPublicProfilePayload(input, {
+    isCreate,
+    existingKeys: existingData ? Object.keys(existingData) : [],
+    existingPublicPageKeys: existingData?.publicPage
+      && typeof existingData.publicPage === 'object'
+      ? Object.keys(existingData.publicPage as Record<string, unknown>)
+      : [],
+    sentinels,
+  });
 
   try {
-    await setDoc(ref, payload, { merge: true });
+    if (isCreate) {
+      await setDoc(ref, payload, { merge: true });
+    } else {
+      try {
+        // Dotted publicPage.* paths: clearing the nested accent is
+        // 'publicPage.accentColor': deleteField(), never a
+        // deleteField() nested inside a map value.
+        await updateDoc(ref, payload as UpdateData<Record<string, unknown>>);
+      } catch (err) {
+        // Mirror deleted between the existence read and the update:
+        // recreate it instead of failing the save.
+        if (firestoreCode(err) !== 'not-found') throw err;
+        await setDoc(ref, buildPublicProfilePayload(input, {
+          isCreate: true, sentinels,
+        }), { merge: true });
+      }
+    }
   } catch (err) {
     if (previousClaim !== slug) {
       await updateDoc(doc(db, 'users', input.uid), {

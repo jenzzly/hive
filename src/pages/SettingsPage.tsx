@@ -27,6 +27,7 @@ import {
   PublicProfileError, assertSlugAvailable, getOwnerPrivateContact,
   publishPublicProfile, saveOwnerPrivateContact,
 } from '../services/publicProfileService';
+import { buildOwnerSettingsWrite } from '../features/owner-public/payloads';
 import { getOwnerPublicProperties } from '../services/propertyService';
 
 /**
@@ -239,10 +240,10 @@ export default function SettingsPage() {
     setOwnerError('');
     const publicPage: OwnerPublicPageSettings = {
       ...pageCfg,
-      headline: pageCfg.headline?.trim() || undefined,
-      location: pageCfg.location?.trim() || undefined,
-      coverImage: pageCfg.coverImage?.trim() || undefined,
-      logoImage: pageCfg.logoImage?.trim() || undefined,
+      headline: pageCfg.headline?.trim() ?? '',
+      location: pageCfg.location?.trim() ?? '',
+      coverImage: pageCfg.coverImage?.trim() ?? '',
+      logoImage: pageCfg.logoImage?.trim() ?? '',
       services: cleanList(servicesText.split(',')),
       areas: cleanList(areasText.split(',')),
     };
@@ -256,21 +257,20 @@ export default function SettingsPage() {
       //    legacy owners lack — omitting it made every save fail at
       //    step 3 and left /p/:slug unpublished. Contact VALUES are
       //    not stored here — see private contact below.
-      await updateUserProfile(userProfile.id, {
-        ...(slug ? { publicSlug: slug } : {}),
-        ownerSettings: {
-          ...(userProfile.ownerSettings ?? { template: 'residential' as const }),
-          enabled: ownerEnabled,
-          slug,
-          displayName: ownerDisplayName.trim() || userProfile.name,
-          bio: ownerBio.trim(),
-          headerImage: publicPage.coverImage,
-          profileImage: publicPage.logoImage,
-          primaryColor: publicPage.accentColor,
-          socialLinks: { ...(publicPage.socialLinks ?? {}) },
-          publicPage,
-        },
-      });
+      // Built by buildOwnerSettingsWrite: no undefined at any depth.
+      // The inline object this replaces set headerImage/profileImage/
+      // primaryColor and publicPage optionals to undefined for a
+      // legacy owner on defaults, and Firestore rejected the whole
+      // updateDoc with invalid-argument (2 Jan 2027, slug janvier,
+      // accent #255db6) before the claim or mirror were written.
+      await updateUserProfile(userProfile.id, buildOwnerSettingsWrite({
+        existing: userProfile.ownerSettings,
+        enabled: ownerEnabled,
+        slug,
+        displayName: ownerDisplayName.trim() || userProfile.name,
+        bio: ownerBio,
+        page: publicPage,
+      }));
       // 2) Owner-only contact values.
       await saveOwnerPrivateContact(userProfile.id, contact);
       // 3) Sanitized public mirror — signed-out visitors read this,
